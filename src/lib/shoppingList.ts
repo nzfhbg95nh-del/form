@@ -35,6 +35,8 @@ export function readIngredients(blocks: unknown): { main: IngredientGroup[]; var
   // mode : où l'on est dans la page.
   let mode: 'none' | 'main' | 'variant-intro' | 'variant' = 'none'
   let inVariantSection = false
+  // Niveau du titre « Ingrédients » : un sous-titre plus petit dessous (« Poulet (marinade) », « Sauce ») ouvre un groupe d'ingrédients.
+  let mainLevel = 0
   const walk = (list: BlockLike[]) => {
     for (const b of list) {
       const t = b.type ?? ''
@@ -53,9 +55,12 @@ export function readIngredients(blocks: unknown): { main: IngredientGroup[]; var
           variant = variant ?? []
         } else if (inVariantSection && level >= 3) {
           mode = 'variant-intro'
+        } else if (mode === 'main' && mainLevel > 0 && level > mainLevel) {
+          main.push({ label: textOf(b.content).trim(), lines: [] })
         } else {
           inVariantSection = false
           mode = title.startsWith('ingredient') ? 'main' : 'none'
+          mainLevel = mode === 'main' ? level : 0
         }
       } else if (mode === 'main' || mode === 'variant') {
         const text = textOf(b.content).trim()

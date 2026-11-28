@@ -106,7 +106,14 @@ export function RecipeNutritionPanel({ page }: { page: ObjectRow }) {
     await repo?.setSetting(NUTRITION_MATCHES_SETTING, JSON.stringify(next))
   }
 
-  if (read.lines.length === 0 && !open) return null
+  // Pas d'ingrédients écrits : on le dit, au lieu de cacher les infos sans explication.
+  if (read.lines.length === 0) {
+    return (
+      <section className="mt-8 rounded-xl border border-[var(--border)] px-4 py-3 text-sm text-[var(--fg-muted)]" aria-label="Infos nutritionnelles">
+        <span className="font-medium text-[var(--fg)]">Infos nutritionnelles</span> : pas encore d’ingrédients écrits dans cette recette. Remplis la liste « Ingrédients » (une ligne par ingrédient, avec sa quantité) et elles s’affichent ici.
+      </section>
+    )
+  }
 
   const cell = (ref: Reference) => {
     const v = result?.perServing[ref.key]

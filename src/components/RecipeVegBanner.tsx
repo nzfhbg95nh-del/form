@@ -24,9 +24,10 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
     const blocks = parseContent(page.content) ?? []
     const { main } = readIngredients(blocks)
     const lines = main.flatMap((g) => g.lines)
-    if (!MEAT.test(fold(lines.join(' ')))) return null
+    // Une version végé écrite s'affiche toujours (même quand seule elle a ses ingrédients) ; sinon, seulement s'il y a de la viande.
     const info = variantSection(blocks)
     if (info) return { kind: 'written' as const, info, name: dishTitle(page) }
+    if (!MEAT.test(fold(lines.join(' ')))) return null
     return { kind: 'swaps' as const, swaps: vegSwaps(lines) }
   }, [page])
   if (!data) return null

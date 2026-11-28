@@ -162,3 +162,12 @@ describe('finitions', () => {
     expect(aisleOf('chair de tomates (400 g)')).toBe('Épicerie')
   })
 })
+
+describe('ingrédients rangés sous des sous-titres', () => {
+  it('« Poulet (marinade) », « Sauce »… sous « Ingrédients » sont des groupes, en cases à cocher aussi', () => {
+    const h = (level: number, text: string) => ({ type: 'heading', props: { level }, content: [{ type: 'text', text }] })
+    const c = (text: string) => ({ type: 'checkListItem', content: [{ type: 'text', text }] })
+    const r = readIngredients([h(2, 'Ingrédients'), h(3, 'Poulet (marinade)'), c('500 g de poulet'), h(3, 'Sauce'), c('2 tomates'), h(2, 'Étapes'), c('Mélanger')])
+    expect(r.main).toEqual([{ label: 'Poulet (marinade)', lines: ['500 g de poulet'] }, { label: 'Sauce', lines: ['2 tomates'] }])
+  })
+})
