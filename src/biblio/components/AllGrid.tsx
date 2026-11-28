@@ -3,7 +3,7 @@ import { addFiles, addPaths, ALLOWED_EXT } from '@/biblio/lib/ajouts.ts'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingState } from '@/components/States'
-import { Camera, ChevronLeft, Images, LayoutGrid, ListChecks, Maximize, Play, Plus, Search } from 'lucide-react'
+import { Camera, ChevronLeft, Images, LayoutGrid, ListChecks, Play, Plus, Search } from 'lucide-react'
 import { formatDuration, layoutMasonry, visibleIndices, type Placed } from '@/biblio/lib/grid.ts'
 import { fileUrl, originalPath, thumbPath } from '@/biblio/lib/media.ts'
 import type { GridBlock } from '@/biblio/lib/blocks.ts'
@@ -227,10 +227,6 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
     return () => observer.disconnect()
   }, [hasHero])
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else void document.documentElement.requestFullscreen().catch(() => undefined)
-  }
 
   const hovered = hoverId ? shown.find((b) => b.id === hoverId) : undefined
   const hoveredVideo = hovered && hovered.firstKind === 'video' && !hovered.missing ? fileUrl(originalPath(root, hovered.rel)) : null
@@ -281,7 +277,6 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
               </>
             )}
           </div>
-          <button className="btn" onClick={toggleFullscreen} title="Plein écran" aria-label="Plein écran"><Maximize size={15} /></button>
         </div>
       </div>
 
