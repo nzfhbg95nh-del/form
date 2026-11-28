@@ -1411,3 +1411,5 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 
 ## 2026-11-28 — Bibliothèque
 - Bouton « Plein écran » retiré de la barre de Tout (demande de Victor).
+- Panneau « Chercher par couleur » (pastille dans la recherche) : s'ouvre maintenant comme les autres filtres (aligné sous son bouton) ; la recherche n'est plus un `label`, pour que les clics dans ce panneau ne repartent pas dans le champ.
+- Fenêtre « Créer / Modifier un moodboard » redessinée au style des cartes d'aide : deux cases (Photo de couverture : clic ou dépôt d'image, Parmi ses images, Retirer ; Nom du moodboard), Annuler / Créer en sombre en bas à droite. Vérifié dans le navigateur intégré.

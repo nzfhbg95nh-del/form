@@ -22,7 +22,8 @@ export function SearchField({ value, onChange, placeholder, label, trailing, cla
   autoFocus?: boolean; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void; inputRef?: React.Ref<HTMLInputElement>
 }) {
   return (
-    <label className={'form-search relative flex items-center ' + className}>
+    // Une div, pas un label : les boutons du bout (couleur, appareil photo) et leurs panneaux ne doivent pas renvoyer le clic dans le champ.
+    <div className={'form-search relative flex items-center ' + className}>
       <Search size={14} className="pointer-events-none absolute left-3 z-[1] text-[var(--fg-muted)]" />
       <input
         ref={inputRef}
@@ -42,7 +43,7 @@ export function SearchField({ value, onChange, placeholder, label, trailing, cla
           <X size={13} />
         </button>
       ) : null}
-    </label>
+    </div>
   )
 }
 

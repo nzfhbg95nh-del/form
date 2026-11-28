@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Images, ImagePlus, Pencil, Trash2, X } from 'lucide-react'
 
 interface Props {
@@ -9,17 +9,6 @@ interface Props {
   edit?: { name: string; coverSrc: string | null }
   /** Modifier seulement : choisir la couverture parmi les images déjà posées sur le moodboard. */
   onPickFromBoard?: () => void
-}
-
-/** Une action à droite de la photo : une petite icône teintée, puis le texte (même style que le menu d'un moodboard). */
-function SideAction({ icon, children, onClick, danger = false }: { icon: ReactNode; children: ReactNode; onClick: () => void; danger?: boolean }) {
-  const tint = danger ? '#d44c47' : 'var(--fg)'
-  return (
-    <button className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-[var(--bg-hover)]" style={danger ? { color: '#d44c47' } : undefined} onClick={onClick}>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${tint} ${danger ? 14 : 8}%, transparent)`, color: tint }}>{icon}</span>
-      {children}
-    </button>
-  )
 }
 
 /** La fenêtre « Créer un moodboard » (ou « Modifier le moodboard ») : la photo de couverture et ses actions, le nom, et un grand bouton. */
@@ -43,6 +32,14 @@ export function NewMoodboardDialog({ onCreate, onClose, edit, onPickFromBoard }:
     if (ready) onCreate(name.trim(), cover, coverRemoved && !cover)
   }
   const title = edit ? 'Modifier le moodboard' : 'Créer un moodboard'
+  const [over, setOver] = useState(false)
+  const takeFile = (f: File | undefined) => {
+    if (f && f.type.startsWith('image/')) {
+      setCover(f)
+      setCoverRemoved(false)
+    }
+  }
+  const panel = 'flex flex-col items-center rounded-xl px-5 pb-5 pt-5 text-center'
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center form-overlay p-4"
@@ -54,81 +51,81 @@ export function NewMoodboardDialog({ onCreate, onClose, edit, onPickFromBoard }:
         if (e.key === 'Escape') onClose()
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label={title} className="form-dialog w-full max-w-md !p-5" style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}>
-        <div className="relative">
-          <h2 className="text-center text-xl font-semibold">{title}</h2>
-          <button className="absolute right-0 top-1/2 -translate-y-1/2 rounded-full p-1.5 hover:bg-[var(--bg-hover)]" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
-        </div>
-
-        <div className="mt-6 flex items-start gap-4">
-          <button
-            className={'group relative aspect-[4/3] w-44 shrink-0 overflow-hidden rounded-2xl transition-colors ' + (shown ? '' : 'border-2 border-dashed hover:bg-[var(--bg-hover)]')}
-            style={shown ? { background: 'var(--bg-hover)' } : { borderColor: 'var(--border)' }}
-            onClick={choose}
-            aria-label={shown ? 'Changer la photo de couverture' : 'Ajouter une photo de couverture'}
-          >
-            {shown ? (
-              <>
-                <img src={shown} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
-                <span className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/10" />
-              </>
-            ) : (
-              <span className="absolute inset-0 flex items-center justify-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'color-mix(in srgb, var(--accent) 14%, transparent)', color: 'var(--accent)' }}><ImagePlus size={20} /></span>
-              </span>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="form-dialog w-[min(640px,calc(100vw-32px))]"
+        onDragOver={(e) => { e.preventDefault(); setOver(true) }}
+        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false) }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); takeFile(Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'))) }}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          {/* La couverture : un clic ou un dépôt pour la choisir. */}
+          <div className={panel} style={{ background: over ? 'color-mix(in srgb, var(--accent) 10%, var(--bg-side))' : 'var(--bg-side)', outline: over ? '2px solid var(--accent)' : 'none' }}>
+            <button
+              className="group relative flex h-28 w-full items-center justify-center overflow-hidden rounded-lg"
+              style={shown ? { background: 'var(--bg-hover)' } : undefined}
+              onClick={choose}
+              aria-label={shown ? 'Changer la photo de couverture' : 'Ajouter une photo de couverture'}
+            >
+              {shown ? (
+                <>
+                  <img src={shown} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+                  <span className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/10" />
+                </>
+              ) : (
+                <span className="flex h-14 w-12 items-center justify-center rounded-lg" style={{ background: 'var(--bg)', boxShadow: 'var(--slider-shadow)', color: 'var(--fg-muted)', transform: 'rotate(-6deg)' }}><ImagePlus size={22} /></span>
+              )}
+            </button>
+            <div className="my-4 h-px w-4/5" style={{ background: 'var(--border)' }} />
+            <div className="text-[15px] font-semibold">Photo de couverture</div>
+            <p className="mt-1 text-[13px] leading-snug text-[var(--fg-muted)]">{shown ? 'Clique sur la photo pour la changer.' : 'Clique ou dépose une image ici. Facultatif.'}</p>
+            {(shown || onPickFromBoard) && (
+              <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[12.5px]">
+                {onPickFromBoard && <button className="inline-flex items-center gap-1 text-[var(--fg-muted)] hover:text-[var(--fg)]" onClick={onPickFromBoard}><Images size={13} /> Parmi ses images</button>}
+                {shown && (
+                  <button className="inline-flex items-center gap-1 text-[#d44c47] hover:opacity-80" onClick={() => { setCover(null); if (edit?.coverSrc) setCoverRemoved(true) }}><Trash2 size={13} /> Retirer</button>
+                )}
+              </div>
             )}
-          </button>
+          </div>
           <input
             ref={filePicker}
             type="file"
             accept="image/*"
             hidden
             onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) {
-                setCover(f)
-                setCoverRemoved(false)
-              }
+              takeFile(e.target.files?.[0])
               e.target.value = ''
             }}
           />
-          <div className="min-w-0 flex-1">
-            {shown ? (
-              <>
-                <SideAction icon={<Pencil size={14} />} onClick={choose}>Changer la photo</SideAction>
-                <SideAction
-                  icon={<Trash2 size={14} />}
-                  danger
-                  onClick={() => {
-                    setCover(null)
-                    if (edit?.coverSrc) setCoverRemoved(true)
-                  }}
-                >
-                  Retirer
-                </SideAction>
-              </>
-            ) : (
-              <SideAction icon={<ImagePlus size={14} />} onClick={choose}>Ajouter une photo</SideAction>
-            )}
-            {onPickFromBoard && <SideAction icon={<Images size={14} />} onClick={onPickFromBoard}>Parmi ses images</SideAction>}
+
+          {/* Le nom. */}
+          <div className={panel} style={{ background: 'var(--bg-side)' }}>
+            <div className="flex h-28 w-full items-center justify-center">
+              <span className="inline-flex h-11 min-w-[4.5rem] items-center justify-center rounded-lg px-4 text-sm font-semibold" style={{ background: 'var(--bg)', boxShadow: 'var(--slider-shadow)' }}><Pencil size={16} /></span>
+            </div>
+            <div className="my-4 h-px w-4/5" style={{ background: 'var(--border)' }} />
+            <div className="text-[15px] font-semibold">Nom du moodboard</div>
+            <input
+              ref={input}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submit()
+              }}
+              placeholder="Ex. Affiches suisses, Chambre bleue…"
+              aria-label="Nom du moodboard"
+              className="lib-input mt-2 h-9 w-full border px-3 text-center text-sm outline-none placeholder:text-[var(--fg-muted)]"
+            />
           </div>
         </div>
-
-        <label className="mt-12 block rounded-2xl border px-4 py-2 focus-within:border-[var(--accent)]" style={{ borderColor: 'var(--border)' }}>
-          <span className="block text-xs">Nom du moodboard</span>
-          <input
-            ref={input}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submit()
-            }}
-            placeholder="Donne un nom à ton moodboard"
-            className="mt-0.5 w-full bg-transparent text-base outline-none placeholder:text-[var(--fg-muted)]"
-          />
-        </label>
-
-        <button className="btn btn-primary mt-5 w-full justify-center py-3 text-base disabled:opacity-40" disabled={!ready} onClick={submit}>{edit ? 'Enregistrer' : 'Créer'}</button>
+        <div className="mt-3 flex items-center gap-2 px-1">
+          <span className="min-w-0 flex-1 text-xs text-[var(--fg-muted)]">{edit ? 'Le nom et la photo se changent quand tu veux.' : 'Tu pourras changer le nom et la photo plus tard.'}</span>
+          <button className="btn" onClick={onClose}><X size={14} /> Annuler</button>
+          <button className="btn btn-dark disabled:opacity-40" disabled={!ready} onClick={submit}>{edit ? 'Enregistrer' : 'Créer'}</button>
+        </div>
       </div>
     </div>
   )
