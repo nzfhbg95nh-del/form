@@ -34,10 +34,10 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
   if (data.kind === 'swaps' && data.swaps.length === 0) return null
 
   return (
-    <section className="mb-4 rounded-xl px-4 py-3" style={{ background: 'color-mix(in srgb, #448361 10%, var(--bg))', border: '1px solid color-mix(in srgb, #448361 28%, transparent)' }} aria-label="Version végé">
-      <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: '#448361' }}>
-        <Leaf size={15} />
-        {data.kind === 'written' ? <>Version végé : {data.name}</> : <>Pas encore de version végé : par quoi remplacer</>}
+    <section className="mb-5 mt-5 rounded-xl px-4 py-3" style={{ background: 'color-mix(in srgb, #448361 10%, var(--bg))', border: '1px solid color-mix(in srgb, #448361 28%, transparent)' }} aria-label="Version végé">
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        <Leaf size={15} style={{ color: '#448361' }} />
+        {data.kind === 'written' ? <>Version végé : {data.name}</> : <>Version végé</>}
       </div>
       {data.kind === 'written' ? (
         <>
@@ -54,11 +54,14 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
           <p className="mt-2 text-xs text-[var(--fg-muted)]">Les courses, la nutrition et le planning utilisent déjà cette version.</p>
         </>
       ) : (
+        <>
+        <p className="mt-1 text-[13px] text-[var(--fg-muted)]">Pas encore écrite dans cette recette. Pour la faire végé, remplace :</p>
         <ul className="mt-2 space-y-1.5 text-sm">
           {data.swaps.map((s) => (
             <li key={s.meat}><b className="font-medium">{s.meat[0].toUpperCase() + s.meat.slice(1)}</b> → {s.sub}. <span className="text-[var(--fg-muted)]">{s.tip}</span></li>
           ))}
         </ul>
+        </>
       )}
     </section>
   )
