@@ -32,7 +32,7 @@ export function coverStyle(cover: string): React.CSSProperties {
   return { background: cover }
 }
 
-const pop = 'absolute z-20 mt-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 shadow-lg'
+const pop = 'absolute z-[60] mt-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 shadow-lg'
 const btn = 'rounded px-2 py-1 text-sm hover:bg-[var(--bg-hover)]'
 
 type PickerTab = 'emoji' | 'upload'
@@ -104,7 +104,7 @@ export function IconPicker({ value, onChange, trigger, startOpen = false, onClos
   }
 
   return (
-    <div className="relative inline-block">
+    <div className="relative z-30 inline-block">
       {trigger ? (
         <button type="button" data-callout-icon className="rounded p-0.5 hover:bg-[var(--bg-hover)]" aria-label="Changer l’icône" onClick={() => setOpen(!open)}>{trigger}</button>
       ) : (
@@ -217,7 +217,7 @@ export function CoverPicker({ value, onChange }: { value: string | null; onChang
   const [libOpen, setLibOpen] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   return (
-    <div className="relative inline-block">
+    <div className="relative z-30 inline-block">
       <button className={btn} onClick={() => setOpen(!open)}>
         <ImageIcon size={14} className="mr-1.5 inline align-text-bottom" />{value ? 'Changer la couverture' : 'Ajouter une image de couverture'}
       </button>

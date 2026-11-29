@@ -60,6 +60,12 @@ body {
 .page-body, .first-steps-wrap { --page-pad: clamp(32px, 7vw, 96px); }
 .page-body .bn-editor { padding-inline: var(--page-pad) !important; }
 
+/* Entrée (nouveau bloc) et Maj+Entrée (retour à la ligne dans le bloc) donnent le même écart : pas de marge en plus entre deux
+   paragraphes ou deux lignes de liste (l'éditeur en ajoutait 6 px). Les titres gardent leur air. */
+.bn-block-content:is([data-content-type='paragraph'], [data-content-type='bulletListItem'], [data-content-type='numberedListItem'], [data-content-type='checkListItem']) {
+  padding-block: 0;
+}
+
 /* Texte réduit (option « Texte réduit » du menu d'une page). */
 .page-small .bn-editor {
   font-size: 14px;
