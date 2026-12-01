@@ -288,14 +288,19 @@ pub fn saver_file_age_days(path: String) -> Option<u64> {
 /// Les réglages de gallery-dl pour un import dans un moodboard : tout à plat dans un dossier, sans liste d'archive (on re-télécharge à chaque fois),
 /// sans les vidéos (une toile de moodboard n'accueille que des images).
 pub fn build_import_config(dir: &Path) -> Value {
+    build_fetch_config(dir, false)
+}
+
+/// Comme `build_import_config` ; `videos` : prendre aussi les vidéos (pour retrouver un fichier introuvable qui était une vidéo).
+pub fn build_fetch_config(dir: &Path, videos: bool) -> Value {
     json!({
         "extractor": {
             "base-directory": dir.to_string_lossy(),
             "sleep-request": [2.0, 5.0],
             "sleep": [0.5, 1.5],
             "retries": 4,
-            "instagram": { "directory": [], "filename": "{shortcode}_{num:>02}.{extension}", "videos": false },
-            "pinterest": { "directory": [], "filename": "{id}.{extension}", "videos": false }
+            "instagram": { "directory": [], "filename": "{shortcode}_{num:>02}.{extension}", "videos": videos },
+            "pinterest": { "directory": [], "filename": "{id}.{extension}", "videos": videos }
         }
     })
 }
@@ -326,7 +331,7 @@ impl Drop for RunGuard {
     }
 }
 
-fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32) -> Result<LinkFetch, String> {
+fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32, videos: bool) -> Result<LinkFetch, String> {
     let exe = find_gallery_dl(app).ok_or("Je ne trouve pas gallery-dl, le programme qui télécharge. Il est fourni avec l'installateur de Form : réinstalle Form.")?;
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err("Un téléchargement est déjà en cours.".into());
@@ -338,7 +343,7 @@ fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32) -> 
     let dir = root.join(stamp.to_string());
     std::fs::create_dir_all(&dir).map_err(|e| format!("Impossible de créer le dossier temporaire : {e}"))?;
     let conf = root.join(format!("{stamp}.conf"));
-    std::fs::write(&conf, serde_json::to_string_pretty(&build_import_config(&dir)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    std::fs::write(&conf, serde_json::to_string_pretty(&build_fetch_config(&dir, videos)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
 
     let mut cmd = Command::new(&exe);
     cmd.args(["--config-ignore", "--config"]).arg(&conf);
@@ -400,7 +405,7 @@ fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32) -> 
         let last = log.lock().ok().and_then(|v| v.iter().rev().find(|l| l.contains("error") || l.contains("Error") || l.contains("warning")).cloned().or_else(|| v.last().cloned()));
         return Err(match last {
             Some(l) => format!("Aucune image reçue. gallery-dl dit : {l}"),
-            None => "Aucune image reçue : vérifie le lien (et tes cookies pour Instagram).".to_string(),
+            None => "Aucune image reçue : vérifie le lien (et ta connexion pour Instagram).".to_string(),
         });
     }
     Ok(LinkFetch { dir: dir.to_string_lossy().to_string(), files })
@@ -408,8 +413,8 @@ fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32) -> 
 
 /// Télécharge dans un dossier temporaire les images d'un tableau Pinterest ou d'un post Instagram (au plus `limit`). Événement : « linkimport-count ».
 #[tauri::command]
-pub async fn link_fetch(app: AppHandle, url: String, cookies: Option<String>, limit: u32) -> Result<LinkFetch, String> {
-    tauri::async_runtime::spawn_blocking(move || fetch_link(&app, &url, cookies.as_deref(), limit)).await.map_err(|e| e.to_string())?
+pub async fn link_fetch(app: AppHandle, url: String, cookies: Option<String>, limit: u32, videos: Option<bool>) -> Result<LinkFetch, String> {
+    tauri::async_runtime::spawn_blocking(move || fetch_link(&app, &url, cookies.as_deref(), limit, videos.unwrap_or(false))).await.map_err(|e| e.to_string())?
 }
 
 /// Efface le dossier temporaire d'un import (seulement un dossier de `link-import`, jamais ailleurs).

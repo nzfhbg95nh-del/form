@@ -73,8 +73,11 @@ export function groupByUrl(files: MissingFile[]): { url: string; source: string;
   return [...groups.values()]
 }
 
-/** Un refus du site (connexion expirée, trop de demandes) : on s'arrête au lieu d'insister. */
-export const isBlocked = (message: string) => /401|403|429|login|log in|connexion|cookies|rate.?limit|too many/i.test(message)
+/**
+ * Un vrai refus du site (connexion expirée, trop de demandes) : on s'arrête au lieu d'insister. Un post vide ou disparu
+ * (« Aucune image reçue », « not found ») n'en est pas un : on passe simplement au suivant.
+ */
+export const isBlocked = (message: string) => /\b(401|403|429)\b|login required|log in to|redirect(?:ed)? to (?:the )?login|checkpoint|rate.?limit|too many requests|please wait a few minutes/i.test(message)
 
 export async function listMissing(blockIds?: string[]): Promise<MissingFile[]> {
   const d = await getDb()
@@ -109,7 +112,7 @@ export async function recoverMissing(root: string, opts: { blockIds?: string[]; 
     opts.onProgress?.({ done: i, total: groups.length, restored, failed, label: g.source === 'instagram' ? 'Instagram' : 'Pinterest' })
     const cookies = g.source === 'instagram' ? settings.igCookies : settings.pinCookies
     try {
-      const { dir, files } = await invoke<{ dir: string; files: string[] }>('link_fetch', { url: g.url, cookies: cookies || null, limit: 30 })
+      const { dir, files } = await invoke<{ dir: string; files: string[] }>('link_fetch', { url: g.url, cookies: cookies || null, limit: 30, videos: true })
       for (const f of g.files) {
         const src = matchDownloaded(f, files)
         if (!src) { failed++; continue }
@@ -119,7 +122,7 @@ export async function recoverMissing(root: string, opts: { blockIds?: string[]; 
     } catch (e) {
       failed += g.files.length
       const message = String(e)
-      if (isBlocked(message)) { stoppedBecause = `${g.source === 'instagram' ? 'Instagram' : 'Pinterest'} refuse pour le moment (connexion à refaire dans Réglages › Bibliothèque › Téléchargement, ou trop de demandes : réessaie plus tard).`; break }
+      if (isBlocked(message)) { stoppedBecause = `${g.source === 'instagram' ? 'Instagram' : 'Pinterest'} refuse pour le moment (connexion à refaire dans Réglages › Bibliothèque › Téléchargement, ou trop de demandes : réessaie plus tard). Message reçu : ${message.replace(/^Error:\s*/, '').slice(0, 200)}`; break }
     }
   }
   opts.onProgress?.({ done: groups.length, total: groups.length, restored, failed, label: '' })

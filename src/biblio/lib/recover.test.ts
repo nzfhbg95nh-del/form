@@ -33,5 +33,8 @@ describe('retrouver les fichiers introuvables', () => {
   it('reconnaît un refus du site', () => {
     expect(isBlocked('Aucune image reçue. gallery-dl dit : [instagram][error] HttpError: \'401 Unauthorized\'')).toBe(true)
     expect(isBlocked('Aucune image reçue. gallery-dl dit : [pinterest][error] NotFoundError: Requested pin could not be found')).toBe(false)
+    expect(isBlocked('Aucune image reçue : vérifie le lien (et tes cookies pour Instagram).')).toBe(false)
+    expect(isBlocked('[instagram][error] HttpError: 429 Too Many Requests')).toBe(true)
+    expect(isBlocked('[instagram][warning] Redirected to login page')).toBe(true)
   })
 })
