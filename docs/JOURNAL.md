@@ -1420,3 +1420,7 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Encadré végé : de l'espace au-dessus (le filet des propriétés le touchait) ; titre « Version végé » en couleur normale (feuille verte), puis « Pas encore écrite dans cette recette. Pour la faire végé, remplace : » quand il n'y a que des pistes. Vérifié dans le navigateur intégré.
 - Pages : la fenêtre « Ajouter une icône » passait sous les blocs sélectionnés (bandes bleues par-dessus) ; elle est maintenant au-dessus du contenu de la page. Vérifié dans le navigateur intégré.
 - Pages : Entrée (nouveau bloc) et Maj+Entrée (retour à la ligne) donnent le même écart (l'éditeur ajoutait 6 px entre deux paragraphes ou lignes de liste) ; mesuré dans le navigateur intégré : 24 px dans les deux cas.
+
+## 2026-12-01 — Bibliothèque : suppression sans réarrangement, ouvrir une réf dans un onglet
+- Supprimer une image dans Tout (corbeille, glisser, sélection) : les autres images gardent leur place, le trou reste jusqu'au prochain vrai changement (filtre, taille, fenêtre) au lieu que toute la grille se réarrange (`keepPlaces`, 2 tests ; une suppression se reconnaît au nombre total d'images qui baisse).
+- Clic droit sur une image : « Ouvrir dans un nouvel onglet ». L'onglet (`view:ref:<bloc>`) montre la bibliothèque avec la vue détail de cette image, titre « @auteur » ou nom du tableau, icône image ; en changeant d'onglet la vue détail se ferme, elle revient en revenant sur l'onglet.

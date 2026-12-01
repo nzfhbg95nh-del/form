@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PageMenu } from '@/components/PageMenu'
-import { Banknote, Briefcase, ChevronLeft, ChevronRight, Copy, CopyPlus, FileSignature, FolderOpen, Home, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, PanelLeft, Pin, PinOff, Plus, Receipt, RotateCcw, Settings, Trash2, Users, X } from 'lucide-react'
+import { Banknote, Briefcase, ChevronLeft, ChevronRight, Copy, CopyPlus, FileSignature, FolderOpen, Home, Image as ImageIcon, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, PanelLeft, Pin, PinOff, Plus, Receipt, RotateCcw, Settings, Trash2, Users, X } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { Icon } from '@/components/Icon'
 import { useGrid } from '@/biblio/store/grid.ts'
@@ -21,6 +21,7 @@ const TAB_WIDTH = 180
 export function TabBar() {
   const { tabs, objects, activate, closeTabAt, setSearch, goBack, goForward, toggleSidebar, pinnedTabs, moveTabTo } = useApp()
   const openedCollection = useGrid((s) => s.filters.collection)
+  const gridBlocks = useGrid((s) => s.blocks)
   // Clic droit sur un onglet : le menu de la page (favori, épingler, renommer, supprimer…), ou juste « Fermer » pour un écran.
   const [menu, setMenu] = useState<{ i: number; x: number; y: number; page?: boolean } | null>(null)
   const menuId = menu ? tabs.ids[menu.i] : undefined
@@ -43,7 +44,8 @@ export function TabBar() {
           const vt = parseViewTab(id)
           const active = i === tabs.active
           const pinned = pinnedTabs.includes(id)
-          const title = vt ? viewTitle(vt.view as never, (vt.libPage ?? 'all') as never, openedCollection && vt.view === 'library' && (vt.libPage ?? 'all') === 'all' ? openedCollection.name : null) : displayTitle(o?.title)
+          const ref = vt?.view === 'ref' ? gridBlocks.find((b) => b.id === vt.libPage) : undefined
+          const title = vt?.view === 'ref' ? (ref ? (ref.source === 'instagram' ? `@${ref.owner}` : ref.board || ref.owner || 'Image') : 'Image') : vt ? viewTitle(vt.view as never, (vt.libPage ?? 'all') as never, openedCollection && vt.view === 'library' && (vt.libPage ?? 'all') === 'all' ? openedCollection.name : null) : displayTitle(o?.title)
           return (
             <div
               key={id + i}
@@ -60,7 +62,7 @@ export function TabBar() {
               className={'group relative flex h-8 items-center gap-1 rounded-t-md px-2 text-sm ' + (drag?.from === i ? 'opacity-50 ' : '') + (active ? 'bg-[var(--bg)] font-medium' : 'text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]')}
             >
               <button onClick={() => activate(i)} title={title} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-                <span className="shrink-0">{vt ? (vt.libPage ? LIBRARY_ICONS[vt.libPage] : VIEW_ICONS[vt.view]) : <Icon value={o?.icon ?? (o?.type === 'database' ? '📊' : '📄')} size={15} />}</span>
+                <span className="shrink-0">{vt?.view === 'ref' ? <ImageIcon size={15} /> : vt ? (vt.libPage ? LIBRARY_ICONS[vt.libPage] : VIEW_ICONS[vt.view]) : <Icon value={o?.icon ?? (o?.type === 'database' ? '📊' : '📄')} size={15} />}</span>
                 {!pinned && <span className="truncate">{title}</span>}
               </button>
               {drag && drag.slot !== drag.from && drag.slot !== drag.from + 1 && (drag.slot === i || (i === tabs.ids.length - 1 && drag.slot === tabs.ids.length)) && (

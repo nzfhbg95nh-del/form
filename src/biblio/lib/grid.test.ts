@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampRatio, columnCount, formatDuration, layoutMasonry, visibleIndices } from './grid.ts'
+import { clampRatio, columnCount, formatDuration, keepPlaces, layoutMasonry, visibleIndices } from './grid.ts'
 
 describe('columnCount', () => {
   it('au moins une colonne, même dans une fenêtre étroite', () => {
@@ -68,5 +68,19 @@ describe('formatDuration', () => {
     expect(formatDuration(6.33)).toBe('0:06')
     expect(formatDuration(75)).toBe('1:15')
     expect(formatDuration(-3)).toBe('0:00')
+  })
+})
+
+describe('garder les places après une suppression', () => {
+  const p = (x: number) => ({ x, y: 0, w: 10, h: 10 })
+  const prev = { ids: ['a', 'b', 'c', 'd'], items: [p(0), p(1), p(2), p(3)], height: 100, columns: 4, width: 400, size: 100 }
+  it('les images restantes gardent leur place (le trou reste)', () => {
+    expect(keepPlaces(prev, ['a', 'c', 'd'], 400, 100)?.items).toEqual([p(0), p(2), p(3)])
+  })
+  it('autre largeur, autre taille, nouvel ordre ou ajout : on recalcule', () => {
+    expect(keepPlaces(prev, ['a', 'c'], 500, 100)).toBeNull()
+    expect(keepPlaces(prev, ['a', 'c'], 400, 120)).toBeNull()
+    expect(keepPlaces(prev, ['c', 'a'], 400, 100)).toBeNull()
+    expect(keepPlaces(prev, ['a', 'b', 'c', 'd', 'e'], 400, 100)).toBeNull()
   })
 })

@@ -31,8 +31,25 @@ export type CompanyPanelId = 'identity' | 'billing' | 'taxes' | 'reminders' | 'c
 export type View = 'home' | 'page' | 'trash' | 'settings' | 'clients' | 'services' | 'quotes' | 'invoices' | 'payments' | 'dashboard' | 'library'
 
 /** L'écran à afficher pour l'onglet actif : une page, ou un écran (et sa page de bibliothèque) pour un onglet « view: ». */
+/** Une référence ouverte dans son propre onglet (« view:ref:<id du bloc> ») : la bibliothèque, avec la vue détail de cette image. */
+let refOpenedByTab = false
+function showRef(blockId: string | null) {
+  void import('@/biblio/store/grid').then(({ useGrid }) => useGrid.getState().open(blockId))
+}
+
 function viewOfTab(t: Tabs): { view: View } {
   const parsed = parseViewTab(t.ids[t.active] ?? '')
+  if (parsed?.view === 'ref' && parsed.libPage) {
+    useLibraryNav.getState().go('all')
+    refOpenedByTab = true
+    showRef(parsed.libPage)
+    return { view: 'library' as View }
+  }
+  // On quitte l'onglet d'une référence : sa vue détail se ferme (elle reste dans son onglet).
+  if (refOpenedByTab) {
+    refOpenedByTab = false
+    showRef(null)
+  }
   if (!parsed) return { view: 'page' }
   if (parsed.libPage) useLibraryNav.getState().go(parsed.libPage as LibraryPageId)
   return { view: parsed.view as View }
@@ -137,6 +154,8 @@ interface AppState {
   setSearch(open: boolean, newTab?: boolean): void
   init(): Promise<void>
   select(id: string, opts?: { newTab?: boolean }): void
+  /** Ouvre une référence de la bibliothèque (sa vue détail) dans un nouvel onglet. */
+  openRefTab(blockId: string): void
   activate(index: number): void
   /** Historique de navigation (flèches Précédent / Suivant). */
   goBack(): void
@@ -452,6 +471,11 @@ export const useApp = create<AppState>((set, get) => ({
     const tabs = openTab(get().tabs, id, keep)
     // L'onglet se souvient de ce qu'il montrait avant : « Précédent » et « Suivant » sont propres à chaque onglet.
     set({ tabs, selectedId: currentId(tabs), view: 'page', expanded })
+  },
+
+  openRefTab(blockId) {
+    const tabs = openTab(get().tabs, viewTabId('ref', blockId), true)
+    set({ tabs, selectedId: null, ...viewOfTab(tabs) })
   },
 
   goBack() {

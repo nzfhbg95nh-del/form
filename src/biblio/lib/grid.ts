@@ -49,3 +49,23 @@ export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+export interface GridLayout { ids: string[]; items: Placed[]; height: number; columns: number; width: number; size: number }
+
+/**
+ * Après une suppression (les blocs restants sont les mêmes, dans le même ordre, avec la même largeur et la même taille),
+ * chaque image garde sa place : le trou reste jusqu'au prochain vrai changement (filtre, taille, fenêtre), au lieu que toute
+ * la grille se réarrange. Rend la mise en page à réutiliser, ou null s'il faut tout recalculer.
+ */
+export function keepPlaces(prev: GridLayout | null, ids: string[], width: number, size: number): GridLayout | null {
+  if (!prev || prev.width !== width || prev.size !== size || ids.length >= prev.ids.length || ids.length === 0) return null
+  const items: Placed[] = []
+  let j = 0
+  for (const id of ids) {
+    while (j < prev.ids.length && prev.ids[j] !== id) j++
+    if (j >= prev.ids.length) return null
+    items.push(prev.items[j])
+    j++
+  }
+  return { ids, items, height: prev.height, columns: prev.columns, width, size }
+}

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { FEATURES } from '@/biblio/flags.ts'
 import { addBlocksToBoard, addedMessage, createBoard, useFormBoards } from '@/biblio/lib/formBoards.ts'
 import { useCollections } from '@/biblio/store/collections.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { useToast } from '@/biblio/store/toast.ts'
 import { useTrash } from '@/biblio/store/trash.ts'
+import { useApp } from '@/store/app'
 import { CollectionPicker } from './CollectionPicker.tsx'
 import { NameInput } from './NameInput.tsx'
 
@@ -115,6 +116,7 @@ export function BlockMenu({ x, y, blockIds, moveFrom, startIn, onClose, onDone }
           <div className="p-1.5">
             <button className={entry} onClick={() => setView('collection')}>Ajouter à une collection…{count} <ChevronRight size={16} /></button>
             {FEATURES.moodboards && <button className={entry} onClick={() => setView('moodboard')}>Ajouter à un moodboard… <ChevronRight size={16} /></button>}
+            {blockIds.length === 1 && <button className={entry} onClick={() => { useApp.getState().openRefTab(blockIds[0]); onClose() }}>Ouvrir dans un nouvel onglet <ExternalLink size={15} /></button>}
             {openIsMine && blockIds.length === 1 && open && (
               <button className={item} onClick={() => void cover(open.id, blockIds[0]).then(finish)}>Utiliser comme couverture de « {open.name} »</button>
             )}

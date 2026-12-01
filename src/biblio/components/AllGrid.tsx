@@ -4,7 +4,7 @@ import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingState } from '@/components/States'
 import { Camera, ChevronLeft, Images, LayoutGrid, ListChecks, Play, Plus, Search } from 'lucide-react'
-import { formatDuration, layoutMasonry, visibleIndices, type Placed } from '@/biblio/lib/grid.ts'
+import { formatDuration, keepPlaces, layoutMasonry, visibleIndices, type GridLayout, type Placed } from '@/biblio/lib/grid.ts'
 import { fileUrl, originalPath, thumbPath } from '@/biblio/lib/media.ts'
 import type { GridBlock } from '@/biblio/lib/blocks.ts'
 import { SIZE_MAX, SIZE_MIN, useGrid } from '@/biblio/store/grid.ts'
@@ -205,7 +205,18 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
   }, [])
 
   const width = Math.max(0, box.w - 32)
-  const layout = useMemo(() => layoutMasonry(shown.map((b) => b.ratio), Math.max(width, 1), size, GAP), [shown, width, size])
+  // Après une suppression, les autres images restent à leur place (pas de grille qui se réarrange) ; tout autre changement recalcule.
+  // (Une suppression se reconnaît au nombre total d'images qui baisse ; un filtre ne le change pas, il recalcule donc la grille.)
+  const lastLayout = useRef<{ layout: GridLayout; total: number } | null>(null)
+  const layout = useMemo(() => {
+    const ids = shown.map((b) => b.id)
+    const w = Math.max(width, 1)
+    const prev = lastLayout.current
+    const kept = prev && blocks.length < prev.total ? keepPlaces(prev.layout, ids, w, size) : null
+    const next: GridLayout = kept ?? { ids, ...layoutMasonry(shown.map((b) => b.ratio), w, size, GAP), width: w, size }
+    lastLayout.current = { layout: next, total: blocks.length }
+    return next
+  }, [shown, width, size, blocks.length])
 
   // Quand la recherche ou les filtres changent, on repart du haut.
   useEffect(() => {
