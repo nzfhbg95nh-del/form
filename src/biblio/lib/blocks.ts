@@ -62,14 +62,20 @@ SELECT b.id, b.source, b.owner, b.board, b.origin_url, b.kind, b.published_at, b
        f.path_rel AS rel, f.kind AS first_kind, f.thumb, f.thumb_ok, f.width, f.height, f.duration,
        (SELECT COUNT(*) FROM lib_files x WHERE x.block_id = b.id) AS n
 FROM lib_blocks b
-JOIN lib_files f ON f.block_id = b.id AND f.position = (SELECT MIN(position) FROM lib_files WHERE block_id = b.id)
+JOIN lib_files f ON f.path_rel = (
+  -- Un seul fichier par image : le premier du carrousel, de préférence un fichier présent (un retéléchargement peut en avoir ajouté un second au même rang).
+  SELECT y.path_rel FROM lib_files y WHERE y.block_id = b.id ORDER BY y.position, y.missing, y.path_rel LIMIT 1
+)
 WHERE b.trashed_at IS NULL
 ORDER BY (b.published_at IS NULL), b.published_at DESC, b.imported_at DESC, LENGTH(b.id) DESC, b.id DESC`
 
 export async function loadBlocks(): Promise<GridBlock[]> {
   const d = await getDb()
   const [rows, ocr] = await Promise.all([d.select<Row[]>(BLOCKS_SQL), loadOcrTexts().catch(() => new Map<string, string>())])
-  return rows.map((r) => ({
+  // Garde-fou : jamais deux fois la même image dans la grille (deux vignettes au même identifiant laissent des images fantômes à l'écran).
+  const seen = new Set<string>()
+  const unique = rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
+  return unique.map((r) => ({
     id: r.id,
     source: r.source,
     owner: r.owner,

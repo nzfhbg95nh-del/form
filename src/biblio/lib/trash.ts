@@ -93,7 +93,7 @@ export async function loadTrash(): Promise<TrashedItem[]> {
     `SELECT b.id AS key, b.id AS block_id, b.source, b.owner, b.board, b.trashed_at, f.path_rel AS rel, f.kind, f.thumb, f.thumb_ok,
             (SELECT COUNT(*) FROM lib_files x WHERE x.block_id = b.id) AS n
      FROM lib_blocks b
-     JOIN lib_files f ON f.block_id = b.id AND f.position = (SELECT MIN(position) FROM lib_files WHERE block_id = b.id)
+     JOIN lib_files f ON f.path_rel = (SELECT y.path_rel FROM lib_files y WHERE y.block_id = b.id ORDER BY y.position, y.missing, y.path_rel LIMIT 1)
      WHERE b.trashed_at IS NOT NULL`,
   )
   const files = await d.select<TrashRow[]>(
