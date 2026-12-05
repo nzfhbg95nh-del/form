@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, Dices, Equal, Expand, ExternalLink, Map as MapIcon, Palette, RefreshCw, Shapes, X } from 'lucide-react'
 import { loadColorIndex, paletteDistance, type ColorIndex } from '@/biblio/lib/colors.ts'
 import { computeMap, loadMap, type MapData } from '@/biblio/lib/mapData.ts'
-import { kmeans2d, labelClusters, mulberry32, nearestByVector } from '@/biblio/lib/mapLayout.ts'
+import { kmeans2d, labelClusters, mulberry32, nearestByVector, spreadApart } from '@/biblio/lib/mapLayout.ts'
 import { fileUrl, thumbPath } from '@/biblio/lib/media.ts'
 import { boundsOf, clampZoom, fitView, zoomAt, type View } from '@/biblio/lib/viewMath.ts'
 import { pickStep, STEP_LABELS, type StepKind } from '@/biblio/lib/voyage.ts'
@@ -419,9 +419,14 @@ export function MapView() {
       shown.push(i)
     }
     const dim = focusId !== null
+    // L'image regardée et ses voisines peuvent être presque au même endroit : on les écarte un peu à l'écran pour qu'elles ne se
+    // recouvrent pas (l'image regardée ne bouge pas). Les lignes, les contours et les clics suivent ces places.
+    const placed = spreadApart([...forced].map((i) => ({ i, x: sx(i), y: sy(i), ...dims(i) })), focusIdx, 6)
+    const px = (i: number) => placed.get(i)?.x ?? sx(i)
+    const py = (i: number) => placed.get(i)?.y ?? sy(i)
     const paint = (i: number, alpha: number) => {
-      const x = sx(i)
-      const y = sy(i)
+      const x = px(i)
+      const y = py(i)
       if (x < -margin || y < -margin || x > w + margin || y > h + margin) return
       const d = dims(i)
       const img = tileImage(P.ids[i], Math.max(d.w, d.h))
@@ -443,8 +448,8 @@ export function MapView() {
       c.lineWidth = 1.2
       for (const j of aroundIdx) {
         c.beginPath()
-        c.moveTo(sx(focusIdx), sy(focusIdx))
-        c.lineTo(sx(j), sy(j))
+        c.moveTo(px(focusIdx), py(focusIdx))
+        c.lineTo(px(j), py(j))
         c.stroke()
       }
       c.globalAlpha = 1

@@ -500,3 +500,38 @@ export function nearestByVector(vectors: Float32Array, dim: number, n: number, f
   }
   return best
 }
+
+export interface ScreenTile { i: number; x: number; y: number; w: number; h: number }
+
+/**
+ * Écarte des vignettes posées à l'écran pour qu'aucune ne recouvre une autre (avec `gap` pixels entre elles).
+ * `fixed` ne bouge pas (l'image regardée) ; les autres sont poussées le long de la ligne qui les sépare, par petites étapes.
+ * Rend la place finale de chaque vignette.
+ */
+export function spreadApart(tiles: ScreenTile[], fixed: number | undefined, gap = 6, rounds = 40): Map<number, { x: number; y: number }> {
+  const pos = tiles.map((t) => ({ ...t }))
+  for (let r = 0; r < rounds; r++) {
+    let moved = false
+    for (let a = 0; a < pos.length; a++) {
+      for (let b = a + 1; b < pos.length; b++) {
+        const A = pos[a]
+        const B = pos[b]
+        const ox = (A.w + B.w) / 2 + gap - Math.abs(A.x - B.x)
+        const oy = (A.h + B.h) / 2 + gap - Math.abs(A.y - B.y)
+        if (ox <= 0 || oy <= 0) continue
+        moved = true
+        // On pousse sur l'axe où il faut bouger le moins ; deux vignettes au même point partent en diagonale.
+        const alongX = ox < oy
+        const dir = alongX ? Math.sign(B.x - A.x) || (a % 2 ? -1 : 1) : Math.sign(B.y - A.y) || (b % 2 ? -1 : 1)
+        const push = (alongX ? ox : oy) + 0.5
+        const aFixed = A.i === fixed
+        const bFixed = B.i === fixed
+        const shareA = aFixed ? 0 : bFixed ? 1 : 0.5
+        const shareB = bFixed ? 0 : aFixed ? 1 : 0.5
+        if (alongX) { A.x -= dir * push * shareA; B.x += dir * push * shareB } else { A.y -= dir * push * shareA; B.y += dir * push * shareB }
+      }
+    }
+    if (!moved) break
+  }
+  return new Map(pos.map((p) => [p.i, { x: p.x, y: p.y }]))
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockMeans, computeLayout, fuzzyEdges, kmeans2d, knnGraph, labelClusters, mulberry32, nearestByVector, normalize, pcaProject, placeNewcomers } from './mapLayout.ts'
+import { blockMeans, computeLayout, fuzzyEdges, kmeans2d, knnGraph, labelClusters, mulberry32, nearestByVector, normalize, pcaProject, placeNewcomers, spreadApart } from './mapLayout.ts'
 
 /** Des images « fictives » : `clusters` groupes d'empreintes proches les unes des autres, dans `d` dimensions. */
 function blobs(clusters: number, perCluster: number, d: number, spread = 0.15, seed = 3) {
@@ -204,5 +204,20 @@ describe('nearestByVector', () => {
     const v = Float32Array.from([1, 0, 0.8, 0.6, 0, 1])
     const out = nearestByVector(v, 2, 3, 0, 2)
     expect(out.map((x) => x.index)).toEqual([1, 2])
+  })
+})
+
+describe('écarter les vignettes mises en avant', () => {
+  const overlap = (a: { x: number; y: number }, b: { x: number; y: number }, s = 30) => Math.abs(a.x - b.x) < s && Math.abs(a.y - b.y) < s
+  it('plus aucune vignette ne se recouvre, et l’image regardée ne bouge pas', () => {
+    const tiles = [0, 1, 2, 3].map((i) => ({ i, x: 100 + i * 5, y: 100 + (i % 2) * 4, w: 30, h: 30 }))
+    const out = spreadApart(tiles, 0, 4)
+    expect(out.get(0)).toEqual({ x: 100, y: 100 })
+    const pts = [...out.values()]
+    for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) expect(overlap(pts[a], pts[b])).toBe(false)
+  })
+  it('des vignettes déjà séparées restent en place', () => {
+    const out = spreadApart([{ i: 0, x: 0, y: 0, w: 20, h: 20 }, { i: 1, x: 100, y: 0, w: 20, h: 20 }], 0)
+    expect(out.get(1)).toEqual({ x: 100, y: 0 })
   })
 })
