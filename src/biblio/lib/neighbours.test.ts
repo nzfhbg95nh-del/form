@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExampleSet, choleskySolve, fitRidge, proposeEnsemble, proposeFor, ridgeProbs, vectorDim } from './neighbours.ts'
+import { buildExampleSet, choleskySolve, fitRidge, proposeEnsemble, proposeFor, rankEnsemble, ridgeProbs, vectorDim } from './neighbours.ts'
 
 const unit = (...v: number[]) => {
   const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0))
@@ -137,5 +137,18 @@ describe('taille des empreintes', () => {
   })
   it('sans exemple ni image : 0', () => {
     expect(vectorDim(buildExampleSet([]), [])).toBe(0)
+  })
+})
+describe('correction du déséquilibre entre les types', () => {
+  it('un gros type n’emporte plus tout juste parce qu’il a beaucoup d’exemples', () => {
+    const big = Array.from({ length: 30 }, (_, i) => ({ vec: unit(1, 0.3 + (i % 5) * 0.01, 0), types: ['gros'] }))
+    const small = [{ vec: unit(1, 0.1, 0.4), types: ['petit'] }, { vec: unit(1, 0.12, 0.42), types: ['petit'] }]
+    const s = buildExampleSet([...big, ...small])
+    const m = fitRidge(s)
+    const q = unit(1, 0.12, 0.35)
+    const sans = rankEnsemble(q, s, m, new Set(), { balance: 0 })
+    const avec = rankEnsemble(q, s, m, new Set(), { balance: 0.4 })
+    expect(avec.find((p) => p.typeId === 'petit')!.score).toBeGreaterThan(sans.find((p) => p.typeId === 'petit')!.score)
+    expect(avec.reduce((a, p) => a + p.score, 0)).toBeCloseTo(1, 5)
   })
 })

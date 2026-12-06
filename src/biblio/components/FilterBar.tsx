@@ -1,4 +1,6 @@
-import { Camera } from 'lucide-react'
+import { useState } from 'react'
+import { Camera, Shapes } from 'lucide-react'
+import { TypeTriage } from './TypeTriage.tsx'
 import { FilterChips, SearchField, SearchFilterBar, type FilterChip } from '@/components/SearchFilters'
 import { PALETTE } from '@/biblio/lib/colors.ts'
 import { ColorBar } from './ColorBar.tsx'
@@ -23,6 +25,7 @@ const toggle = <T,>(list: T[], value: T, on: boolean) => (on ? [...list, value] 
 
 export function FilterBar({ onImageSearch, onCloseCollection }: { onImageSearch?: () => void; onCloseCollection?: () => void }) {
   const { blocks, shown, filters, setFilters, clearFilters, typeIndex, semantic, searching } = useGrid()
+  const [sortingTypes, setSortingTypes] = useState(false)
   const bySight = semantic ? shown.reduce((n, b) => n + (semantic.has(b.id) ? 1 : 0), 0) : 0
   const applyDate = (from: string, to: string) => setFilters({ dateFrom: from, dateTo: to })
   const typeNames = new Map(typeIndex.types.map((t) => [t.id, t.name]))
@@ -101,6 +104,11 @@ export function FilterBar({ onImageSearch, onCloseCollection }: { onImageSearch?
               <CheckRow key={t.id} checked={filters.types.includes(t.id)} onChange={(on) => setFilters({ types: toggle(filters.types, t.id, on) })} count={t.count}>{t.name}</CheckRow>
             ))}
           </div>
+          {(typeIndex.types.find((x) => x.id === 'autres')?.count ?? 0) > 0 && (
+            <button className="mt-1 flex w-full items-center gap-2 rounded-md border-t border-[var(--border)] px-2 pb-1 pt-2 text-left text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]" onClick={() => setSortingTypes(true)}>
+              <Shapes size={14} /> Trier les Autres avec l'IA…
+            </button>
+          )}
         </Popover>
 
         <Popover label="Format" active={filters.kinds.length + filters.sources.length > 0} count={filters.kinds.length + filters.sources.length} width={220}>
@@ -138,6 +146,7 @@ export function FilterBar({ onImageSearch, onCloseCollection }: { onImageSearch?
 
 
 
+    {sortingTypes && <TypeTriage onClose={() => setSortingTypes(false)} />}
     </SearchFilterBar>
   )
 }

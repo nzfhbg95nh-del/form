@@ -9,6 +9,8 @@ export interface ExampleSet {
   matrix: Float32Array
   /** Les types de chaque exemple (un exemple peut avoir plusieurs types). */
   labels: string[][]
+  /** Part des exemples qui ont chaque type (0 à 1), pour corriger le déséquilibre entre gros et petits types. */
+  freq?: ReadonlyMap<string, number>
 }
 
 export interface Proposal {
@@ -28,11 +30,19 @@ export interface ProposeOptions {
   second: number
   /** Nombre maximal de types pour une image. */
   max: number
+  /**
+   * Correction du déséquilibre (0 = aucune) : le score de chaque type est divisé par sa part des exemples à cette puissance,
+   * pour qu'un type n'emporte pas tout juste parce qu'il a beaucoup d'exemples (Art graphic : 40 % des exemples).
+   */
+  balance: number
 }
 
 // Réglage choisi sur les images déjà rangées : 35 % pour le meilleur type et 25 % pour un deuxième donnent 96 % d'images
 // rangées, avec le bon type parmi ceux donnés dans 88 % des cas (1,16 type par image) ; à 50 %, 84 % rangées pour 86 % de justesse.
-export const DEFAULT_OPTIONS: ProposeOptions = { k: 15, temperature: 20, threshold: 0.35, second: 0.25, max: 2 }
+// Décembre 2026, mesuré sur les 5 036 images rangées de Victor (5 plis) : avec la correction du déséquilibre à 0,4 et 40 % de
+// confiance minimale, 81 % des images sont rangées avec 86 % de bons types, et le rappel moyen par type passe de 34 % à 61 %
+// (avant : 64 % rangées et 91 % justes à 65 %, les petits types presque jamais trouvés).
+export const DEFAULT_OPTIONS: ProposeOptions = { k: 15, temperature: 20, threshold: 0.4, second: 0.25, max: 2, balance: 0.4 }
 
 /** Les votes des plus proches voisines : pour chaque type, sa part (0 à 1) du poids des voisines qui l'ont. */
 export function neighbourVotes(query: ArrayLike<number>, set: ExampleSet, options: Partial<ProposeOptions> = {}): Map<string, number> {
@@ -219,13 +229,27 @@ export function proposeEnsemble(
   options: Partial<ProposeOptions> = {},
 ): Proposal[] {
   const o = { ...DEFAULT_OPTIONS, ...options }
+  return keepBest(rankEnsemble(query, set, model, excluded, options), o)
+}
+
+/** Tous les types de cette image, du plus probable au moins probable (scores de 0 à 1 qui font 1 ensemble), sans seuil. */
+export function rankEnsemble(
+  query: ArrayLike<number>,
+  set: ExampleSet,
+  model: RidgeModel,
+  excluded: ReadonlySet<string> = new Set(),
+  options: Partial<ProposeOptions> = {},
+): Proposal[] {
+  const o = { ...DEFAULT_OPTIONS, ...options }
   const votes = neighbourVotes(query, set, options)
   const ridge = ridgeProbs(query, model)
-  const ranked = model.types
-    .map((typeId) => ({ typeId, score: ((votes.get(typeId) ?? 0) + (ridge.get(typeId) ?? 0)) / 2 }))
-    .filter((p) => !excluded.has(p.typeId))
-    .sort(byScore)
-  return keepBest(ranked, o)
+  let ranked = model.types.map((typeId) => ({ typeId, score: ((votes.get(typeId) ?? 0) + (ridge.get(typeId) ?? 0)) / 2 }))
+  if (o.balance > 0 && set.freq) {
+    ranked = ranked.map((p) => ({ typeId: p.typeId, score: p.score / Math.pow(Math.max(set.freq!.get(p.typeId) ?? 0, 1e-3), o.balance) }))
+    const total = ranked.reduce((s, p) => s + p.score, 0) || 1
+    ranked = ranked.map((p) => ({ typeId: p.typeId, score: p.score / total }))
+  }
+  return ranked.filter((p) => !excluded.has(p.typeId)).sort(byScore)
 }
 
 /** La taille des empreintes : celle des exemples, ou à défaut celle des images à classer (sans exemple, les types décrits en mots restent possibles). */
@@ -240,5 +264,7 @@ export function buildExampleSet(examples: { vec: ArrayLike<number>; types: strin
   const dim = examples[0]?.vec.length ?? 0
   const matrix = new Float32Array(examples.length * dim)
   examples.forEach((e, j) => matrix.set(e.vec as ArrayLike<number> as Float32Array, j * dim))
-  return { dim, matrix, labels: examples.map((e) => e.types) }
+  const freq = new Map<string, number>()
+  for (const e of examples) for (const ty of e.types) freq.set(ty, (freq.get(ty) ?? 0) + 1 / examples.length)
+  return { dim, matrix, labels: examples.map((e) => e.types), freq }
 }

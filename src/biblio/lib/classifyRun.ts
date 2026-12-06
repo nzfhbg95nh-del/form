@@ -6,13 +6,13 @@ import { MODEL_ID } from './ai.ts'
 import { getTextStatus, textVectors } from './aiText.ts'
 import { applyExclusive, blockVector, fallbackCandidates, withFallback, type Row } from './classify.ts'
 import type { WorkerInput, WorkerOutput } from './classify.worker.ts'
-import { buildExampleSet, DEFAULT_OPTIONS, vectorDim } from './neighbours.ts'
+import { buildExampleSet, DEFAULT_OPTIONS, fitRidge, rankEnsemble, vectorDim } from './neighbours.ts'
 import { allPrompts, buildPromptMatrix, SEMANTIC_TYPES, thresholdsOf } from './semantic.ts'
 import { seedAndApplyTypes } from './types.ts'
 import { decodeVector } from './vectors.ts'
 
 /** À changer quand la règle de classement change : Form refait alors le classement une fois au démarrage. */
-export const CLASSIFY_VERSION = '9'
+export const CLASSIFY_VERSION = '10'
 export const OTHER_TYPE_ID = 'autres'
 /** Types exclusifs, par ordre de priorité : une image qui en reçoit un n'a plus que celui-là. */
 export const EXCLUSIVE_TYPES = ['recette', OTHER_TYPE_ID]
@@ -42,32 +42,8 @@ export async function classifyAll(threshold: number, onProgress?: (done: number,
   const blockIds =(await d.select<{ id: string }[]>('SELECT id FROM lib_blocks')).map((b) => b.id)
   const known = new Set((await d.select<{ id: string }[]>('SELECT id FROM lib_types')).map((t) => t.id))
 
-  // Une empreinte par bloc (moyenne de ses images).
-  const rows = await d.select<{ block: string; vec: string }[]>(
-    'SELECT f.block_id AS block, e.vec FROM lib_embeddings e JOIN lib_files f ON f.path_rel = e.path_rel WHERE e.model = $1 AND f.missing = 0',
-    [MODEL_ID],
-  )
-  const perBlock = new Map<string, Float32Array[]>()
-  for (const r of rows) {
-    const list = perBlock.get(r.block) ?? []
-    list.push(decodeVector(r.vec))
-    perBlock.set(r.block, list)
-  }
-  const vectors = new Map<string, Float32Array>()
-  for (const [id, list] of perBlock) vectors.set(id, list.length === 1 ? list[0] : blockVector(list))
+  const { vectors, labels, refused, refusedOther } = await loadVectorsAndLabels()
 
-  // Exemples : ce que Victor a rangé (tableaux et choix à la main). Jamais le classement de l'IA.
-  const typeRows = await d.select<{ block_id: string; type_id: string; origin: string }[]>('SELECT block_id, type_id, origin FROM lib_block_types')
-  const labels = new Map<string, string[]>()
-  const refused = new Map<string, string[]>()
-  const refusedOther = new Set<string>()
-  for (const r of typeRows) {
-    if (r.origin === 'board' || r.origin === 'manual') labels.set(r.block_id, [...(labels.get(r.block_id) ?? []), r.type_id])
-    else if (r.origin === 'removed') {
-      refused.set(r.block_id, [...(refused.get(r.block_id) ?? []), r.type_id])
-      if (r.type_id === OTHER_TYPE_ID) refusedOther.add(r.block_id)
-    }
-  }
   // Les types sans tableau ni exemple n'ont pas de voisines : seuls les types qui ont des exemples peuvent être donnés.
   const examples = buildExampleSet([...labels].filter(([id]) => vectors.has(id)).map(([id, types]) => ({ vec: vectors.get(id)!, types })))
   const queryIds = [...vectors.keys()].filter((id) => !labels.has(id))
@@ -137,6 +113,54 @@ export async function classifyAll(threshold: number, onProgress?: (done: number,
     fallback: final.length - found.length,
     examples: examples.labels.length,
     seconds: (performance.now() - started) / 1000,
+  }
+}
+
+/**
+ * Les empreintes (une par image : la moyenne de ses fichiers) et ce que Victor a rangé : types des tableaux et choix à la main
+ * (les exemples de l'IA), types retirés à la main. Jamais le classement de l'IA lui-même.
+ */
+async function loadVectorsAndLabels() {
+  const d = await getDb()
+  const rows = await d.select<{ block: string; vec: string }[]>(
+    'SELECT f.block_id AS block, e.vec FROM lib_embeddings e JOIN lib_files f ON f.path_rel = e.path_rel WHERE e.model = $1 AND f.missing = 0',
+    [MODEL_ID],
+  )
+  const perBlock = new Map<string, Float32Array[]>()
+  for (const r of rows) {
+    const list = perBlock.get(r.block) ?? []
+    list.push(decodeVector(r.vec))
+    perBlock.set(r.block, list)
+  }
+  const vectors = new Map<string, Float32Array>()
+  for (const [id, list] of perBlock) vectors.set(id, list.length === 1 ? list[0] : blockVector(list))
+  const typeRows = await d.select<{ block_id: string; type_id: string; origin: string }[]>('SELECT block_id, type_id, origin FROM lib_block_types')
+  const labels = new Map<string, string[]>()
+  const refused = new Map<string, string[]>()
+  const refusedOther = new Set<string>()
+  for (const r of typeRows) {
+    if (r.origin === 'board' || r.origin === 'manual') labels.set(r.block_id, [...(labels.get(r.block_id) ?? []), r.type_id])
+    else if (r.origin === 'removed') {
+      refused.set(r.block_id, [...(refused.get(r.block_id) ?? []), r.type_id])
+      if (r.type_id === OTHER_TYPE_ID) refusedOther.add(r.block_id)
+    }
+  }
+  return { vectors, labels, refused, refusedOther }
+}
+
+/**
+ * Pour l'écran « Trier les Autres » : une fonction qui donne, pour une image, les types que l'IA hésite à lui donner
+ * (les plus probables d'abord, avec la correction du déséquilibre), « Autres » jamais proposé. Les exemples sont lus une fois.
+ */
+export async function loadTypeGuesser(): Promise<(blockId: string, count?: number) => { typeId: string; score: number }[]> {
+  const { vectors, labels, refused } = await loadVectorsAndLabels()
+  const examples = buildExampleSet([...labels].filter(([id]) => vectors.has(id)).map(([id, types]) => ({ vec: vectors.get(id)!, types: types.filter((t) => t !== OTHER_TYPE_ID) })).filter((e) => e.types.length > 0))
+  if (examples.labels.length === 0) return () => []
+  const model = fitRidge(examples)
+  return (blockId, count = 3) => {
+    const v = vectors.get(blockId)
+    if (!v) return []
+    return rankEnsemble(v, examples, model, new Set(refused.get(blockId) ?? [])).filter((p) => p.typeId !== OTHER_TYPE_ID).slice(0, count)
   }
 }
 

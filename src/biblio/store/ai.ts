@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { NEW_DEFAULT_THRESHOLD } from '@/biblio/lib/classifyEstimate.ts'
 import { listen } from '@tauri-apps/api/event'
 import { colorCounts, saveColors, startColors, type ColorResult } from '@/biblio/lib/colors.ts'
 import { ocrCounts, saveOcr, startOcr, startRecipeOcr, type OcrResult } from '@/biblio/lib/ocr.ts'
@@ -99,6 +100,11 @@ export const useAi = create<AiState>((set, get) => ({
   async init(run = true) {
     if (!get().ready) {
       await get().refresh()
+      // Règle 10 (correction du déséquilibre) : l'ancien réglage est remplacé une fois par le nouveau défaut, 40 %.
+      if ((await getSetting('ai_threshold_rule')) !== '10') {
+        await setSetting('ai_threshold', String(NEW_DEFAULT_THRESHOLD))
+        await setSetting('ai_threshold_rule', '10')
+      }
       const saved = Number(await getSetting('ai_threshold'))
       set({ ready: true, threshold: saved >= 0.2 && saved <= 0.95 ? saved : DEFAULT_OPTIONS.threshold })
     }

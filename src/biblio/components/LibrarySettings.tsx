@@ -1,11 +1,13 @@
 import { SplitSlider } from '@/components/SplitSlider'
 import { RecoverMissing } from './RecoverMissing.tsx'
+import { TypeTriage } from './TypeTriage.tsx'
+import { thresholdEstimate } from '@/biblio/lib/classifyEstimate.ts'
 import { useEffect, useState } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { desktopDir, documentDir } from '@tauri-apps/api/path'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
-import { Download, FolderOpen, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Download, FolderOpen, RefreshCw, Shapes, Sparkles, Trash2 } from 'lucide-react'
 import { SettingsHeader, SettingsSection, SubNav, type SubNavItem } from '@/components/SettingsUi'
 import { AUTO_FREQUENCIES, parseFrequency, type AutoFrequency } from '@/biblio/lib/autoUpdate.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
@@ -46,6 +48,7 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
 function AiSection() {
   const { status, dlDone, dlTotal, error, download, classifying, classDone, classTotal, lastClassify, clearAuto, classify, threshold, setThreshold, text, textDone, downloadText } = useAi()
   const [cleared, setCleared] = useState<number | null>(null)
+  const [sorting, setSorting] = useState(false)
   if (!status) return null
   const muted = { color: 'var(--fg-muted)' }
   const downloading = status.downloading
@@ -95,7 +98,12 @@ function AiSection() {
         </button>
         <button className="btn" onClick={() => void clearAuto().then((n) => setCleared(n))} disabled={classifying}>Annuler le classement automatique</button>
         <SplitSlider small stacked format={(v) => `${v} %`} className="w-64" min={20} max={95} step={5} value={Math.round(threshold * 100)} onChange={(v) => void setThreshold(v / 100)} label="Confiance min." valueLabel={`${Math.round(threshold * 100)} %`} ariaLabel="Confiance minimale" />
+        <button className="btn" onClick={() => setSorting(true)} disabled={classifying}><Shapes size={15} /> Trier les Autres</button>
       </div>
+      <p className="mt-2 text-xs" style={muted}>
+        À {Math.round(threshold * 100)} % : environ {thresholdEstimate(threshold).ranged} % des images rangées dans un type, avec {thresholdEstimate(threshold).right} % de bons types ; le reste va dans « Autres ». Plus haut, moins d'erreurs mais plus d'images dans « Autres ». (Mesuré sur tes images rangées ; « Refaire le classement » applique le réglage.)
+      </p>
+      {sorting && <TypeTriage onClose={() => setSorting(false)} />}
       {classifying && <div className="mt-3 max-w-md"><div className="text-xs" style={muted}>Comparaison avec tes images rangées… {classDone} / {classTotal}</div><ProgressBar done={classDone} total={classTotal} /></div>}
       <p className="mt-2 text-xs" style={muted}>
         {lastClassify ? `Dernier classement : ${formatSeconds(lastClassify.seconds)}. ${fr.format(lastClassify.byNeighbours)} images hors tableau rangées par comparaison avec les ${fr.format(lastClassify.examples)} que tu as rangées ; ${fr.format(lastClassify.fallback)} dans « Autres » faute d'être sûre.${Object.keys(lastClassify.semantic).length > 0 ? ` Par description : ${Object.entries(lastClassify.semantic).map(([id, n]) => `${id} ${fr.format(n)}`).join(', ')}.` : ''}` : ''}
