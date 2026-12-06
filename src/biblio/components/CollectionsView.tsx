@@ -174,7 +174,8 @@ export function CollectionsView({ onOpen }: { onOpen: (c: CollectionCard) => voi
   }, [loaded, load])
 
   const sections = useMemo(() => groupCollections(cards, query), [cards, query])
-  const none = cardsLoaded && Object.values(sections).every((s) => s.length === 0)
+  // Plus de collections automatiques : la page n'est « vide » que pendant une recherche sans résultat ; sinon on montre « Mes collections » et son invitation.
+  const none = cardsLoaded && query.trim() !== '' && sections.mine.length === 0
   const searching = query.trim() !== ''
 
   return (
@@ -208,9 +209,7 @@ export function CollectionsView({ onOpen }: { onOpen: (c: CollectionCard) => voi
               onOpen={onOpen}
               onOrder={searching ? undefined : (ids) => void reorder(ids)}
             />
-            <Section title="Mes tableaux Pinterest" cards={sections.boards} thumbsDir={thumbsDir} onOpen={onOpen} />
-            <Section title="Tableaux d'autres comptes" cards={sections.otherBoards} thumbsDir={thumbsDir} onOpen={onOpen} />
-            <Section title="Autres" showCount={false} cards={[...sections.unsorted, ...sections.instagram]} thumbsDir={thumbsDir} onOpen={onOpen} />
+            {/* Décembre 2026, choix de Victor : seulement ses propres collections (plus de tableaux Pinterest, comptes Instagram ni groupes automatiques). */}
           </>
         )}
       </div>

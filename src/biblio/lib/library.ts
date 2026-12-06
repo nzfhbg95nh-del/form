@@ -2,7 +2,6 @@
 // Les fichiers ne sont jamais copiés ni modifiés : la base ne garde que leurs chemins et ce qu'on en déduit.
 
 import { invoke } from '@tauri-apps/api/core'
-import { linkAjoutsToBoards } from './collections.ts'
 import { getDb, inChunks, multiInsert } from './db.ts'
 import { loadForgotten, loadRemovedRels } from './trash.ts'
 import { buildBlocks, diffFiles, type ScannedFile, dropForgotten, dropRemovedFiles } from './scan.ts'
@@ -53,20 +52,14 @@ export async function syncLibrary(root: string, onProgress?: (label: string, don
 
   if (diff.added.length > 0) {
     const now = new Date().toISOString()
-    const { blocks: allBlocks, collections } = buildBlocks(scanned)
+    const { blocks: allBlocks } = buildBlocks(scanned)
     // Ce que Victor a supprimé définitivement ne revient pas, même si Form remet le fichier.
     const blocks = dropForgotten(allBlocks, await loadForgotten())
     const addedSet = new Set(diff.added.map((f) => f.rel))
     // Les blocs touchés par un nouveau fichier : on les (re)écrit en entier, ce qui rattache aussi un carrousel qui s'agrandit.
     const touched = blocks.filter((b) => b.files.some((f) => addedSet.has(f.rel)))
-    const touchedCollections = new Set(touched.flatMap((b) => b.collectionIds))
-
-    await multiInsert(
-      'lib_collections',
-      ['id', 'name', 'kind', 'owner', 'created_at'],
-      collections.filter((c) => touchedCollections.has(c.id)).map((c) => [c.id, c.name, c.kind, c.owner, now]),
-      { verb: 'INSERT OR IGNORE' },
-    )
+    // Décembre 2026, choix de Victor : plus de collections créées toutes seules (tableaux Pinterest, comptes Instagram, dossiers
+    // d'images ajoutées). Il ne garde que celles qu'il crée lui-même ; les types d'image déjà donnés restent.
     const total = touched.length + diff.added.length
     await multiInsert(
       'lib_blocks',
@@ -77,14 +70,6 @@ export async function syncLibrary(root: string, onProgress?: (label: string, don
     )
     const fileRows = touched.flatMap((b) => b.files.filter((f) => addedSet.has(f.rel)).map((f) => [f.rel, b.id, f.position, f.kind, f.size, f.mtime]))
     await multiInsert('lib_files', FILE_COLUMNS, fileRows, {}, (n) => onProgress?.('Enregistrement des fichiers…', touched.length + n, total))
-    await multiInsert(
-      'lib_block_collections',
-      ['block_id', 'collection_id'],
-      touched.flatMap((b) => b.collectionIds.map((c) => [b.id, c])),
-      { verb: 'INSERT OR IGNORE' },
-    )
-    // Les images d'un dossier de « images ajoutées » vont aussi dans le tableau Pinterest du même nom.
-    await linkAjoutsToBoards()
   }
 
   // Une image ajoutée à la main est datée du jour de son ajout (et non de la date de l'original) : c'est ce que le filtre « Date » doit voir.
