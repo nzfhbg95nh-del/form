@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { MISSING_TYPE_ID } from '@/biblio/lib/types.ts'
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener'
 import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, ImageOff, Map as MapIcon, X } from 'lucide-react'
 import { loadBlockFiles, type BlockFileInfo, type GridBlock } from '@/biblio/lib/blocks.ts'
@@ -518,7 +519,7 @@ function BlockTypes({ blockId }: { blockId: string }) {
         aria-label="Ajouter un type"
       />
       <datalist id="type-suggestions">
-        {allTypes.map((t) => <option key={t.id} value={t.name} />)}
+        {allTypes.filter((t) => t.id !== MISSING_TYPE_ID).map((t) => <option key={t.id} value={t.name} />)}
       </datalist>
     </div>
   )

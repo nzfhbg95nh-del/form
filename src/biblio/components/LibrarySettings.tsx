@@ -1,5 +1,4 @@
 import { SplitSlider } from '@/components/SplitSlider'
-import { RecoverMissing } from './RecoverMissing.tsx'
 import { TypeTriage } from './TypeTriage.tsx'
 import { thresholdEstimate } from '@/biblio/lib/classifyEstimate.ts'
 import { useEffect, useState } from 'react'
@@ -306,7 +305,6 @@ export function LibrarySettings() {
                   <Stat label="Collections automatiques" value={stats.collections} />
                   <Stat label="Fichiers introuvables" value={stats.missing} />
                 </div>
-                <RecoverMissing />
               </SettingsSection>
             )}
             <MoveLibrary disabled={busy} />

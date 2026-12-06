@@ -104,8 +104,19 @@ export async function loadTypeIndex(): Promise<TypeIndex> {
     set.add(r.block_id)
     index.set(r.type_id, set)
   }
-  return { types: types.map((t) => ({ ...t, count: index.get(t.id)?.size ?? 0 })), index }
+  // « Fichiers introuvables » : un type calculé à chaque lecture (jamais enregistré, ni donné par l'IA), avec les images dont un
+  // fichier a disparu du disque. Une image retéléchargée en sort toute seule.
+  const missing = await d.select<{ id: string }[]>('SELECT DISTINCT f.block_id AS id FROM lib_files f JOIN lib_blocks b ON b.id = f.block_id WHERE f.missing = 1 AND b.trashed_at IS NULL')
+  const all = types.map((t) => ({ ...t, count: index.get(t.id)?.size ?? 0 }))
+  if (missing.length > 0) {
+    index.set(MISSING_TYPE_ID, new Set(missing.map((r) => r.id)))
+    all.push({ id: MISSING_TYPE_ID, name: 'Fichiers introuvables', count: missing.length })
+  }
+  return { types: all, index }
 }
+
+/** Le type calculé des images dont le fichier a disparu (voir loadTypeIndex). */
+export const MISSING_TYPE_ID = '__introuvables'
 
 export async function loadBlockTypes(blockId: string): Promise<BlockType[]> {
   const d = await getDb()
