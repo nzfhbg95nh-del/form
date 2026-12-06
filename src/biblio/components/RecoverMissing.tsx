@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Square } from 'lucide-react'
+import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { Download, Square, Wrench } from 'lucide-react'
+import { askConfirm } from '@/lib/confirm'
+import { buildJobs, loadSaverSettings } from '@/biblio/lib/saver.ts'
 import { listMissing, RECOVERABLE, recoverMissing, recoverUrl, type RecoverProgress, type RecoverResult } from '@/biblio/lib/recover.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
 import { useToast } from '@/biblio/store/toast.ts'
@@ -30,7 +34,35 @@ export function RecoverMissing() {
     }).catch(() => setCounts(null))
   }, [missingTotal])
 
+  // « Tout réparer » : après Instagram post par post, un retéléchargement complet (Instagram et tes tableaux Pinterest) tourne en fond ;
+  // à la fin, la bibliothèque est relue et le compte des introuvables se met à jour.
+  const [full, setFull] = useState<'idle' | 'running'>('idle')
+  useEffect(() => {
+    if (full !== 'running') return
+    let off: (() => void) | undefined
+    void listen<{ error: string | null; new: number }>('saver-done', (e) => {
+      setFull('idle')
+      setResult((r) => `${r ?? ''} Retéléchargement complet terminé : ${nf.format(e.payload.new)} fichier${e.payload.new > 1 ? 's' : ''} reçu${e.payload.new > 1 ? 's' : ''}.${e.payload.error ? ` (${e.payload.error})` : ''}`)
+      void useLibrary.getState().update()
+    }).then((f) => { off = f })
+    return () => off?.()
+  }, [full])
+
   if (missingTotal === 0) return null
+  const repairAll = async () => {
+    if (!(await askConfirm('Tout réparer ?\n\n1. Les fichiers venus d’Instagram sont retéléchargés post par post.\n2. Puis Form reparcourt tous tes enregistrés Instagram et tous tes tableaux Pinterest, et retélécharge ce qui manque, à sa place.\n\nÇa peut prendre plusieurs heures (Form fait des pauses pour ne pas te faire bloquer). Tu peux continuer à utiliser Form pendant ce temps.', { label: 'Tout réparer' }))) return
+    await run()
+    const { settings } = await loadSaverSettings()
+    const { jobs, problem } = buildJobs(settings)
+    if (problem) { setResult((r) => `${r ?? ''} Retéléchargement complet impossible : ${problem}`); return }
+    try {
+      const started = await invoke<boolean>('saver_start', { outDir: root, jobs, full: true })
+      if (started) setFull('running')
+      else setResult((r) => `${r ?? ''} Un téléchargement est déjà en cours : relance « Tout réparer » quand il sera fini.`)
+    } catch (e) {
+      setResult((r) => `${r ?? ''} Retéléchargement complet impossible : ${String(e)}`)
+    }
+  }
   const run = async () => {
     stop.current = false
     setResult(null)
@@ -52,7 +84,7 @@ export function RecoverMissing() {
       <div className="mb-1 font-medium">Retrouver les fichiers introuvables</div>
       <p className="mb-3 text-[var(--fg-muted)]">
         {counts ? <>{nf.format(counts.online)} viennent d’Instagram : Form peut les retélécharger depuis le post d’origine et les remettre à leur place. </> : null}
-        {counts && counts.pinterest > 0 ? <>{nf.format(counts.pinterest)} viennent de Pinterest : pour l’instant, Pinterest refuse de redonner une épingle seule, Form ne peut pas les récupérer. </> : null}
+        {counts && counts.pinterest > 0 ? <>{nf.format(counts.pinterest)} viennent de Pinterest : « Tout réparer » les retrouve en reparcourant tes tableaux (une épingle supprimée, ou d’un tableau qui n’est plus dans ton profil, ne peut pas revenir). </> : null}
         {counts && counts.manual > 0 ? <>{nf.format(counts.manual)} ont été ajoutés à la main : sans source, ils ne peuvent pas être retéléchargés. </> : null}
         Compte quelques secondes par post (Form fait des pauses pour ne pas se faire bloquer) ; tu peux arrêter et reprendre plus tard.
       </p>
@@ -63,7 +95,10 @@ export function RecoverMissing() {
           <button className="btn !py-0.5 !text-xs" onClick={() => { stop.current = true }}><Square size={12} /> Arrêter</button>
         </div>
       ) : (
-        <button className="btn" disabled={!counts || counts.online === 0} onClick={() => void run()}><Download size={14} /> Retélécharger depuis Instagram</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-primary" disabled={full === 'running'} onClick={() => void repairAll()}><Wrench size={14} /> {full === 'running' ? 'Retéléchargement complet en cours…' : 'Tout réparer'}</button>
+          <button className="btn" disabled={!counts || counts.online === 0} onClick={() => void run()}><Download size={14} /> Seulement Instagram, post par post</button>
+        </div>
       )}
       {result && <p className="mt-2">{result}</p>}
     </div>
