@@ -49,6 +49,8 @@ export const DEFAULT_TYPES: { name: string; boards: string[]; folders?: string[]
   { name: 'Tattoo', boards: ['Tattoo'] },
   { name: 'Céramique', boards: ['Ceramique', 'Céramique'], folders: ['Ceramique'] },
   { name: 'IA', boards: [], folders: ['IA'] },
+  // Décembre 2026, demandé par Victor : tout ce qui touche à la création d'enceintes et aux systèmes hi-fi (trouvé par description, puis par ses choix).
+  { name: 'Hi-fi system', boards: [] },
   // Types sans tableau. Recette : trouvé par l'IA (description). Autres : les astuces (3D, graphisme…) et tout ce qui n'est dans aucun tableau.
   { name: 'Recette', boards: [] },
   { name: 'Autres', boards: [] },
@@ -104,19 +106,8 @@ export async function loadTypeIndex(): Promise<TypeIndex> {
     set.add(r.block_id)
     index.set(r.type_id, set)
   }
-  // « Fichiers introuvables » : un type calculé à chaque lecture (jamais enregistré, ni donné par l'IA), avec les images dont un
-  // fichier a disparu du disque. Une image retéléchargée en sort toute seule.
-  const missing = await d.select<{ id: string }[]>('SELECT DISTINCT f.block_id AS id FROM lib_files f JOIN lib_blocks b ON b.id = f.block_id WHERE f.missing = 1 AND b.trashed_at IS NULL')
-  const all = types.map((t) => ({ ...t, count: index.get(t.id)?.size ?? 0 }))
-  if (missing.length > 0) {
-    index.set(MISSING_TYPE_ID, new Set(missing.map((r) => r.id)))
-    all.push({ id: MISSING_TYPE_ID, name: 'Fichiers introuvables', count: missing.length })
-  }
-  return { types: all, index }
+  return { types: types.map((t) => ({ ...t, count: index.get(t.id)?.size ?? 0 })), index }
 }
-
-/** Le type calculé des images dont le fichier a disparu (voir loadTypeIndex). */
-export const MISSING_TYPE_ID = '__introuvables'
 
 export async function loadBlockTypes(blockId: string): Promise<BlockType[]> {
   const d = await getDb()

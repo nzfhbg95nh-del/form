@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MISSING_TYPE_ID } from '@/biblio/lib/types.ts'
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener'
 import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, ImageOff, Map as MapIcon, X } from 'lucide-react'
 import { loadBlockFiles, type BlockFileInfo, type GridBlock } from '@/biblio/lib/blocks.ts'
@@ -21,7 +20,6 @@ import { addBlocksToBoard, addedMessage, boardsContaining, createBoard, useFormB
 import { FEATURES } from '@/biblio/flags.ts'
 import { useCollections } from '@/biblio/store/collections.ts'
 import { useMapRequest } from '@/biblio/store/map.ts'
-import { RecoverOne } from './RecoverMissing.tsx'
 import { useLibraryNav } from '@/biblio/store/nav.ts'
 import { useToast } from '@/biblio/store/toast.ts'
 import { useApp } from '@/store/app'
@@ -126,10 +124,7 @@ function LightboxContent() {
           }}
         >
           {!file ? null : file.missing ? (
-            <div className="flex flex-col items-center">
-              <Notice text="Ce fichier est introuvable sur le disque." />
-              {block.source === 'instagram' && <RecoverOne blockId={block.id} onDone={() => void loadBlockFiles(block.id).then(setFiles)} />}
-            </div>
+            <Notice text="Ce fichier est introuvable sur le disque." />
           ) : file.kind === 'video' && full ? (
             <video key={full} src={fileUrl(full)} controls autoPlay muted loop className="max-h-full max-w-full rounded-md" />
           ) : full && broken !== full ? (
@@ -519,7 +514,7 @@ function BlockTypes({ blockId }: { blockId: string }) {
         aria-label="Ajouter un type"
       />
       <datalist id="type-suggestions">
-        {allTypes.filter((t) => t.id !== MISSING_TYPE_ID).map((t) => <option key={t.id} value={t.name} />)}
+        {allTypes.map((t) => <option key={t.id} value={t.name} />)}
       </datalist>
     </div>
   )

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MISSING_TYPE_ID } from '@/biblio/lib/types.ts'
 import { ChevronLeft, Dices, Equal, Expand, ExternalLink, Map as MapIcon, Palette, RefreshCw, Shapes, X } from 'lucide-react'
 import { loadColorIndex, paletteDistance, type ColorIndex } from '@/biblio/lib/colors.ts'
 import { computeMap, loadMap, type MapData } from '@/biblio/lib/mapData.ts'
@@ -130,7 +129,7 @@ export function MapView() {
   // Les types de chaque bloc : ils servent à nommer les îlots.
   const typesOf = useMemo(() => {
     const m = new Map<string, string[]>()
-    for (const t of typeIndex.types) if (t.id !== MISSING_TYPE_ID) for (const id of typeIndex.index.get(t.id) ?? []) m.set(id, [...(m.get(id) ?? []), t.name])
+    for (const t of typeIndex.types) for (const id of typeIndex.index.get(t.id) ?? []) m.set(id, [...(m.get(id) ?? []), t.name])
     return m
   }, [typeIndex])
 

@@ -12,7 +12,7 @@ import { seedAndApplyTypes } from './types.ts'
 import { decodeVector } from './vectors.ts'
 
 /** À changer quand la règle de classement change : Form refait alors le classement une fois au démarrage. */
-export const CLASSIFY_VERSION = '10'
+export const CLASSIFY_VERSION = '11'
 export const OTHER_TYPE_ID = 'autres'
 /** Types exclusifs, par ordre de priorité : une image qui en reçoit un n'a plus que celui-là. */
 export const EXCLUSIVE_TYPES = ['recette', OTHER_TYPE_ID]

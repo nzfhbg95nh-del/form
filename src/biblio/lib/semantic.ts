@@ -71,6 +71,22 @@ export const SEMANTIC_TYPES: SemanticType[] = [
     ],
   },
   {
+    // Hi-fi system (décembre 2026) : création d'enceintes, amplis, platines, matériel audio. Seuils prudents, comme Céramique et IA.
+    typeId: 'hi-fi system',
+    threshold: 0.88,
+    relaxed: 0.7,
+    prompts: [
+      'a pair of hi-fi loudspeakers',
+      'a DIY speaker cabinet being built in a workshop',
+      'a vintage stereo amplifier with knobs and VU meters',
+      'a turntable record player and audio system',
+      'speaker drivers and woofers on a workbench',
+      'a high end audio system in a listening room',
+      'a tube amplifier with glowing vacuum tubes',
+      'a technical drawing of a loudspeaker enclosure',
+    ],
+  },
+  {
     // « Autres » : les astuces (3D, graphisme…) en font partie ; le reste du fourre-tout vient des images que l'IA n'arrive pas à ranger.
     typeId: 'autres',
     threshold: 0.9,
@@ -100,6 +116,8 @@ export const CONTRAST_PROMPTS = [
   'a painting or drawing',
   'an album cover or poster artwork',
   'a photo of an object',
+  'a piece of furniture or a lamp',
+  'a computer or electronic gadget',
   'a tattoo design',
   'an interior of a kitchen',
   'ceramic tableware and pottery',
