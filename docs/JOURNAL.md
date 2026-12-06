@@ -1429,3 +1429,6 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 
 ## 2026-12-05 — Carte
 - Retour de Victor (« la carte est buggée ») : autour de l'image regardée, des voisines très proches sur la carte se chevauchaient (image regardée recouverte, contours orange l'un sur l'autre). Elles sont maintenant écartées à l'écran pour ne plus se recouvrir, l'image regardée restant fixe ; lignes, contours et clics suivent ces places (`spreadApart` dans `mapLayout.ts`, 2 tests). À vérifier dans l'app (la carte ne tourne pas dans le navigateur).
+
+## 2026-12-06 — Bibliothèque : collections personnelles supprimées
+- Demande de Victor : supprimer ses collections (il en refera par projet) et leurs liens aux images, en gardant la possibilité d'en créer. Fait directement dans sa base, Form fermé, après sauvegarde complète (`%APPDATA%\fr.victor.form.travail\sauvegarde-avant-suppression-collections-2026-12-06\form.db`) : 162 collections personnelles et 14 265 liens image → collection supprimés, 8 liens « type d'image ← collection » retirés avec elles. Gardés : les 11 731 images, les 32 tableaux Pinterest, les 1 690 comptes Instagram. Aucune collection personnelle n'est recréée automatiquement : « Nouvelle collection » marche comme avant.
