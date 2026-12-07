@@ -1456,3 +1456,4 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 
 ## 2026-12-07 — Nouveau logo
 - Logo fourni par Victor (carré chromé aux diagonales) : détouré (fond blanc extérieur rendu transparent), recadré, carré 1024 px (`app-icon.png`) ; toutes les icônes de l'application Windows régénérées (`npx tauri icon` : icon.ico, PNG, logos Windows). Dans l'appli : à côté de « Form » en haut de la barre latérale, dans « À propos de Form », et comme icône d'onglet (`public/form-logo.png`, remplace favicon.svg) ; inversé en thème sombre pour rester lisible. Vérifié dans le navigateur intégré (clair et sombre).
+- Logo : les trous blancs du logo sont maintenant transparents aussi (grandes zones blanches unies fermées), les reflets du chrome restent opaques (seuils serrés) ; icônes de l'application régénérées et petit logo de l'appli refait. Vérifié sur fond coloré.
