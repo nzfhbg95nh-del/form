@@ -389,3 +389,6 @@ button.group:hover > svg:first-child { animation: form-wiggle 0.5s ease-in-out; 
 
 /* Glisser maison d'un bloc (lib/pointerDrag.ts) : main fermée partout, pas de sélection de texte pendant le geste. */
 html.form-block-dragging, html.form-block-dragging * { cursor: grabbing !important; user-select: none !important; }
+/* Pendant le glisser d'une image, l'appareil photo de la recherche s'allume : on peut y lâcher l'image pour chercher ses semblables. */
+html.form-block-dragging .form-similar-drop { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+html.form-block-dragging .form-similar-drop:hover { transform: scale(1.15); background: color-mix(in srgb, var(--accent) 24%, transparent); }

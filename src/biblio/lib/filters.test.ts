@@ -140,6 +140,12 @@ describe('ordre aléatoire', () => {
     const out = filterBlocks(blocks, { ...EMPTY_FILTERS, sources: ['instagram'], shuffle: 5 }, noTypes).map((b) => b.id)
     expect([...out].sort()).toEqual(['a', 'b', 'e'])
   })
+  it('enlever une image ne change pas l\'ordre des autres (pas de remélange après une suppression)', () => {
+    const before = order(11)
+    const gone = before[3]
+    const after = filterBlocks(many.filter((b) => b.id !== gone), { ...EMPTY_FILTERS, shuffle: 11 }, noTypes).map((b) => b.id)
+    expect(after).toEqual(before.filter((id) => id !== gone))
+  })
   it('ne modifie pas la liste d\'origine', () => {
     const original = [1, 2, 3, 4, 5]
     shuffled(original, 9)

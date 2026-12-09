@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activateTab, canGo, closeAround, closeTab, currentId, dropTabs, duplicateTab, goInTab, moveTab, openTab, pinTab, type Tabs } from './tabs'
+import { activateTab, canGo, closeAround, closeTab, currentId, dropTabs, duplicateTab, goInTab, moveTab, openTab, parseViewTab, pinTab, viewTabId, type Tabs } from './tabs'
 
 describe('onglets', () => {
   it("ouvre dans l'onglet actif ou dans un nouvel onglet", () => {
@@ -136,5 +136,12 @@ describe('déplacer un onglet', () => {
     expect(moveTab(t, 3, 0, ['a']).ids).toEqual(['a', 'd', 'b', 'c'])
     expect(moveTab(t, 0, 3, ['a']).ids).toEqual(t.ids)
     expect(moveTab(t, 1, 0, ['a', 'b']).ids).toEqual(['b', 'a', 'c', 'd'])
+  })
+})
+describe("onglet d'une image", () => {
+  it("garde l'identifiant entier quand il contient des « : »", () => {
+    expect(parseViewTab(viewTabId('ref', 'ig:0nastiia:20250718'))).toEqual({ view: 'ref', libPage: 'ig:0nastiia:20250718' })
+    expect(parseViewTab(viewTabId('library', 'map'))).toEqual({ view: 'library', libPage: 'map' })
+    expect(parseViewTab(viewTabId('quotes'))).toEqual({ view: 'quotes', libPage: undefined })
   })
 })

@@ -19,7 +19,11 @@ import { Icon } from '@/components/Icon'
 function Item({ active, onClick, onNewTab, reload, children }: { active?: boolean; onClick: () => void; onNewTab?: (x: number, y: number) => void; reload?: string; children: React.ReactNode }) {
   return (
     <button
-      onClick={onClick}
+      // Aller ailleurs depuis la barre latérale referme la vue détail d'une image (sinon elle resterait par-dessus, ex. Carte → Tout).
+      onClick={() => {
+        if (useGrid.getState().openId) useGrid.getState().open(null)
+        onClick()
+      }}
       onContextMenu={onNewTab ? (e) => { e.preventDefault(); onNewTab(e.clientX, e.clientY) } : undefined}
       className={cn(
         'group flex w-full select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)]',

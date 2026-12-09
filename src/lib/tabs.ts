@@ -19,7 +19,9 @@ export const isViewTab = (id: string | undefined): boolean => !!id && id.startsW
 /** « view:quotes » ou « view:library:map » → l'écran et, pour la bibliothèque, sa page. */
 export function parseViewTab(id: string): { view: string; libPage?: string } | null {
   if (!isViewTab(id)) return null
-  const [, view, libPage] = id.split(':')
+  // L'identifiant d'une image peut lui-même contenir des « : » (ex. « ig:compte:20260921 ») : on garde tout ce qui suit l'écran.
+  const [, view, ...rest] = id.split(':')
+  const libPage = rest.length > 0 ? rest.join(':') : undefined
   return view ? { view, libPage } : null
 }
 export const viewTabId = (view: string, libPage?: string): string => VIEW_TAB + view + (libPage ? ':' + libPage : '')

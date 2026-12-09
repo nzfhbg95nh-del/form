@@ -589,6 +589,7 @@ export const useApp = create<AppState>((set, get) => ({
       return
     }
     const { tabs } = get()
+    refOpenedByTab = false // l'onglet d'une image devient un écran : sa vue détail n'est plus liée à l'onglet
     const id = viewTabId(view, view === 'library' ? useLibraryNav.getState().page : undefined)
     set({ view, tabs: openTab(tabs, id, false), selectedId: null })
   },

@@ -84,7 +84,9 @@ export function FilterBar({ onImageSearch, onCloseCollection }: { onImageSearch?
               {onImageSearch && (
                 <button
                   type="button"
-                  className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] transition-colors hover:bg-[var(--slider-fill)]"
+                  // On peut aussi y lâcher une image glissée depuis la grille : la bibliothèque cherche ses semblables.
+                  data-drop="similar"
+                  className="form-similar-drop flex h-[26px] w-[26px] items-center justify-center rounded-[8px] transition-colors hover:bg-[var(--slider-fill)]"
                   style={{ color: 'var(--fg-muted)' }}
                   onClick={onImageSearch}
                   title="Chercher avec une image : dépose ou choisis une image, la bibliothèque montre celles qui lui ressemblent"

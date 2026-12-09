@@ -3,7 +3,7 @@
 // La première fois, une carte d'aide illustrée explique les gestes (elle se revoit avec le bouton « ? »).
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FolderPlus, Images, LayoutGrid, Trash2 } from 'lucide-react'
+import { Camera, FolderPlus, Images, LayoutGrid, Trash2 } from 'lucide-react'
 import { HelpCard, Joiner, KeyCap, MouseIcon, type HelpStep } from '@/components/HelpCard'
 import { addBlocksToBoard, addedMessage, useFormBoards } from '@/biblio/lib/formBoards.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
@@ -34,6 +34,7 @@ function remember(key: string) {
 export const DRAG_HELP: HelpStep[] = [
   { art: <><MouseIcon button="left" drag /></>, title: 'Ranger', text: 'Clique sur une image, garde appuyé et glisse-la sur une collection ou un moodboard de la barre du bas.' },
   { art: <><KeyCap>Ctrl</KeyCap><Joiner>+</Joiner><MouseIcon button="left" /></>, title: 'Plusieurs à la fois', text: 'Ctrl + clic (ou Maj + clic pour une suite) sélectionne plusieurs images : glisse-en une, toutes suivent.' },
+  { art: <><MouseIcon button="left" drag /><Joiner>→</Joiner><Camera size={22} /></>, title: 'Images semblables', text: 'Glisse une image sur l’appareil photo de la barre de recherche (ou sur « Images semblables » en bas) : la bibliothèque montre celles qui lui ressemblent.' },
   { art: <MouseIcon button="right" />, title: 'Plus d’options', text: 'Clic droit sur une image : ajouter à une collection ou un moodboard, couverture, corbeille.' },
   { art: <><MouseIcon cross /><Joiner>ou</Joiner><KeyCap>Échap</KeyCap></>, title: 'Annuler', text: 'Lâche l’image ailleurs que sur la barre, ou appuie sur Échap : rien ne bouge.' },
 ]
@@ -51,12 +52,23 @@ export function useBlockDrag({ blocks, thumbsDir, onPick }: { blocks: GridBlock[
   dragRef.current = drag
   const blocksRef = useRef(blocks)
   blocksRef.current = blocks
+  const thumbsDirRef = useRef(thumbsDir)
+  thumbsDirRef.current = thumbsDir
 
   const drop = async (target: string, ids: string[], x: number, y: number) => {
     const picked = blocksRef.current.filter((b) => ids.includes(b.id))
     try {
       if (target === 'trash') await useTrash.getState().trash(ids)
       else if (target === 'pick') onPick(x, y, ids)
+      else if (target === 'similar') {
+        // Chercher les images semblables à celle qu'on a glissée (sa miniature suffit au modèle).
+        const first = blocksRef.current.find((b) => b.id === ids[0])
+        if (!first?.thumb || !thumbsDirRef.current) throw new Error("Cette image n'a pas encore de miniature : réessaie dans un instant.")
+        const r = await fetch(fileUrl(thumbPath(thumbsDirRef.current, first.thumb)))
+        if (!r.ok) throw new Error("Impossible de lire l'image glissée.")
+        await useGrid.getState().searchByImage(await r.blob())
+        return
+      }
       else if (target.startsWith('col:')) {
         await useCollections.getState().add(target.slice(4), ids)
         remember(target)
@@ -200,6 +212,12 @@ export function DropDock({ over, count }: { over: string | null; count: number }
           <span className="font-medium text-[var(--fg)]">{count > 1 ? `${count} images` : '1 image'}</span>
           <span>Lâche sur une case</span>
         </div>
+        {count === 1 && (
+          <>
+            <Target id="similar" over={over} label="Images semblables" icon={<Camera size={20} />} />
+            <div className="mx-1 w-px self-stretch" style={{ background: 'var(--border)' }} />
+          </>
+        )}
         {collections.map((c) => <Target key={c.id} id={`col:${c.id}`} over={over} label={c.name} thumb={c.previews[0] ?? null} icon={<Images size={20} />} />)}
         <Target id="pick" over={over} label="Autre collection…" icon={<FolderPlus size={20} />} />
         {recentBoards.length > 0 && <div className="mx-1 w-px self-stretch" style={{ background: 'var(--border)' }} />}

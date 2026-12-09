@@ -56,6 +56,24 @@ export function shuffled<T>(items: readonly T[], seed: number): T[] {
   return out
 }
 
+/** Un nombre tiré au sort pour une image et une graine (FNV-1a puis mélange) : toujours le même pour le même couple. */
+function rankOf(id: string, seed: number): number {
+  let h = (0x811c9dc5 ^ seed) >>> 0
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+/**
+ * Mélange stable : chaque image reçoit un rang tiré au sort d'après son identifiant et la graine. Enlever une image (suppression, filtre)
+ * ne change donc pas l'ordre des autres : la grille ne se remélange pas après une suppression.
+ */
+export function shuffledById<T extends { id: string }>(items: readonly T[], seed: number): T[] {
+  const ranks = new Map(items.map((b) => [b.id, rankOf(b.id, seed)]))
+  return [...items].sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)! || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
 /**
  * Applique la recherche et les filtres. semantic : les images qui ressemblent à la requête (identifiant → ressemblance),
  * calculées à part par le modèle de texte : elles s'ajoutent aux images dont le nom d'auteur ou de tableau correspond, et la
@@ -97,7 +115,7 @@ export function filterBlocks(
     return true
   })
   if (ranking) kept.sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0))
-  return f.shuffle !== 0 ? shuffled(kept, f.shuffle) : kept
+  return f.shuffle !== 0 ? shuffledById(kept, f.shuffle) : kept
 }
 
 /**
