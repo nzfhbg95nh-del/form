@@ -1476,3 +1476,4 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Vue détail, Collections : la liste a le style de l'appli (champ de recherche gris de la barre de recherche, intertitres en petites capitales, bouton « Créer un tableau » comme les autres boutons), sans cadre blanc autour.
 - Onglet d'une image : en passant sur un autre onglet puis en revenant, on retrouve l'endroit où l'on avait fait défiler (image / images similaires et panneau d'infos).
 - Vue détail : le contour bleu d'un champ cliqué dans une section dépliable (recherche de collection, note) n'est plus rogné.
+- Vue détail, Collections : les intertitres (« Tous les tableaux ») et le texte vide n'étaient plus coupés à gauche.

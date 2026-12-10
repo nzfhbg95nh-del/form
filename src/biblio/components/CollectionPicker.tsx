@@ -82,7 +82,7 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
   }, [cards, query, exclude, savedIds])
 
   // Les intertitres : petites capitales de l'appli dans la vue détail, texte simple dans la petite fenêtre.
-  const h = inline ? 'lib-count block pb-1 pt-3' : heading
+  const h = inline ? 'lib-count block px-1 pb-1 pt-3' : heading
   const hasKids = (c: CollectionCard) => childrenOf(cards, c.id).some((k) => k.id !== exclude)
 
   const pick = (id: string) => {
@@ -145,7 +145,7 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
           </div>
         </div>
       )}
-      <div className={`min-h-0 flex-1 overflow-auto pb-1${inline ? ' -mx-3' : ''}`}>
+      <div className={`min-h-0 flex-1 overflow-auto pb-1${inline ? ' -mx-1' : ''}`}>
         {query.trim() ? (
           found.length === 0 ? (
             <div className="px-4 py-4 text-sm" style={{ color: 'var(--fg-muted)' }}>Aucune collection ne correspond.</div>
@@ -159,7 +159,7 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
             {best.length > 0 && <div className={h} style={{ color: 'var(--fg-muted)' }}>Meilleurs choix</div>}
             {best.map((c) => row(c))}
             <div className={h} style={{ color: 'var(--fg-muted)' }}>Tous les tableaux</div>
-            {top.length === 0 && <div className={inline ? 'py-1 text-sm' : 'px-4 py-2 text-sm'} style={{ color: 'var(--fg-muted)' }}>Tu n'as pas encore de collection.</div>}
+            {top.length === 0 && <div className={inline ? 'px-1 py-1 text-sm' : 'px-4 py-2 text-sm'} style={{ color: 'var(--fg-muted)' }}>Tu n'as pas encore de collection.</div>}
             {topRest.map((c) => row(c))}
           </>
         )}
