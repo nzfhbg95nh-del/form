@@ -1463,3 +1463,9 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Glisser une image de la grille sur l'appareil photo de la recherche (il s'allume pendant le glisser) ou sur la case « Images semblables » de la barre du bas : la bibliothèque montre ses semblables. Ajouté à la carte d'aide.
 - Supprimer une image dans « Tout » ne remélange plus la grille : l'ordre au hasard est maintenant fixé pour chaque image (rang tiré d'après son identifiant), donc les autres gardent leur place. Test ajouté.
 - Cliquer sur une entrée de la barre latérale (ex. « Tout » depuis la Carte) referme la vue détail d'une image restée ouverte par-dessus.
+
+## 2026-12-10 — Vue détail d'une image : nouvelle disposition
+- Actions en icônes sur une ligne : ouvrir sur Pinterest / Instagram, Explorateur, carte ; corbeille à droite (avec, pour un carrousel, une icône pour ne jeter que l'image affichée).
+- Couleurs et Types d'image restent visibles.
+- Collections, Moodboards et Note deviennent des sections à déplier, avec un résumé quand elles sont fermées (« Aucune », nom de la collection, début de la note…). Chaque section se souvient si on l'a laissée ouverte.
+- Moodboards : bouton « Nouveau moodboard… » (la section était vide quand il n'y avait encore aucun moodboard).

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener'
-import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, ImageOff, Map as MapIcon, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, ImageMinus, ImageOff, Map as MapIcon, Trash2, X } from 'lucide-react'
 import { loadBlockFiles, type BlockFileInfo, type GridBlock } from '@/biblio/lib/blocks.ts'
 import { loadFileColors, type Swatch } from '@/biblio/lib/colors.ts'
 import { ColorStrip } from '@/components/ColorStrip'
@@ -163,6 +163,7 @@ function LightboxContent() {
         {block.publishedAt && <div className="mt-2 text-sm">{formatDate(block.publishedAt)}</div>}
         {files.length > 1 && <div className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>Image {pos + 1} sur {files.length}</div>}
 
+        {/* Les actions, en icônes sur une ligne ; la corbeille à droite. */}
         <div className="mt-4 flex gap-2">
           <button className="btn h-9 w-9 justify-center !p-0" disabled={!block.originUrl} onClick={() => block.originUrl && void openUrl(block.originUrl)} title={block.source === 'instagram' ? 'Ouvrir le profil Instagram' : 'Ouvrir sur Pinterest'} aria-label={block.source === 'instagram' ? 'Ouvrir le profil Instagram' : 'Ouvrir sur Pinterest'}>
             <ExternalLink size={15} />
@@ -170,55 +171,66 @@ function LightboxContent() {
           <button className="btn h-9 w-9 justify-center !p-0" disabled={!full} onClick={() => full && void revealItemInDir(full)} title="Ouvrir dans l'Explorateur" aria-label="Ouvrir dans l'Explorateur">
             <FolderOpen size={15} />
           </button>
+          {FEATURES.carte && (
+            <button
+              className="btn h-9 w-9 justify-center !p-0"
+              title="Voir sur la carte"
+              aria-label="Voir sur la carte"
+              onClick={() => {
+                // On retient l'écran d'où l'on vient (ex. l'onglet Tout) pour y revenir après la carte.
+                const app = useApp.getState()
+                useMapRequest.getState().open(block.id, block.id, { view: app.view, selectedId: app.selectedId, libPage: useLibraryNav.getState().page })
+              }}
+            >
+              <MapIcon size={15} />
+            </button>
+          )}
+          <span className="flex-1" />
+          {files.length > 1 && file && (
+            <button
+              className="btn h-9 w-9 justify-center !p-0"
+              style={{ color: '#d44c47' }}
+              title={`Mettre cette image à la corbeille (${pos + 1} sur ${files.length}) ; les autres images du carrousel restent`}
+              aria-label="Mettre cette image à la corbeille"
+              onClick={() => {
+                const plan = carouselTrashPlan(files.map((f) => f.rel), [file.rel])
+                if (plan.whole || plan.rels.length === 0) return
+                void useTrash.getState().trashCarouselFiles(plan.rels).then(async () => {
+                  const rest = await loadBlockFiles(block.id)
+                  setFiles(rest)
+                  setPos((p) => Math.min(p, Math.max(0, rest.length - 1)))
+                })
+              }}
+            >
+              <ImageMinus size={15} />
+            </button>
+          )}
+          <button
+            className="btn h-9 w-9 justify-center !p-0"
+            style={{ color: '#d44c47' }}
+            title={files.length > 1 ? 'Mettre tout le carrousel à la corbeille' : 'Mettre à la corbeille'}
+            aria-label={files.length > 1 ? 'Mettre tout le carrousel à la corbeille' : 'Mettre à la corbeille'}
+            onClick={() => {
+              const next = shown[index + 1] ?? shown[index - 1]
+              void useTrash.getState().trash([block.id]).then(() => open(next && next.id !== block.id ? next.id : null))
+            }}
+          >
+            <Trash2 size={15} />
+          </button>
         </div>
 
         {file && <ColorPalette key={file.rel} rel={file.rel} />}
 
-        <BlockCollections blockId={block.id} />
+        <div className="mt-7">
+          <BlockTypes key={block.id} blockId={block.id} />
+        </div>
 
-        {FEATURES.moodboards && <BlockMoodboards block={block} />}
-
-        {FEATURES.carte && (
-          <button className="btn mt-6 w-full" onClick={() => {
-            // On retient l'écran d'où l'on vient (ex. l'onglet Tout) pour y revenir après la carte.
-            const app = useApp.getState()
-            useMapRequest.getState().open(block.id, block.id, { view: app.view, selectedId: app.selectedId, libPage: useLibraryNav.getState().page })
-          }}>
-            <MapIcon size={15} /> Voir sur la carte
-          </button>
-        )}
-
-        {files.length > 1 && file && (
-          <button
-            className="btn mt-2 w-full"
-            style={{ color: '#d44c47' }}
-            title="Seule l'image affichée part à la corbeille ; les autres images du carrousel restent."
-            onClick={() => {
-              const plan = carouselTrashPlan(files.map((f) => f.rel), [file.rel])
-              if (plan.whole || plan.rels.length === 0) return
-              void useTrash.getState().trashCarouselFiles(plan.rels).then(async () => {
-                const rest = await loadBlockFiles(block.id)
-                setFiles(rest)
-                setPos((p) => Math.min(p, Math.max(0, rest.length - 1)))
-              })
-            }}
-          >
-            Mettre cette image à la corbeille ({pos + 1} sur {files.length})
-          </button>
-        )}
-
-        <button
-          className="btn mt-2 w-full"
-          style={{ color: '#d44c47' }}
-          onClick={() => {
-            const next = shown[index + 1] ?? shown[index - 1]
-            void useTrash.getState().trash([block.id]).then(() => open(next && next.id !== block.id ? next.id : null))
-          }}
-        >
-          {files.length > 1 ? 'Mettre tout le carrousel à la corbeille' : 'Mettre à la corbeille'}
-        </button>
-
-        <BlockMeta blockId={block.id} />
+        {/* Le reste se déplie à la demande ; chaque section se souvient si on l'a laissée ouverte. */}
+        <div className="mt-6 border-t" style={{ borderColor: 'var(--border)' }}>
+          <BlockCollections blockId={block.id} />
+          {FEATURES.moodboards && <BlockMoodboards block={block} />}
+          <BlockNote blockId={block.id} />
+        </div>
 
       </aside>
       </div>
@@ -277,6 +289,35 @@ function SimilarGrid({ block }: { block: GridBlock }) {
   )
 }
 
+/** Une section de la vue détail qui se déplie (titre + petit résumé à droite) ; l'état ouvert / fermé est gardé d'une image à l'autre. */
+function Fold({ id, title, summary, defaultOpen = false, children }: { id: string; title: string; summary?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
+  const key = `form-detail-fold-${id}`
+  const [open, setOpen] = useState(() => {
+    const saved = localStorage.getItem(key)
+    return saved === null ? defaultOpen : saved === '1'
+  })
+  const toggle = () => {
+    setOpen((o) => {
+      try { localStorage.setItem(key, o ? '0' : '1') } catch { /* sans importance */ }
+      return !o
+    })
+  }
+  return (
+    <div className="border-b" style={{ borderColor: 'var(--border)' }}>
+      <button className="flex w-full items-center gap-2 py-3 text-left" onClick={toggle} aria-expanded={open}>
+        <span className="lib-count">{title}</span>
+        <span className="ml-auto min-w-0 truncate text-xs" style={{ color: 'var(--fg-muted)' }}>{!open && summary}</span>
+        <ChevronDown size={15} className="shrink-0 transition-transform duration-200" style={{ color: 'var(--fg-muted)', transform: open ? 'rotate(180deg)' : undefined }} />
+      </button>
+      <div className="grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--ease-out-soft)]" style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }} inert={!open}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="pb-4">{children}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Les collections du bloc : l'origine (tableau Pinterest ou Instagram) et mes collections, où l'on peut le ranger ou le retirer. */
 function BlockCollections({ blockId }: { blockId: string }) {
   const { cards, add, removeBlock } = useCollections()
@@ -299,8 +340,7 @@ function BlockCollections({ blockId }: { blockId: string }) {
   const origin = cards.filter((c) => c.kind !== 'manual' && ids.includes(c.id))
 
   return (
-    <div className="mt-7">
-      <div className="lib-count mb-2">Collections</div>
+    <Fold id="collections" title="Collections" summary={inMine.length === 0 ? 'Aucune' : inMine.length === 1 ? inMine[0].name : `${inMine.length} collections`}>
       {origin.length > 0 && (
         <div className="mb-1.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
           {origin.map((c) => (c.kind === 'instagram' ? `@${c.name}` : c.name)).join(', ')}
@@ -320,7 +360,7 @@ function BlockCollections({ blockId }: { blockId: string }) {
         ))}
       </div>
       <button
-        className="btn mt-2 w-full justify-between"
+        className={`btn w-full justify-between${inMine.length > 0 || origin.length > 0 ? ' mt-2' : ''}`}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           setPicker({ x: r.left - 340, y: r.top - 200 })
@@ -337,7 +377,7 @@ function BlockCollections({ blockId }: { blockId: string }) {
           onPick={(id) => void add(id, [blockId]).then(() => { setPicker(null); reload() })}
         />
       )}
-    </div>
+    </Fold>
   )
 }
 
@@ -372,8 +412,7 @@ function BlockMoodboards({ block }: { block: GridBlock }) {
   }
   const inBoards = boards.filter((b) => containing.includes(b.id))
   return (
-    <div className="mt-7">
-      <div className="lib-count mb-2">Moodboard</div>
+    <Fold id="moodboards" title="Moodboards" summary={inBoards.length === 0 ? 'Aucun' : inBoards.length === 1 ? inBoards[0].name : `${inBoards.length} moodboards`}>
       {inBoards.length > 0 && (
         <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
           Dans :
@@ -411,9 +450,9 @@ function BlockMoodboards({ block }: { block: GridBlock }) {
       {naming ? (
         <NameInput className="mt-2" placeholder="Nom du moodboard" confirmLabel="Créer" onCancel={() => setNaming(false)} onSubmit={(name) => void createBoard(name).then((id) => add(id, name.trim() || 'Moodboard')).then(() => setNaming(false))} />
       ) : (
-        null
+        <button className="btn mt-2 w-full justify-between" onClick={() => setNaming(true)}>Nouveau moodboard…</button>
       )}
-    </div>
+    </Fold>
   )
 }
 
@@ -444,7 +483,7 @@ function ColorPalette({ rel }: { rel: string }) {
     <div className="mt-7">
       <div className="lib-count mb-2">Couleurs</div>
       <ColorStrip colors={swatches} onPick={(code) => copy(code.slice(1))} />
-      <div className="mt-1 h-4 text-xs" style={{ color: 'var(--fg-muted)' }}>{copied ? `${copied} copié` : 'Cliquer sur une couleur pour copier son code'}</div>
+      <div className="mt-1 h-4 text-xs" style={{ color: 'var(--fg-muted)' }}>{copied ? `${copied} copié` : 'Clic sur une couleur : son code est copié'}</div>
     </div>
   )
 }
@@ -520,8 +559,8 @@ function BlockTypes({ blockId }: { blockId: string }) {
   )
 }
 
-/** Types d'image et note perso d'un bloc (la note s'enregistre toute seule). */
-function BlockMeta({ blockId }: { blockId: string }) {
+/** La note perso d'un bloc, dans une section dépliable (la note s'enregistre toute seule). */
+function BlockNote({ blockId }: { blockId: string }) {
   const [note, setNote] = useState('')
   const [ready, setReady] = useState(false)
   const dirty = useRef(false)
@@ -554,10 +593,7 @@ function BlockMeta({ blockId }: { blockId: string }) {
 
   if (!ready) return null
   return (
-    <div className="mt-6 flex flex-col gap-5">
-      <BlockTypes blockId={blockId} />
-      <div>
-        <div className="lib-count mb-2">Note</div>
+    <Fold id="note" title="Note" summary={note.trim() ? note.trim().split('\n')[0] : 'Vide'}>
         <textarea
           value={note}
           onChange={(e) => {
@@ -571,8 +607,7 @@ function BlockMeta({ blockId }: { blockId: string }) {
           style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
           aria-label="Note"
         />
-      </div>
-    </div>
+    </Fold>
   )
 }
 function Notice({ text }: { text: string }) {
