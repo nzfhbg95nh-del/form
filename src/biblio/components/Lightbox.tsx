@@ -344,8 +344,9 @@ function Fold({ id, title, summary, defaultOpen = false, children }: { id: strin
         <ChevronDown size={15} className="shrink-0 transition-transform duration-200" style={{ color: 'var(--fg-muted)', transform: open ? 'rotate(180deg)' : undefined }} />
       </button>
       <div className="grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--ease-out-soft)]" style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }} inert={!open}>
-        <div className="min-h-0 overflow-hidden">
-          <div className="pb-4">{children}</div>
+        {/* Un peu de marge autour : le contour bleu d'un champ cliqué ne doit pas être rogné par le bord de la section. */}
+        <div className="-mx-1 min-h-0 overflow-hidden px-1">
+          <div className="pb-4 pt-0.5">{children}</div>
         </div>
       </div>
     </div>
