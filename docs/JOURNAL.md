@@ -1471,3 +1471,4 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Moodboards : bouton « Nouveau moodboard… » (la section était vide quand il n'y avait encore aucun moodboard).
 - Carte : l'aperçu de l'image choisie est dans un cadre de taille fixe ; les boutons (Ouvrir, Ajouter à…, Similaire…) ne bougent plus quand on passe d'une image à l'autre.
 - Carte : bouton « Voir dans Tout » (icône grille, à côté de « Ajouter à… ») : on passe sur Tout, la grille défile jusqu'à l'image et un cadre bleu l'entoure un instant. Si un filtre la cachait, les filtres sont retirés.
+- Vue détail : l'image (avec les images similaires dessous) et le panneau d'infos défilent chacun de leur côté ; faire défiler l'un n'emporte plus l'autre.

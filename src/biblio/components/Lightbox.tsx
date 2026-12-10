@@ -96,10 +96,12 @@ function LightboxContent() {
   const fallbackThumb = file?.thumb ? fileUrl(thumbPath(thumbsDir, file.thumb)) : null
 
   return (
-    <div className="absolute inset-0 z-40 overflow-y-auto" style={{ background: 'var(--bg)' }} role="dialog" aria-label="Détail">
+    // Deux zones qui défilent chacune de leur côté : à gauche l'image puis les images similaires, à droite les infos.
+    // (Avant, tout défilait d'un bloc : faire défiler les infos emportait aussi l'image.)
+    <div className="absolute inset-0 z-40 flex" style={{ background: 'var(--bg)' }} role="dialog" aria-label="Détail">
       <button className="btn absolute left-3 top-3 z-20" onClick={() => open(null)} aria-label="Fermer" title="Fermer (Échap)"><X size={16} /></button>
-      <div className="flex h-full min-h-[520px] w-full overflow-hidden">
-        <div className="relative flex min-w-0 flex-1 flex-col">
+      <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+        <div className="relative flex h-full min-h-[520px] flex-col">
         {pos > 0 && (
           <button className="btn absolute left-3 top-1/2 z-10 -translate-y-1/2" onClick={() => swipe(-1)} aria-label="Image précédente du carrousel"><ChevronLeft size={18} /></button>
         )}
@@ -155,8 +157,10 @@ function LightboxContent() {
           </div>
         )}
         </div>
+        <SimilarGrid block={block} />
+      </div>
 
-      <aside className="w-[22rem] shrink-0 overflow-auto border-l px-6 py-7 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
+      <aside className="w-[22rem] shrink-0 overflow-auto overscroll-contain border-l px-6 py-7 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
         <div className="lib-count mb-2">{SOURCE_LABEL[block.source]}</div>
         <div className="text-xl font-semibold tracking-tight break-words">{block.source === 'instagram' ? `@${block.owner}` : block.source === 'manual' ? 'Image ajoutée' : block.board}</div>
         {block.source === 'pinterest' && <div className="text-sm" style={{ color: 'var(--fg-muted)' }}>par {block.owner}</div>}
@@ -233,9 +237,6 @@ function LightboxContent() {
         </div>
 
       </aside>
-      </div>
-
-      <SimilarGrid block={block} />
     </div>
   )
 }
