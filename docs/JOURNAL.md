@@ -1470,3 +1470,4 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Collections, Moodboards et Note deviennent des sections à déplier, avec un résumé quand elles sont fermées (« Aucune », nom de la collection, début de la note…). Chaque section se souvient si on l'a laissée ouverte.
 - Moodboards : bouton « Nouveau moodboard… » (la section était vide quand il n'y avait encore aucun moodboard).
 - Carte : l'aperçu de l'image choisie est dans un cadre de taille fixe ; les boutons (Ouvrir, Ajouter à…, Similaire…) ne bougent plus quand on passe d'une image à l'autre.
+- Carte : bouton « Voir dans Tout » (icône grille, à côté de « Ajouter à… ») : on passe sur Tout, la grille défile jusqu'à l'image et un cadre bleu l'entoure un instant. Si un filtre la cachait, les filtres sont retirés.

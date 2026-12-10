@@ -76,6 +76,10 @@ interface GridState {
   clearFilters: () => void
   setSize: (n: number) => void
   open: (id: string | null) => void
+  /** « Voir dans Tout » (depuis la carte) : l'image à montrer dans la grille ; `n` change à chaque demande. */
+  reveal: { id: string; n: number } | null
+  /** Demande à la grille de « Tout » de défiler jusqu'à cette image et de l'entourer (les filtres sont retirés si elle est cachée). */
+  revealInAll: (id: string) => void
 }
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -222,5 +226,14 @@ export const useGrid = create<GridState>((set, get) => {
     clearSelection: () => set({ selected: new Set<string>(), anchor: null }),
     setOrganize: (organize) => set(organize ? { organize } : { organize, selected: new Set<string>(), anchor: null }),
     open: (openId) => set({ openId }),
+    reveal: null,
+    revealInAll(id) {
+      const s = get()
+      if (s.imageSearch || s.filters.collection || !s.shown.some((b) => b.id === id)) {
+        if (s.imageSearch) get().clearImageSearch()
+        get().clearFilters()
+      }
+      set({ openId: null, reveal: { id, n: (s.reveal?.n ?? 0) + 1 } })
+    },
   }
 })

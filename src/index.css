@@ -392,3 +392,7 @@ html.form-block-dragging, html.form-block-dragging * { cursor: grabbing !importa
 /* Pendant le glisser d'une image, l'appareil photo de la recherche s'allume : on peut y lâcher l'image pour chercher ses semblables. */
 html.form-block-dragging .form-similar-drop { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 0 2px var(--accent); }
 html.form-block-dragging .form-similar-drop:hover { transform: scale(1.15); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* « Voir dans Tout » : un cadre bleu qui pulse autour de l'image retrouvée, puis s'efface. */
+.form-reveal { box-shadow: 0 0 0 3px var(--accent); animation: form-reveal 2.6s ease-out forwards; }
+@keyframes form-reveal { 0%, 60% { opacity: 1; } 15%, 45% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { opacity: 0; } }

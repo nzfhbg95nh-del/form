@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Dices, Equal, Expand, ExternalLink, Map as MapIcon, Palette, RefreshCw, Shapes, X } from 'lucide-react'
+import { ChevronLeft, Dices, Equal, Expand, ExternalLink, LayoutGrid, Map as MapIcon, Palette, RefreshCw, Shapes, X } from 'lucide-react'
 import { loadColorIndex, paletteDistance, type ColorIndex } from '@/biblio/lib/colors.ts'
 import { computeMap, loadMap, type MapData } from '@/biblio/lib/mapData.ts'
 import { kmeans2d, labelClusters, mulberry32, nearestByVector, spreadApart } from '@/biblio/lib/mapLayout.ts'
@@ -760,6 +760,18 @@ export function MapView() {
               <div className="mt-3 flex gap-2">
                 <button className="btn flex-1" onClick={() => useGrid.getState().open(focus)}><ExternalLink size={15} /> Ouvrir</button>
                 <button className="btn flex-1" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left - 230, y: r.bottom + 6, ids: [focus] }) }}>Ajouter à…</button>
+                <button
+                  className="btn w-9 shrink-0 justify-center !p-0"
+                  title="Voir dans Tout : la grille défile jusqu'à cette image"
+                  aria-label="Voir dans Tout"
+                  onClick={() => {
+                    useGrid.getState().revealInAll(focus)
+                    useLibraryNav.getState().go('all')
+                    useApp.getState().show('library')
+                  }}
+                >
+                  <LayoutGrid size={15} />
+                </button>
               </div>
               {/* Les quatre façons de continuer le voyage : de simples icônes ; le nom s'affiche au survol. */}
               <div className="mt-3 grid grid-cols-4 gap-2">

@@ -218,6 +218,31 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
     return next
   }, [shown, width, size, blocks.length])
 
+  // « Voir dans Tout » (depuis la carte) : on défile jusqu'à l'image et on l'entoure un instant.
+  const reveal = useGrid((s) => s.reveal)
+  const handledReveal = useRef(0)
+  const [flash, setFlash] = useState<string | null>(null)
+  useEffect(() => {
+    if (!reveal || !active || handledReveal.current === reveal.n || width < 50) return
+    const i = shown.findIndex((b) => b.id === reveal.id)
+    if (i < 0) return
+    handledReveal.current = reveal.n
+    const place = layout.items[i]
+    // On attend que la page soit affichée (elle était cachée derrière la carte) avant de défiler.
+    const timer = setTimeout(() => {
+      const el = scroller.current
+      if (!el || !place) return
+      el.scrollTo({ top: Math.max(0, heroH + GRID_MARGIN + place.y - (el.clientHeight - place.h) / 2) })
+      setFlash(reveal.id)
+    }, 60)
+    return () => clearTimeout(timer)
+  }, [reveal, active, shown, layout, width, heroH])
+  useEffect(() => {
+    if (!flash) return
+    const timer = setTimeout(() => setFlash(null), 2600)
+    return () => clearTimeout(timer)
+  }, [flash])
+
   // Quand la recherche ou les filtres changent, on repart du haut.
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 })
@@ -339,6 +364,10 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
           <EmptyState icon={<Search size={24} />} title="Aucune image ne correspond" hint="Essaie moins de filtres." action={{ label: 'Tout effacer', onClick: clearFilters }} />
         ) : (
           <div className="relative mx-4 my-4" style={{ height: layout.height }}>
+            {flash && (() => {
+              const place = layout.items[shown.findIndex((b) => b.id === flash)]
+              return place ? <div className="form-reveal pointer-events-none absolute z-10 rounded-xl" style={{ left: place.x - 4, top: place.y - 4, width: place.w + 8, height: place.h + 8 }} /> : null
+            })()}
             {visible.map((i) => {
               const block = shown[i]
               return (
