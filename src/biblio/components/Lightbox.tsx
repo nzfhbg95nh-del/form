@@ -13,7 +13,7 @@ import { layoutMasonry } from '@/biblio/lib/grid.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { Tile } from './AllGrid.tsx'
 import { BlockMenu } from './BlockMenu.tsx'
-import { PickerPopover } from './CollectionPicker.tsx'
+import { CollectionPicker } from './CollectionPicker.tsx'
 import { NameInput } from './NameInput.tsx'
 import { collectionPath, loadBlockCollectionIds, manualCollections } from '@/biblio/lib/collections.ts'
 import { addBlocksToBoard, addedMessage, boardsContaining, createBoard, useFormBoards } from '@/biblio/lib/formBoards.ts'
@@ -323,7 +323,6 @@ function Fold({ id, title, summary, defaultOpen = false, children }: { id: strin
 function BlockCollections({ blockId }: { blockId: string }) {
   const { cards, add, removeBlock } = useCollections()
   const [ids, setIds] = useState<string[]>([])
-  const [picker, setPicker] = useState<{ x: number; y: number } | null>(null)
 
   const reload = () => void loadBlockCollectionIds(blockId).then(setIds)
   useEffect(() => {
@@ -360,24 +359,10 @@ function BlockCollections({ blockId }: { blockId: string }) {
           </button>
         ))}
       </div>
-      <button
-        className={`btn w-full justify-between${inMine.length > 0 || origin.length > 0 ? ' mt-2' : ''}`}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          setPicker({ x: r.left - 340, y: r.top - 200 })
-        }}
-      >
-        Ajouter à une collection…
-      </button>
-      {picker && (
-        <PickerPopover
-          x={picker.x}
-          y={picker.y}
-          blockIds={[blockId]}
-          onClose={() => setPicker(null)}
-          onPick={(id) => void add(id, [blockId]).then(() => { setPicker(null); reload() })}
-        />
-      )}
+      {/* Le choix d'une collection est directement dans la section (pas de seconde fenêtre à ouvrir). */}
+      <div className={`overflow-hidden rounded-xl border${inMine.length > 0 || origin.length > 0 ? ' mt-2' : ''}`} style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+        <CollectionPicker key={ids.join('|')} inline blockIds={[blockId]} onPick={(id) => void add(id, [blockId]).then(reload)} />
+      </div>
     </Fold>
   )
 }

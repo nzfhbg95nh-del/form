@@ -46,7 +46,8 @@ function Row({ card, label, note, hasChildren, onPick, onEnter }: {
  * `exclude` : une collection à ne pas proposer (celle d'où l'on déplace).
  * `blockIds` : les images qu'on range ; les collections qui les contiennent déjà passent tout en haut, marquées « Déjà enregistrée ».
  */
-export function CollectionPicker({ exclude = null, blockIds, onPick }: { exclude?: string | null; blockIds?: string[]; onPick: (collectionId: string) => void }) {
+/** `inline` : posé directement dans une page (vue détail d'une image) au lieu d'une petite fenêtre : pas de titre, pas de curseur placé d'office. */
+export function CollectionPicker({ exclude = null, blockIds, onPick, inline = false }: { exclude?: string | null; blockIds?: string[]; onPick: (collectionId: string) => void; inline?: boolean }) {
   const { cards, create } = useCollections()
   const open = useGrid((s) => s.filters.collection)
   const [query, setQuery] = useState('')
@@ -93,7 +94,7 @@ export function CollectionPicker({ exclude = null, blockIds, onPick }: { exclude
   if (current) {
     const kids = childrenOf(cards, current.id).filter((k) => k.id !== exclude)
     return (
-      <div className="flex max-h-[60vh] flex-col">
+      <div className={`flex flex-col ${inline ? 'max-h-[26rem]' : 'max-h-[60vh]'}`}>
         <div className="relative flex items-center justify-center px-3 py-2.5">
           <button className="absolute left-2 rounded-full p-2 hover:bg-[var(--bg-hover)]" onClick={() => setParent(parent.slice(0, -1))} aria-label="Retour"><ChevronLeft size={18} /></button>
           <span className="text-sm font-semibold">Ranger dans</span>
@@ -119,13 +120,13 @@ export function CollectionPicker({ exclude = null, blockIds, onPick }: { exclude
   }
 
   return (
-    <div className="flex max-h-[60vh] flex-col">
-      <div className="px-3 pb-1 pt-3 text-center text-sm font-semibold">Ranger dans</div>
-      <div className="px-3 pb-1 pt-1">
+    <div className={`flex flex-col ${inline ? 'max-h-[26rem]' : 'max-h-[60vh]'}`}>
+      {!inline && <div className="px-3 pb-1 pt-3 text-center text-sm font-semibold">Ranger dans</div>}
+      <div className={`px-3 pb-1 ${inline ? 'pt-3' : 'pt-1'}`}>
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
           <input
-            autoFocus
+            autoFocus={!inline}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.stopPropagation()}
