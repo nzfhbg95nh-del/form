@@ -753,7 +753,10 @@ export function MapView() {
               <button className="rounded p-1 hover:bg-[var(--bg-hover)]" onClick={() => { setFocus(null); setAround([]) }} aria-label="Fermer"><X size={16} /></button>
             </div>
             <div className="min-h-0 flex-1 overflow-auto p-3">
-              {thumbOf(focus) && <img src={thumbOf(focus)!} alt="" className="mx-auto max-h-56 rounded-md object-contain" />}
+              {/* Un cadre de taille fixe : l'image s'y loge sans changer sa hauteur, les boutons dessous ne bougent pas d'une image à l'autre. */}
+              <div className="flex h-56 w-full items-center justify-center overflow-hidden rounded-lg" style={{ background: 'var(--bg-hover)' }}>
+                {thumbOf(focus) && <img src={thumbOf(focus)!} alt="" className="max-h-full max-w-full rounded-md object-contain" draggable={false} />}
+              </div>
               <div className="mt-3 flex gap-2">
                 <button className="btn flex-1" onClick={() => useGrid.getState().open(focus)}><ExternalLink size={15} /> Ouvrir</button>
                 <button className="btn flex-1" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left - 230, y: r.bottom + 6, ids: [focus] }) }}>Ajouter à…</button>
