@@ -35,8 +35,41 @@ export function Lightbox() {
   return openId ? <LightboxContent key={openId} /> : null
 }
 
+/** Où l'on avait fait défiler la vue détail ouverte dans son propre onglet (par image) : on y revient en retournant sur l'onglet. */
+const tabScroll = new Map<string, { left: number; right: number }>()
+const inRefTab = (id: string) => {
+  const t = useApp.getState().tabs
+  return t.ids[t.active] === `view:ref:${id}`
+}
+
 function LightboxContent() {
   const { blocks, shown, openId, open, thumbsDir } = useGrid()
+  const leftScroll = useRef<HTMLDivElement>(null)
+  const rightScroll = useRef<HTMLElement>(null)
+  // Le défilement noté à chaque mouvement (au moment de la fermeture, la page est déjà retirée et ne le dit plus).
+  const scrolled = useRef({ left: 0, right: 0 })
+  // Onglet d'une image : on retient le défilement en partant, et on le remet en revenant (les images similaires
+  // arrivent un peu après : on réessaie quelques instants, le temps que la page soit assez haute).
+  useEffect(() => {
+    const id = openId
+    if (!id || !inRefTab(id)) return
+    const saved = tabScroll.get(id)
+    let tries = 0
+    let raf = 0
+    const restore = () => {
+      const l = leftScroll.current
+      const r = rightScroll.current
+      if (!saved || !l || !r) return
+      l.scrollTop = saved.left
+      r.scrollTop = saved.right
+      if ((Math.abs(l.scrollTop - saved.left) > 2 || Math.abs(r.scrollTop - saved.right) > 2) && tries++ < 90) raf = requestAnimationFrame(restore)
+    }
+    if (saved) raf = requestAnimationFrame(restore)
+    return () => {
+      cancelAnimationFrame(raf)
+      tabScroll.set(id, { ...scrolled.current })
+    }
+  }, [openId])
   const root = useLibrary((s) => s.root)
   // On navigue parmi les blocs affichés (recherche et filtres respectés).
   const index = useMemo(() => (openId ? shown.findIndex((b) => b.id === openId) : -1), [shown, openId])
@@ -100,7 +133,7 @@ function LightboxContent() {
     // (Avant, tout défilait d'un bloc : faire défiler les infos emportait aussi l'image.)
     <div className="absolute inset-0 z-40 flex" style={{ background: 'var(--bg)' }} role="dialog" aria-label="Détail">
       <button className="btn absolute left-3 top-3 z-20" onClick={() => open(null)} aria-label="Fermer" title="Fermer (Échap)"><X size={16} /></button>
-      <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+      <div ref={leftScroll} onScroll={(e) => { scrolled.current.left = e.currentTarget.scrollTop }} className="min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         <div className="relative flex h-full min-h-[520px] flex-col">
         {pos > 0 && (
           <button className="btn absolute left-3 top-1/2 z-10 -translate-y-1/2" onClick={() => swipe(-1)} aria-label="Image précédente du carrousel"><ChevronLeft size={18} /></button>
@@ -160,7 +193,7 @@ function LightboxContent() {
         <SimilarGrid block={block} />
       </div>
 
-      <aside className="w-[22rem] shrink-0 overflow-auto overscroll-contain border-l px-6 py-7 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
+      <aside ref={rightScroll} onScroll={(e) => { scrolled.current.right = e.currentTarget.scrollTop }} className="w-[22rem] shrink-0 overflow-auto overscroll-contain border-l px-6 py-7 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
         <div className="lib-count mb-2">{SOURCE_LABEL[block.source]}</div>
         <div className="text-xl font-semibold tracking-tight break-words">{block.source === 'instagram' ? `@${block.owner}` : block.source === 'manual' ? 'Image ajoutée' : block.board}</div>
         {block.source === 'pinterest' && <div className="text-sm" style={{ color: 'var(--fg-muted)' }}>par {block.owner}</div>}

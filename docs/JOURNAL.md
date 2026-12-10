@@ -1474,3 +1474,4 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Vue détail : l'image (avec les images similaires dessous) et le panneau d'infos défilent chacun de leur côté ; faire défiler l'un n'emporte plus l'autre.
 - Vue détail : la liste « Ranger dans » (recherche, tableaux, créer un tableau) est directement dans la section Collections ; plus besoin d'ouvrir une seconde fenêtre.
 - Vue détail, Collections : la liste a le style de l'appli (champ de recherche gris de la barre de recherche, intertitres en petites capitales, bouton « Créer un tableau » comme les autres boutons), sans cadre blanc autour.
+- Onglet d'une image : en passant sur un autre onglet puis en revenant, on retrouve l'endroit où l'on avait fait défiler (image / images similaires et panneau d'infos).
