@@ -360,7 +360,7 @@ function BlockCollections({ blockId }: { blockId: string }) {
         ))}
       </div>
       {/* Le choix d'une collection est directement dans la section (pas de seconde fenêtre à ouvrir). */}
-      <div className={`overflow-hidden rounded-xl border${inMine.length > 0 || origin.length > 0 ? ' mt-2' : ''}`} style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+      <div className={inMine.length > 0 || origin.length > 0 ? 'mt-3' : ''}>
         <CollectionPicker key={ids.join('|')} inline blockIds={[blockId]} onPick={(id) => void add(id, [blockId]).then(reload)} />
       </div>
     </Fold>

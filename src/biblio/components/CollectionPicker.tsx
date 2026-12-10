@@ -5,6 +5,7 @@ import { fileUrl, thumbPath } from '@/biblio/lib/media.ts'
 import { useCollections } from '@/biblio/store/collections.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { NameInput } from './NameInput.tsx'
+import { SearchField } from '@/components/SearchFilters'
 
 const heading = 'px-3 pb-1 pt-3 text-xs font-medium'
 
@@ -80,6 +81,8 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
     return [...list.filter((c) => savedIds.has(c.id)), ...list.filter((c) => !savedIds.has(c.id))]
   }, [cards, query, exclude, savedIds])
 
+  // Les intertitres : petites capitales de l'appli dans la vue détail, texte simple dans la petite fenêtre.
+  const h = inline ? 'lib-count block pb-1 pt-3' : heading
   const hasKids = (c: CollectionCard) => childrenOf(cards, c.id).some((k) => k.id !== exclude)
 
   const pick = (id: string) => {
@@ -100,9 +103,9 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
           <span className="text-sm font-semibold">Ranger dans</span>
         </div>
         <div className="min-h-0 flex-1 overflow-auto pb-1">
-          <div className={heading} style={{ color: 'var(--fg-muted)' }}>Tableau</div>
+          <div className={h} style={{ color: 'var(--fg-muted)' }}>Tableau</div>
           <div className="border-y-2" style={{ borderColor: 'var(--accent)' }}>{row(current)}</div>
-          {kids.length > 0 && <div className={heading} style={{ color: 'var(--fg-muted)' }}>Sous-tableau</div>}
+          {kids.length > 0 && <div className={h} style={{ color: 'var(--fg-muted)' }}>Sous-tableau</div>}
           {kids.map((k) => row(k))}
         </div>
         <div className="border-t p-1.5" style={{ borderColor: 'var(--border)' }}>
@@ -122,22 +125,27 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
   return (
     <div className={`flex flex-col ${inline ? 'max-h-[26rem]' : 'max-h-[60vh]'}`}>
       {!inline && <div className="px-3 pb-1 pt-3 text-center text-sm font-semibold">Ranger dans</div>}
-      <div className={`px-3 pb-1 ${inline ? 'pt-3' : 'pt-1'}`}>
-        <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
-          <input
-            autoFocus={!inline}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.stopPropagation()}
-            placeholder="Rechercher"
-            aria-label="Rechercher une collection"
-            className="w-full rounded-full border-2 py-2 pl-9 pr-3 text-sm outline-none focus:border-[var(--accent)]"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
-          />
+      {inline ? (
+        // Dans la vue détail : la recherche et les boutons ont le style du reste de l'appli.
+        <SearchField value={query} onChange={setQuery} placeholder="Rechercher une collection" className="w-full" onKeyDown={(e) => e.stopPropagation()} />
+      ) : (
+        <div className="px-3 pb-1 pt-1">
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.stopPropagation()}
+              placeholder="Rechercher"
+              aria-label="Rechercher une collection"
+              className="w-full rounded-full border-2 py-2 pl-9 pr-3 text-sm outline-none focus:border-[var(--accent)]"
+              style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+            />
+          </div>
         </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto pb-1">
+      )}
+      <div className={`min-h-0 flex-1 overflow-auto pb-1${inline ? ' -mx-3' : ''}`}>
         {query.trim() ? (
           found.length === 0 ? (
             <div className="px-4 py-4 text-sm" style={{ color: 'var(--fg-muted)' }}>Aucune collection ne correspond.</div>
@@ -146,19 +154,21 @@ export function CollectionPicker({ exclude = null, blockIds, onPick, inline = fa
           )
         ) : (
           <>
-            {saved.length > 0 && <div className={heading} style={{ color: 'var(--accent)' }}>{total > 1 ? 'Déjà enregistrées dans' : 'Déjà enregistrée dans'}</div>}
+            {saved.length > 0 && <div className={h} style={{ color: 'var(--accent)' }}>{total > 1 ? 'Déjà enregistrées dans' : 'Déjà enregistrée dans'}</div>}
             {saved.map((c) => row(c, !!c.parentId))}
-            {best.length > 0 && <div className={heading} style={{ color: 'var(--fg-muted)' }}>Meilleurs choix</div>}
+            {best.length > 0 && <div className={h} style={{ color: 'var(--fg-muted)' }}>Meilleurs choix</div>}
             {best.map((c) => row(c))}
-            <div className={heading} style={{ color: 'var(--fg-muted)' }}>Tous les tableaux</div>
-            {top.length === 0 && <div className="px-4 py-2 text-sm" style={{ color: 'var(--fg-muted)' }}>Tu n'as pas encore de collection.</div>}
+            <div className={h} style={{ color: 'var(--fg-muted)' }}>Tous les tableaux</div>
+            {top.length === 0 && <div className={inline ? 'py-1 text-sm' : 'px-4 py-2 text-sm'} style={{ color: 'var(--fg-muted)' }}>Tu n'as pas encore de collection.</div>}
             {topRest.map((c) => row(c))}
           </>
         )}
       </div>
-      <div className="border-t p-1.5" style={{ borderColor: 'var(--border)' }}>
+      <div className={inline ? 'pt-2' : 'border-t p-1.5'} style={{ borderColor: 'var(--border)' }}>
         {naming ? (
           <NameInput className="p-1" placeholder="Nom du tableau" confirmLabel="Créer" onCancel={() => setNaming(false)} onSubmit={(name) => void create(name, null).then(pick)} />
+        ) : inline ? (
+          <button className="btn w-full justify-center" onClick={() => setNaming(true)}><Plus size={15} /> Créer un tableau</button>
         ) : (
           <button className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[var(--bg-hover)]" onClick={() => setNaming(true)}>
             <span className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ background: 'var(--bg-hover)' }}><Plus size={18} /></span>

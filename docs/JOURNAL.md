@@ -1473,3 +1473,4 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Carte : bouton « Voir dans Tout » (icône grille, à côté de « Ajouter à… ») : on passe sur Tout, la grille défile jusqu'à l'image et un cadre bleu l'entoure un instant. Si un filtre la cachait, les filtres sont retirés.
 - Vue détail : l'image (avec les images similaires dessous) et le panneau d'infos défilent chacun de leur côté ; faire défiler l'un n'emporte plus l'autre.
 - Vue détail : la liste « Ranger dans » (recherche, tableaux, créer un tableau) est directement dans la section Collections ; plus besoin d'ouvrir une seconde fenêtre.
+- Vue détail, Collections : la liste a le style de l'appli (champ de recherche gris de la barre de recherche, intertitres en petites capitales, bouton « Créer un tableau » comme les autres boutons), sans cadre blanc autour.
