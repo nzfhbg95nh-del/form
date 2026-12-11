@@ -6,7 +6,7 @@ import { recipePhotoStyle } from '@/components/RecipeCard'
 import { ShoppingList } from '@/components/ShoppingList'
 import { MealPrepView } from '@/components/MealPrepView'
 import { NutritionView } from '@/components/NutritionView'
-import { prepSlots, readSteps, type CandidateRecipe } from '@/lib/mealPrep'
+import { readSteps, type CandidateRecipe } from '@/lib/mealPrep'
 import { mealSuggestions } from '@/lib/kitchenIdeas'
 import { DishPicker } from '@/components/DishPicker'
 import { RECIPE } from '@/lib/recipes'
@@ -18,7 +18,7 @@ import { newId, parseValues } from '@/lib/database'
 import { dishTitle } from '@/lib/vegTitle'
 import { displayTitle } from '@/lib/lastEdit'
 import {
-  addEntry, addWithLeftovers, clearWeek, copyEntry, copyWeek, duplicateToNext, DAY_NAMES, dropMissingRecipes, emptyPlan, entriesAt, MEAL_PLAN_SETTING, MEALS, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek,
+  addEntry, addWithLeftovers, planBatch, clearWeek, copyEntry, copyWeek, duplicateToNext, DAY_NAMES, dropMissingRecipes, emptyPlan, entriesAt, MEAL_PLAN_SETTING, MEALS, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek,
   weekDays, weekKey, weekLabel, weekStats, type Meal, type MealPlan, type PlanEntry,
 } from '@/lib/mealPlan'
 import { parseContent } from '@/lib/content'
@@ -136,10 +136,17 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
     if (stats.meals > 0 && !(await askConfirm('Remplacer les repas de cette semaine par ceux de la semaine précédente ?'))) return
     setPlan((p) => copyWeek(p, prev, week, newId))
   }
-  // Une idée de meal prep : ses trois recettes réparties sur la semaine (deux repas chacune du lundi au mercredi, puis jeudi et vendredi).
-  const applyIdea = async (ids: string[], people: number) => {
-    if (stats.meals > 0 && !(await askConfirm('Remplacer les repas de cette semaine par ce meal prep ?'))) return
-    setPlan((p) => prepSlots(ids).reduce((acc, slot) => addEntry(acc, week, slot.day, slot.meal, slot.recipeId, people, newId()), clearWeek(p, week)))
+  // Un meal prep (idée ou meal prep enregistré) : placé à partir de demain, ou du lundi de la semaine affichée si elle est à venir,
+  // sur 3 jours (2 plats) ou 5 jours (3 plats et plus). Chaque plat est cuisiné une fois, le reste en restes ; rien n'est écrasé.
+  const applyIdea = (ids: string[], people: number) => {
+    const now = new Date()
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    const monday = weekDays(week)[0]
+    const start = monday > tomorrow ? monday : tomorrow
+    const r = planBatch(plan, ids, start, ids.length >= 3 ? 5 : 3, people, newId)
+    setPlan(r.plan)
+    useApp.setState({ toast: r.placed === 0 ? 'Tous ces repas sont déjà prévus : rien n’a été changé.' : `${r.placed} repas placés${r.skipped > 0 ? ' (les repas déjà prévus sont gardés)' : ''}.` })
+    window.setTimeout(() => useApp.setState({ toast: null }), 3500)
     setTab('prep')
   }
   const clear = async () => {
@@ -211,8 +218,8 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
           {/* Deux parties : la séance de cuisine de cette semaine, et les meal preps composés et enregistrés par Victor. */}
           <TabRail className="mb-4" label="Meal prep" items={[{ id: 'week', label: 'Cette semaine' }, { id: 'mine', label: 'Mes meal preps' }]} value={prepPart} onChange={setPrepPart} />
           {prepPart === 'week'
-            ? <MealPrepView plan={plan} week={week} byId={byId} rows={rows} onUseIdea={(ids, people) => void applyIdea(ids, people)} />
-            : <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => { setPrepPart('week'); void applyIdea(ids, people) }} />}
+            ? <MealPrepView plan={plan} week={week} byId={byId} rows={rows} onUseIdea={(ids, people) => applyIdea(ids, people)} />
+            : <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => { setPrepPart('week'); applyIdea(ids, people) }} />}
         </div>
       ) : (
       <div className="flex min-h-0 flex-1 gap-4">

@@ -9,8 +9,8 @@ import { parseContent } from '@/lib/content'
 import { newId, parseValues } from '@/lib/database'
 import { todayIdeas } from '@/lib/kitchenIdeas'
 import { dishTitle } from '@/lib/vegTitle'
-import { addEntry, entriesAt, MEAL_PLAN_SETTING, parsePlan, serializePlan, weekKey, type Meal, type MealPlan } from '@/lib/mealPlan'
-import { prepMeals, readSteps, suggestIdeas, type CandidateRecipe } from '@/lib/mealPrep'
+import { addEntry, entriesAt, planBatch, MEAL_PLAN_SETTING, parsePlan, serializePlan, weekKey, type Meal, type MealPlan } from '@/lib/mealPlan'
+import { readSteps, suggestIdeas, type CandidateRecipe } from '@/lib/mealPrep'
 import { RECIPE } from '@/lib/recipes'
 import { inSeasonNames, monthName } from '@/lib/seasons'
 import { shoppingLines } from '@/lib/shoppingList'
@@ -65,14 +65,8 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
   const startPrep = (ids: string[]) => {
     if (!plan) return
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
-    let next = plan
-    let n = 0
-    for (const m of prepMeals(ids, start, prepDays)) {
-      const wk = weekKey(m.date)
-      if (entriesAt(next, wk, dayIndex(m.date), m.meal).length > 0) continue // un repas déjà prévu n'est pas écrasé
-      next = addEntry(next, wk, dayIndex(m.date), m.meal, m.recipeId, 1, newId())
-      n++
-    }
+    // Chaque plat est cuisiné une fois, ses repas suivants sont des restes ; un repas déjà prévu n'est pas écrasé.
+    const { plan: next, placed: n } = planBatch(plan, ids, start, prepDays, 1, newId)
     savePlan(next)
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + prepDays - 1)
     setPlaced(n === 0 ? `Du ${dayLabel(start)} au ${dayLabel(end)}, tous les repas sont déjà prévus : rien n’a été changé.` : `${n} repas placés du ${dayLabel(start)} au ${dayLabel(end)}${n < prepDays * 2 ? ' (les repas déjà prévus sont gardés)' : ''}.`)

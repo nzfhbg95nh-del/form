@@ -1549,3 +1549,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - La note s'écrit directement en bas (« Ajouter une note… »), sans cadre. Le champ grandit avec le texte.
 - La date est à côté de l'auteur, sur une seule ligne grise.
 - Vu dans l'aperçu avec une fausse image : les lignes, le menu des moodboards et le champ « type ». Pas encore vus avec de vraies images : la note, les couleurs et les pastilles.
+
+## 2026-12-12 — Cuisine repensée, lot 1 : les fondations du meal prep
+- Plan de la refonte de la Cuisine accepté par Victor, en 6 lots : 1. fondations, 2. Ma semaine, 3. une seule fenêtre pour choisir un plat, 4. écran Cuisine, 5. nutrition intégrée, 6. nettoyage.
+- Nouvelle fonction `planBatch` (testée) : un meal prep remplit seulement les repas libres, à partir d'un jour donné, en alternant les plats. Chaque plat est cuisiné une fois ; ses repas suivants sont des restes (↺).
+- Les trois boutons « Prévoir » l'utilisent : l'idée de meal prep d'Aujourd'hui, les idées de l'onglet Meal prep et « Mettre dans la semaine » d'un meal prep enregistré.
+- Corrigé au passage : les boutons de l'onglet Meal prep **vidaient toute la semaine** avant de la remplir. Maintenant rien n'est écrasé. Ça commence demain (ou le lundi si la semaine affichée est à venir), sur 3 jours pour 2 plats, 5 jours pour 3 plats et plus. Un petit message dit combien de repas ont été placés.
+- Reste : lot 2 (Ma semaine).

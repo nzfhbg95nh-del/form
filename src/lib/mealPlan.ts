@@ -214,3 +214,37 @@ export function weekStats(plan: MealPlan, week: string): { meals: number; servin
   const list = plan.weeks[week] ?? []
   return { meals: list.length, servings: list.reduce((s, e) => s + e.servings, 0), recipes: new Set(list.map((e) => e.recipeId)).size }
 }
+
+/**
+ * Place un meal prep dans le planning : à partir du jour `start`, sur `days` jours (midi et soir), les plats à tour de rôle.
+ * Le premier repas de chaque plat est celui où on le cuisine ; ses repas suivants sont des restes (`leftoverOf`).
+ * Un repas déjà prévu n'est jamais écrasé : la case est simplement sautée. Les jours peuvent déborder sur la semaine suivante.
+ */
+export function planBatch(plan: MealPlan, recipeIds: string[], start: Date, days: number, servings: number, newId: () => string): { plan: MealPlan; placed: number; skipped: number } {
+  if (recipeIds.length === 0 || days <= 0) return { plan, placed: 0, skipped: 0 }
+  const cooked = new Map<string, string>()
+  let next = plan
+  let placed = 0
+  let skipped = 0
+  let turn = 0
+  for (let d = 0; d < days; d++) {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d)
+    const week = weekKey(date)
+    const day = (date.getDay() + 6) % 7
+    for (const meal of ['midi', 'soir'] as Meal[]) {
+      if (entriesAt(next, week, day, meal).length > 0) {
+        skipped++
+        continue
+      }
+      const recipeId = recipeIds[turn % recipeIds.length]
+      turn++
+      const id = newId()
+      const first = cooked.get(recipeId)
+      const entry: PlanEntry = { id, recipeId, day, meal, servings: clampServings(servings), ...(first ? { leftoverOf: first } : {}) }
+      if (!first) cooked.set(recipeId, id)
+      next = withWeek(next, week, [...(next.weeks[week] ?? []), entry])
+      placed++
+    }
+  }
+  return { plan: next, placed, skipped }
+}

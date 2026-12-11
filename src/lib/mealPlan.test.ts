@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addEntry, addWithLeftovers, clearWeek, copyEntry, copyWeek, duplicateToNext, dropMissingRecipes, emptyPlan, entriesAt, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek, weekDays, weekKey, weekLabel, weekStats,
+  addEntry, addWithLeftovers, planBatch, clearWeek, copyEntry, copyWeek, duplicateToNext, dropMissingRecipes, emptyPlan, entriesAt, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek, weekDays, weekKey, weekLabel, weekStats,
 } from './mealPlan'
 
 const W = '2026-11-23'
@@ -126,5 +126,35 @@ describe('restes : retirer le repas cuisiné', () => {
     const [a, b] = p.weeks['2026-11-23']
     expect(a.leftoverOf).toBeUndefined()
     expect(b.leftoverOf).toBe(a.id)
+  })
+})
+
+describe('planBatch (meal prep placé dans le planning)', () => {
+  const ids = () => { let n = 0; return () => `e${++n}` }
+  it('2 plats sur 3 jours : chaque plat cuisiné une fois, le reste en restes', () => {
+    const r = planBatch(emptyPlan(), ['a', 'b'], new Date(2026, 11, 14), 3, 1, ids())
+    expect(r.placed).toBe(6)
+    expect(r.skipped).toBe(0)
+    const list = r.plan.weeks['2026-12-14']
+    expect(list.map((e) => e.recipeId)).toEqual(['a', 'b', 'a', 'b', 'a', 'b'])
+    const cooked = list.filter((e) => !e.leftoverOf)
+    expect(cooked.map((e) => e.recipeId)).toEqual(['a', 'b'])
+    expect(list.filter((e) => e.recipeId === 'a' && e.leftoverOf).every((e) => e.leftoverOf === cooked[0].id)).toBe(true)
+  })
+  it('ne remplace jamais un repas déjà prévu', () => {
+    const start = addEntry(emptyPlan(), '2026-12-14', 0, 'soir', 'x', 1, 'deja')
+    const r = planBatch(start, ['a', 'b'], new Date(2026, 11, 14), 2, 1, ids())
+    expect(r.placed).toBe(3)
+    expect(r.skipped).toBe(1)
+    expect(entriesAt(r.plan, '2026-12-14', 0, 'soir').map((e) => e.recipeId)).toEqual(['x'])
+  })
+  it('déborde sur la semaine suivante (lancé un samedi)', () => {
+    const r = planBatch(emptyPlan(), ['a'], new Date(2026, 11, 19), 3, 1, ids())
+    expect(r.plan.weeks['2026-12-14']).toHaveLength(4)
+    expect(r.plan.weeks['2026-12-21']).toHaveLength(2)
+    expect(r.plan.weeks['2026-12-21'].every((e) => e.leftoverOf)).toBe(true)
+  })
+  it('rien à placer sans plat', () => {
+    expect(planBatch(emptyPlan(), [], new Date(2026, 11, 14), 3, 1, ids()).placed).toBe(0)
   })
 })
