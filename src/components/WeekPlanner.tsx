@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Copy, Minus, Plus, Repeat, Trash2, X } from 'lucide-react'
-import { TabRail } from '@/components/TabRail'
 import { recipePhotoStyle } from '@/components/RecipeCard'
 import { ShoppingList } from '@/components/ShoppingList'
 import { MealPrepView } from '@/components/MealPrepView'
@@ -11,6 +10,7 @@ import { DishPicker } from '@/components/DishPicker'
 import { RECIPE } from '@/lib/recipes'
 import { MyMealPreps } from '@/components/MyMealPreps'
 import { CookList } from '@/components/CookList'
+import { MealCount } from '@/components/AddToWeek'
 import { useLibrary } from '@/biblio/store/library.ts'
 import { askConfirm } from '@/lib/confirm'
 import { newId, parseValues } from '@/lib/database'
@@ -217,7 +217,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
                         type="button"
                         aria-label={`Ajouter une recette ${DAY_NAMES[day].toLowerCase()} ${m.label.toLowerCase()}`}
                         className={'mt-auto flex items-center justify-center gap-1 rounded-md py-1 text-xs text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)] ' + (list.length > 0 ? 'opacity-0 group-hover/cell:opacity-100' : '')}
-                        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPicker({ day, meal: m.id, x: r.left, y: r.bottom + 4 }) }}
+                        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setRepeat(1); setPicker({ day, meal: m.id, x: r.left, y: r.bottom + 4 }) }}
                       >
                         <Plus size={13} /> {list.length === 0 ? 'Ajouter' : ''}
                       </button>
@@ -269,13 +269,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
             subtitle={days[picker.day].toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
             suggestions={mealSuggestions(candidates, days[picker.day], weekIds, sameDay)}
             again={weekIds}
-            header={
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-[var(--fg-soft)]">Je cuisine pour</span>
-                <TabRail kind="radio" small label="Nombre de repas" items={['1', '2', '3', '4'].map((n) => ({ id: n, label: `${n} repas` }))} value={String(repeat)} onChange={(n) => setRepeat(Number(n))} />
-                {repeat > 1 && <span className="text-xs text-[var(--fg-soft)]">les {repeat - 1} repas libres suivants reçoivent les restes</span>}
-              </div>
-            }
+            header={<MealCount plan={plan} week={week} day={picker.day} meal={picker.meal} count={repeat} onChange={setRepeat} />}
             onClose={() => setPicker(null)}
             onPick={(id) => setPlan((p) => addWithLeftovers(p, week, picker.day, picker.meal, id, DEFAULT_PEOPLE, repeat, newId))}
           />

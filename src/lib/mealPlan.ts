@@ -274,3 +274,12 @@ export function cookGroups(plan: MealPlan, week: string): CookGroup[] {
   return [...groups.values()]
 }
 
+
+/** Les cases qui recevront les restes si l'on cuisine le plat dans cette case pour `count` repas (même règle que `addWithLeftovers`). */
+export function previewLeftovers(plan: MealPlan, week: string, day: number, meal: Meal, count: number): { week: string; day: number; meal: Meal }[] {
+  let n = 0
+  const next = addWithLeftovers(plan, week, day, meal, '__apercu__', 1, count, () => `__apercu_${n++}`)
+  const out: { week: string; day: number; meal: Meal }[] = []
+  for (const [wk, list] of Object.entries(next.weeks)) for (const e of list) if (e.leftoverOf === '__apercu_0') out.push({ week: wk, day: e.day, meal: e.meal })
+  return out.sort((a, b) => a.week.localeCompare(b.week) || a.day - b.day || (a.meal === b.meal ? 0 : a.meal === 'midi' ? -1 : 1))
+}

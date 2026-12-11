@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addEntry, addWithLeftovers, planBatch, clearWeek, copyEntry, copyWeek, duplicateToNext, dropMissingRecipes, emptyPlan, entriesAt, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek, weekDays, weekKey, weekLabel, weekStats,
+  addEntry, addWithLeftovers, planBatch, previewLeftovers, clearWeek, copyEntry, copyWeek, duplicateToNext, dropMissingRecipes, emptyPlan, entriesAt, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek, weekDays, weekKey, weekLabel, weekStats,
 } from './mealPlan'
 
 const W = '2026-11-23'
@@ -157,4 +157,16 @@ describe('planBatch (meal prep placé dans le planning)', () => {
   it('rien à placer sans plat', () => {
     expect(planBatch(emptyPlan(), [], new Date(2026, 11, 14), 3, 1, ids()).placed).toBe(0)
   })
+})
+
+describe('previewLeftovers (aperçu des restes)', () => {
+  it('les 2 repas libres qui suivent, en sautant une case prise', () => {
+    const p = addEntry(emptyPlan(), '2026-12-14', 0, 'soir', 'x', 1, 'deja')
+    expect(previewLeftovers(p, '2026-12-14', 0, 'midi', 3)).toEqual([
+      { week: '2026-12-14', day: 1, meal: 'midi' },
+      { week: '2026-12-14', day: 1, meal: 'soir' },
+    ])
+  })
+  it('rien pour un seul repas', () => expect(previewLeftovers(emptyPlan(), '2026-12-14', 0, 'midi', 1)).toEqual([]))
+  it('déborde sur la semaine suivante', () => expect(previewLeftovers(emptyPlan(), '2026-12-14', 6, 'soir', 2)).toEqual([{ week: '2026-12-21', day: 0, meal: 'midi' }]))
 })

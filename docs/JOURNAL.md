@@ -1567,3 +1567,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Nouveau calcul `cookGroups` (testé) : les restes d'un plat cuisiné la semaine d'avant ne comptent pas comme un plat à cuisiner.
 - Vu dans l'aperçu avec deux fausses recettes : ajout d'un plat pour 3 repas, « À cuisiner », Courses et Séance de cuisine.
 - Reste : lot 3 (une seule fenêtre pour choisir un plat, aussi depuis la page recette).
+
+## 2026-12-12 — Cuisine repensée, lot 3 : une seule façon d'ajouter un plat
+- Le réglage « Je cuisine pour 1 / 2 / 3 / 4 repas » est le même partout. Il repart de 1 à chaque ouverture. Juste dessous, Form écrit quels repas recevront les restes (« Restes : dimanche midi, dimanche soir »), en sautant les repas déjà prévus. Nouveau calcul `previewLeftovers`, testé.
+- Nouvelle fenêtre « Ajouter à ma semaine », pour une recette précise : le jour (aujourd'hui, demain, puis les 5 jours suivants), midi ou soir, le nombre de repas, puis « Ajouter ». Un message confirme ce qui a été ajouté.
+- Elle s'ouvre depuis les idées du jour (bouton « Ajouter », qui remplace « Ce midi / Ce soir ») et depuis la page de chaque recette (nouveau bouton « Ajouter à ma semaine » sous les propriétés).
+- Dans Ma semaine, le « + » d'une case ouvre toujours la grande fenêtre de choix (propositions puis liste complète), avec le même réglage de repas et l'aperçu des restes.
+- Vu dans l'aperçu : la fenêtre, l'aperçu des restes qui saute un repas déjà prévu, et le message de confirmation.
+- Reste : lot 4 (écran Cuisine : Aujourd'hui et la galerie réunis).

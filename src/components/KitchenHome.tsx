@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Check, ChefHat, Clock, Lightbulb, Sprout } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChefHat, Clock, Lightbulb, Sprout } from 'lucide-react'
 import { TabRail } from '@/components/TabRail'
+import { AddToWeekDialog } from '@/components/AddToWeek'
 import { ForageBanner } from '@/components/ForageBanner'
 import { recipePhotoStyle } from '@/components/RecipeCard'
 import { Icon } from '@/components/Icon'
@@ -9,7 +10,7 @@ import { parseContent } from '@/lib/content'
 import { newId, parseValues } from '@/lib/database'
 import { todayIdeas } from '@/lib/kitchenIdeas'
 import { dishTitle } from '@/lib/vegTitle'
-import { addEntry, entriesAt, planBatch, MEAL_PLAN_SETTING, parsePlan, serializePlan, weekKey, type Meal, type MealPlan } from '@/lib/mealPlan'
+import { entriesAt, planBatch, MEAL_PLAN_SETTING, parsePlan, serializePlan, weekKey, type Meal, type MealPlan } from '@/lib/mealPlan'
 import { readSteps, suggestIdeas, type CandidateRecipe } from '@/lib/mealPrep'
 import { RECIPE } from '@/lib/recipes'
 import { inSeasonNames, monthName } from '@/lib/seasons'
@@ -51,12 +52,9 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
   // Calculées une fois le planning lu : une idée ajoutée reste affichée (« Ajouté ce soir ») au lieu de disparaître.
   const loaded = plan !== null
   const ideas = useMemo(() => (plan ? todayIdeas(candidates, today, new Set((plan.weeks[week] ?? []).map((e) => e.recipeId))) : []), [candidates, today, loaded, week]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [added, setAdded] = useState<Record<string, Meal>>({})
-  const addToday = (id: string, meal: Meal) => {
-    if (!plan) return
-    savePlan(addEntry(plan, week, dayIndex(today), meal, id, 1, newId()))
-    setAdded((a) => ({ ...a, [id]: meal }))
-  }
+  // « Ajouter » sur une idée : la fenêtre commune (jour, midi ou soir, pour combien de repas).
+  const [added, setAdded] = useState<Record<string, true>>({})
+  const [adding, setAdding] = useState<string | null>(null)
   const todayMeals = plan ? (['midi', 'soir'] as Meal[]).map((m) => ({ meal: m, entries: entriesAt(plan, week, dayIndex(today), m) })) : []
 
   const [prepDays, setPrepDays] = useState<3 | 5>(3)
@@ -117,9 +115,9 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
                   {i.reasons.filter((r) => !r.startsWith('de saison')).join(' · ')}
                 </div>
                 <div className="mt-auto flex gap-1.5">
-                  {added[i.id] ? <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--green)' }}><Check size={13} /> Ajouté {added[i.id] === 'midi' ? 'ce midi' : 'ce soir'}</span> : (['midi', 'soir'] as Meal[]).map((m) => (
-                    <button key={m} className="btn btn-sm" onClick={() => addToday(i.id, m)}>{m === 'midi' ? 'Ce midi' : 'Ce soir'}</button>
-                  ))}
+                  {added[i.id] ? <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--green)' }}><Check size={13} /> Ajouté à ma semaine</span> : (
+                    <button className="btn btn-sm" onClick={() => setAdding(i.id)}><CalendarPlus size={13} /> Ajouter</button>
+                  )}
                 </div>
               </div>
             </div>
@@ -148,6 +146,10 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
           ))}
         </div>
       </section>
+      {adding && plan && byId.get(adding) && (
+        <AddToWeekDialog row={byId.get(adding)!} plan={plan} onClose={() => setAdding(null)}
+          onSave={(next, message) => { savePlan(next); setAdded((a) => ({ ...a, [adding]: true })); useApp.setState({ toast: message }); window.setTimeout(() => useApp.setState({ toast: null }), 3500) }} />
+      )}
     </div>
   )
 }

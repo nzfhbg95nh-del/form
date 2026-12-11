@@ -7,6 +7,7 @@ import { PAGE_TEMPLATES } from '@/lib/templates'
 import { FindBar } from '@/components/FindBar'
 import { addOption } from '@/components/DatabaseView'
 import { PropertyEditor } from '@/components/PropertyEditor'
+import { PlanRecipeButton } from '@/components/AddToWeek'
 import { allColumns, cellValue, parseSchema } from '@/lib/database'
 import { PageEditor } from '@/components/PageEditor'
 import { Backlinks, PageOutline } from '@/components/PageOutline'
@@ -383,6 +384,7 @@ export function PageView({ pageId }: { pageId?: string }) {
             </div>
           )
         })()}
+        {isRecipe && <div className="mt-4"><PlanRecipeButton row={page} /></div>}
         {isRecipe && <RecipeVegBanner page={page} />}
         <div className="-mx-[var(--page-pad)]">
           <PageEditor key={page.id} editable={!ui.locked} pageId={page.id} initial={page.content} editorRef={editorRef} onChange={(json) => saveLater({ content: json })} />
