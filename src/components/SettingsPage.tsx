@@ -9,7 +9,8 @@ import { LibrarySettings } from '@/biblio/components/LibrarySettings'
 import { NotionImport } from '@/components/NotionImport'
 import { SearchField } from '@/components/SearchFilters'
 import { GeneralSettings } from '@/components/SettingsView'
-import { SettingsHeader } from '@/components/SettingsUi'
+import { SettingsHeader, unsavedSettings } from '@/components/SettingsUi'
+import { askConfirm } from '@/lib/confirm'
 import { foldText, searchSettings, SETTINGS_GROUPS, settingsItem, type SettingsEntry } from '@/lib/settingsNav'
 import { useApp, type SettingsPageId } from '@/store/app'
 import { useLibrary } from '@/biblio/store/library.ts'
@@ -72,7 +73,12 @@ function revealSetting(container: HTMLElement | null, text: string, tries = 8) {
 export function SettingsPage() {
   const target = useApp((s) => s.settingsTarget)
   const clearTarget = useApp((s) => s.clearSettingsTarget)
-  const close = useApp((s) => s.closeSettings)
+  const closeNow = useApp((s) => s.closeSettings)
+  // Une saisie pas encore enregistrée dans Mon entreprise : on demande avant de la perdre.
+  const close = useCallback(async () => {
+    if (unsavedSettings.dirty && !(await askConfirm('Fermer les réglages sans enregistrer tes modifications ?'))) return
+    closeNow()
+  }, [closeNow])
   const [page, setPage] = useState<SettingsPageId>(target?.page ?? 'preferences')
   const [query, setQuery] = useState('')
   const content = useRef<HTMLDivElement>(null)
@@ -107,16 +113,21 @@ export function SettingsPage() {
     if (document.querySelectorAll('.form-overlay').length > 1) return
     if (document.querySelector('[role="menu"], [role="listbox"]')) return
     if (query) setQuery('')
-    else close()
+    else void close()
   }, [query, close])
   useEffect(() => {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onKey])
 
-  const go = (id: SettingsPageId) => { setPage(id); setQuery('') }
-  const openResult = (e: SettingsEntry) => {
-    go(e.page)
+  const go = async (id: SettingsPageId) => {
+    // Quitter Mon entreprise efface une saisie pas encore enregistrée : on demande d'abord.
+    if (bodyKey(id) !== bodyKey(page) && unsavedSettings.dirty && !(await askConfirm('Quitter cette page sans enregistrer tes modifications ?'))) return
+    setPage(id)
+    setQuery('')
+  }
+  const openResult = async (e: SettingsEntry) => {
+    await go(e.page)
     const anchor = e.anchor ?? e.label
     if (anchor !== settingsItem(e.page).title) window.setTimeout(() => revealSetting(content.current, anchor), 60)
   }
@@ -125,7 +136,7 @@ export function SettingsPage() {
   const item = settingsItem(page)
 
   return (
-    <div className="form-overlay fixed inset-0 z-40 flex items-center justify-center p-4" onMouseDown={close}>
+    <div className="form-overlay fixed inset-0 z-40 flex items-center justify-center p-4" onMouseDown={() => void close()}>
       <div
         ref={panel}
         role="dialog"
@@ -146,7 +157,7 @@ export function SettingsPage() {
                 {g.items.map((it) => {
                   const Icon = ICONS[it.id]
                   return (
-                    <button key={it.id} className="settings-nav-item" aria-current={!results && page === it.id ? 'page' : undefined} onClick={() => go(it.id)}>
+                    <button key={it.id} className="settings-nav-item" aria-current={!results && page === it.id ? 'page' : undefined} onClick={() => void go(it.id)}>
                       <Icon size={16} />
                       <span className="min-w-0 flex-1 truncate">{it.label}</span>
                       {badges[it.id] && (
@@ -169,7 +180,7 @@ export function SettingsPage() {
         <div className="relative min-w-0 flex-1">
           <button
             className="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]"
-            onClick={close}
+            onClick={() => void close()}
             aria-label="Fermer les réglages"
             title="Fermer (Échap)"
           >
@@ -178,7 +189,7 @@ export function SettingsPage() {
           <div ref={content} className="h-full overflow-y-auto">
             <div className="mx-auto max-w-[760px] px-14 pb-16 pt-12">
               {results ? (
-                <SearchResults query={query} results={results} onOpen={openResult} />
+                <SearchResults query={query} results={results} onOpen={(e) => void openResult(e)} />
               ) : (
                 <>
                   <SettingsHeader title={item.title} subtitle={item.subtitle} />

@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { TabRail } from './TabRail'
 
+/** Vrai quand une page des Réglages a une saisie pas encore enregistrée (Mon entreprise). */
+export const unsavedSettings = { dirty: false }
+
 /** Titre d'une page de réglages : grand titre et une phrase d'explication. */
 export function SettingsHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
   return (
@@ -40,6 +43,12 @@ export function SettingRow({ label, hint, children, stack = false }: { label: Re
       {children && <div className={stack ? 'mt-3' : 'flex shrink-0 items-center gap-2'}>{children}</div>}
     </div>
   )
+}
+
+/** Un encadré doux (sans bordure) pour prévenir : `warn` orangé, `ok` vert, `info` gris. */
+export function Notice({ tone = 'warn', children }: { tone?: 'warn' | 'ok' | 'info'; children: ReactNode }) {
+  const bg = tone === 'warn' ? 'color-mix(in srgb, #d9730d 11%, transparent)' : tone === 'ok' ? 'color-mix(in srgb, #2f9e57 11%, transparent)' : 'var(--bg-side)'
+  return <div className="rounded-lg px-4 py-3 text-[13px] leading-relaxed" style={{ background: bg }}>{children}</div>
 }
 
 /** Un interrupteur marche / arrêt. */

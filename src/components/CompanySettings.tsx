@@ -9,9 +9,10 @@ import { REMINDER_FIELDS } from '@/lib/payments'
 import { todayISO } from '@/lib/backup'
 import { useApp } from '@/store/app'
 import { askConfirm } from '@/lib/confirm'
+import { Notice, SelectMenu, SettingRow, SettingsSection, Toggle, unsavedSettings } from '@/components/SettingsUi'
 
 
-const field = 'lib-input w-full rounded-xl border px-3 py-2 text-sm outline-none disabled:opacity-70'
+const field = 'lib-input w-full rounded-lg border px-3 py-1.5 text-sm outline-none disabled:opacity-50'
 const primary = 'btn btn-primary whitespace-nowrap disabled:opacity-40'
 const secondary = 'btn whitespace-nowrap disabled:opacity-40'
 
@@ -23,7 +24,7 @@ function MoneyInput({ value, onChange }: { value: number; onChange: (cents: numb
   const ok = parseEuros(text) !== null
   return (
     <input
-      className={field + (ok ? '' : ' border-red-500')}
+      className={field + ' text-right' + (ok ? '' : ' border-red-500')}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => { const c = parseEuros(text); if (c !== null) onChange(c); else setText(centsToInput(value)) }}
@@ -53,37 +54,44 @@ function useCompany() {
     window.setTimeout(() => setMessage(null), 2500)
   }
   const dirty = company !== null && saved !== null && JSON.stringify(company) !== JSON.stringify(saved)
-  return { company, setCompany, save, dirty, message }
+  // La fenêtre des Réglages demande confirmation avant de se fermer sur une saisie pas encore enregistrée.
+  useEffect(() => {
+    unsavedSettings.dirty = dirty
+    return () => { unsavedSettings.dirty = false }
+  }, [dirty])
+  const reset = () => setCompany(saved)
+  return { company, setCompany, save, reset, dirty, message }
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="mb-3 block">
-      <span className="mb-1 block text-xs font-medium text-[var(--fg-muted)]">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-[var(--fg-muted)]">{hint}</span>}
-    </label>
-  )
-}
+/** Un champ à droite d'une ligne de réglage, d'une largeur fixe pour que les champs s'alignent. */
+const Box = ({ w = 'w-72', children }: { w?: string; children: React.ReactNode }) => <div className={w}>{children}</div>
+
+const PERIODS: { id: 'monthly' | 'quarterly'; label: string }[] = [
+  { id: 'monthly', label: 'Chaque mois' },
+  { id: 'quarterly', label: 'Chaque trimestre' },
+]
 
 /** Une partie de « Mon entreprise » (chaque partie est une entrée des Réglages). */
 export function CompanySettings({ panel }: { panel: Panel }) {
-  const { company, setCompany, save, dirty, message } = useCompany()
+  const { company, setCompany, save, reset, dirty, message } = useCompany()
   const logoInput = useRef<HTMLInputElement>(null)
   if (!company) return <div className="text-sm text-[var(--fg-muted)]">Chargement…</div>
 
   const set = <K extends keyof Company>(key: K, value: Company[K]) => setCompany({ ...company, [key]: value })
-  const text = (key: 'legalName' | 'tradeName' | 'statusMention' | 'siret' | 'street' | 'postalCode' | 'city' | 'country' | 'phone' | 'email' | 'iban' | 'bic') => (
-    <input className={field} value={company[key]} onChange={(e) => set(key, e.target.value)} />
+  const text = (key: 'legalName' | 'tradeName' | 'statusMention' | 'siret' | 'street' | 'postalCode' | 'city' | 'country' | 'phone' | 'email' | 'iban' | 'bic', label: string) => (
+    <Box><input className={field} value={company[key]} onChange={(e) => set(key, e.target.value)} aria-label={label} /></Box>
   )
-  const num = (key: 'paymentDays' | 'quoteValidityDays' | 'depositPercent' | 'recoveryFee' | 'reminderAfterDays') => (
-    <input
-      className={field}
-      type="number"
-      min={0}
-      value={company[key]}
-      onChange={(e) => set(key, Math.max(0, Number(e.target.value) || 0))}
-    />
+  const num = (key: 'paymentDays' | 'quoteValidityDays' | 'depositPercent' | 'recoveryFee' | 'reminderAfterDays', label: string) => (
+    <Box w="w-28">
+      <input
+        className={field + ' text-right'}
+        type="number"
+        min={0}
+        value={company[key]}
+        onChange={(e) => set(key, Math.max(0, Number(e.target.value) || 0))}
+        aria-label={label}
+      />
+    </Box>
   )
   const missing = missingForIssuing(company)
   const warnings = companyWarnings(company)
@@ -91,208 +99,195 @@ export function CompanySettings({ panel }: { panel: Panel }) {
 
   return (
     <div>
-      {missing.length > 0 ? (
-        <div className="mb-3 rounded border border-yellow-500/50 bg-yellow-500/10 p-3 text-sm">
-          <strong>Pour émettre une vraie facture, il manque :</strong> {missing.join(', ')}.
-          <div className="mt-1 text-xs text-[var(--fg-muted)]">En attendant, tu peux préparer des devis et des factures en brouillon.</div>
+      {(missing.length > 0 || warnings.length > 0) && (
+        <div className="mb-10 space-y-2">
+          {missing.length > 0 && (
+            <Notice>
+              <strong className="font-medium">Pour émettre une vraie facture, il manque : {missing.join(', ')}.</strong>
+              <span className="block">En attendant, tu peux préparer des devis et des factures en brouillon.</span>
+            </Notice>
+          )}
+          {warnings.map((w) => <Notice key={w} tone="info">{w}</Notice>)}
         </div>
-      ) : (
-        <div className="mb-3 rounded border border-green-600/40 bg-green-600/10 p-3 text-sm">Les mentions obligatoires sont complètes.</div>
       )}
-      {warnings.map((w) => (
-        <div key={w} className="mb-2 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">⚠ {w}</div>
-      ))}
-
+      {missing.length === 0 && panel === 'identity' && <div className="mb-10"><Notice tone="ok">Les mentions obligatoires sont complètes.</Notice></div>}
 
       {panel === 'identity' && (
-      <>
-      <h2 className="mb-2 text-lg font-semibold">Identité</h2>
-      <div className="grid grid-cols-2 gap-x-4">
-        <Row label="Nom légal">{text('legalName')}</Row>
-        <Row label="Nom commercial (en-tête des documents)">{text('tradeName')}</Row>
-        <Row label="Mention de statut" hint="« Entrepreneur individuel » ou « EI » : obligatoire.">{text('statusMention')}</Row>
-        <Row label="SIRET" hint="14 chiffres. Pas encore reçu ? Laisse vide : tu peux faire des devis ; seule l'émission d'une vraie facture sera bloquée.">{text('siret')}</Row>
-      </div>
+        <>
+          <SettingsSection title="Nom et statut">
+            <SettingRow label="Nom légal">{text('legalName', "Nom légal")}</SettingRow>
+            <SettingRow label="Nom commercial" hint="En tête des devis et factures.">{text('tradeName', "Nom commercial")}</SettingRow>
+            <SettingRow label="Mention de statut" hint="« Entrepreneur individuel » ou « EI » : obligatoire.">{text('statusMention', "Mention de statut")}</SettingRow>
+            <SettingRow label="SIRET" hint="14 chiffres. Pas encore reçu ? Laisse vide : tu peux faire des devis, seule l'émission d'une vraie facture sera bloquée.">{text('siret', "SIRET")}</SettingRow>
+          </SettingsSection>
 
-      <h2 className="mb-2 mt-4 text-lg font-semibold">Adresse</h2>
-      <Row label="Rue et numéro">{text('street')}</Row>
-      <div className="grid grid-cols-3 gap-x-4">
-        <Row label="Code postal">{text('postalCode')}</Row>
-        <Row label="Ville">{text('city')}</Row>
-        <Row label="Pays">{text('country')}</Row>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4">
-        <Row label="Téléphone">{text('phone')}</Row>
-        <Row label="E-mail">{text('email')}</Row>
-      </div>
+          <SettingsSection title="Adresse" description="L'adresse de domiciliation, écrite sur tous tes documents.">
+            <SettingRow label="Rue et numéro">{text('street', "Rue et numéro")}</SettingRow>
+            <SettingRow label="Code postal">{text('postalCode', "Code postal")}</SettingRow>
+            <SettingRow label="Ville">{text('city', "Ville")}</SettingRow>
+            <SettingRow label="Pays">{text('country', "Pays")}</SettingRow>
+          </SettingsSection>
 
-      </>
+          <SettingsSection title="Contact">
+            <SettingRow label="Téléphone">{text('phone', "Téléphone")}</SettingRow>
+            <SettingRow label="E-mail">{text('email', "E-mail")}</SettingRow>
+          </SettingsSection>
+
+          <SettingsSection title="Logo">
+            <SettingRow label={company.logo ? 'Ton logo' : 'Aucun logo'} hint="En haut à gauche des devis et factures.">
+              {company.logo && <img src={company.logo} alt="Logo" className="h-10 max-w-[120px] rounded-md object-contain" />}
+              <button className={secondary} onClick={() => logoInput.current?.click()}>{company.logo ? 'Changer…' : 'Choisir une image…'}</button>
+              {company.logo && <button className={secondary} onClick={() => set('logo', null)}>Retirer</button>}
+              <input
+                ref={logoInput}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  if (f) set('logo', await readFileAsDataUrl(f))
+                  e.target.value = ''
+                }}
+              />
+            </SettingRow>
+          </SettingsSection>
+        </>
       )}
 
       {panel === 'billing' && (
-      <>
-      <h2 className="mb-2 text-lg font-semibold">Paiement</h2>
-      <div className="grid grid-cols-2 gap-x-4">
-        <Row label="IBAN">{text('iban')}</Row>
-        <Row label="BIC (facultatif)">{text('bic')}</Row>
-      </div>
+        <>
+          <SettingsSection title="Paiement">
+            <SettingRow label="IBAN">{text('iban', "IBAN")}</SettingRow>
+            <SettingRow label="BIC" hint="Facultatif.">{text('bic', "BIC")}</SettingRow>
+          </SettingsSection>
 
-      <h2 className="mb-2 mt-4 text-lg font-semibold">Conditions par défaut</h2>
-      <div className="grid grid-cols-3 gap-x-4">
-        <Row label="Délai de paiement (jours)">{num('paymentDays')}</Row>
-        <Row label="Validité d'un devis (jours)">{num('quoteValidityDays')}</Row>
-        <Row label="Acompte (%)">{num('depositPercent')}</Row>
-      </div>
-      <Row label="Pénalités de retard" hint="Taux obligatoire sur les factures.">
-        <input className={field} value={company.latePenalty} onChange={(e) => set('latePenalty', e.target.value)} />
-      </Row>
-      <div className="grid grid-cols-2 gap-x-4">
-        <Row label="Indemnité forfaitaire de recouvrement (€)" hint="40 € pour les clients professionnels.">{num('recoveryFee')}</Row>
-        <Row label="Mention d'escompte">
-          <input className={field} value={company.discountMention} onChange={(e) => set('discountMention', e.target.value)} />
-        </Row>
-      </div>
+          <SettingsSection title="Conditions par défaut" description="Reprises sur chaque nouveau devis ou facture ; tu peux les changer document par document.">
+            <SettingRow label="Délai de paiement" hint="En jours après la date de la facture.">{num('paymentDays', "Délai de paiement")}</SettingRow>
+            <SettingRow label="Validité d'un devis" hint="En jours.">{num('quoteValidityDays', "Validité d'un devis")}</SettingRow>
+            <SettingRow label="Acompte" hint="En pourcentage du devis.">{num('depositPercent', "Acompte")}</SettingRow>
+            <SettingRow label="Pénalités de retard" hint="Taux obligatoire sur les factures.">
+              <Box><input className={field} value={company.latePenalty} onChange={(e) => set('latePenalty', e.target.value)} aria-label="Pénalités de retard" /></Box>
+            </SettingRow>
+            <SettingRow label="Indemnité forfaitaire de recouvrement" hint="En euros. 40 € pour les clients professionnels.">{num('recoveryFee', "Indemnité forfaitaire de recouvrement")}</SettingRow>
+            <SettingRow label="Mention d'escompte">
+              <Box><input className={field} value={company.discountMention} onChange={(e) => set('discountMention', e.target.value)} aria-label="Mention d'escompte" /></Box>
+            </SettingRow>
+          </SettingsSection>
 
-      <h2 className="mb-2 mt-4 text-lg font-semibold">TVA</h2>
-      <p className="mb-2 text-sm">
-        Mention appliquée aujourd'hui : <strong>{vatMention(company, today)}</strong>
-      </p>
-      <p className="mb-2 text-xs text-[var(--fg-muted)]">
-        Elle change automatiquement le 1er janvier 2027 (art. 293 B du CGI → art. L. 233-1 du CIBS). Tu peux la remplacer :
-      </p>
-      <Row label="Mention personnalisée (laisser vide pour l'automatique)">
-        <input className={field} value={company.vatMentionOverride} onChange={(e) => set('vatMentionOverride', e.target.value)} />
-      </Row>
+          <SettingsSection title="TVA">
+            <SettingRow label="Mention appliquée aujourd'hui" hint="Elle change toute seule le 1er janvier 2027 (art. 293 B du CGI → art. L. 233-1 du CIBS).">
+              <span className="max-w-72 text-right text-sm">{vatMention(company, today)}</span>
+            </SettingRow>
+            <SettingRow label="Mention personnalisée" hint="Laisse vide pour garder la mention automatique.">
+              <Box><input className={field} value={company.vatMentionOverride} onChange={(e) => set('vatMentionOverride', e.target.value)} aria-label="Mention de TVA personnalisée" /></Box>
+            </SettingRow>
+          </SettingsSection>
 
-      <h2 className="mb-2 mt-4 text-lg font-semibold">Clients hors de France (Belgique…)</h2>
-      <div className="mb-2 rounded border border-yellow-500/50 bg-yellow-500/10 p-2 text-xs">
-        ⚠ La mention à écrire sur les factures de clients belges est à faire valider par un comptable.
-      </div>
-      <Row label="Mention spécifique">
-        <textarea className={field + ' h-16'} value={company.foreignClientMention} onChange={(e) => set('foreignClientMention', e.target.value)} />
-      </Row>
-      <label className="mb-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={company.foreignClientMentionConfirmed} onChange={(e) => set('foreignClientMentionConfirmed', e.target.checked)} />
-        Cette mention a été confirmée par un comptable
-      </label>
-
-      </>
+          <SettingsSection title="Clients hors de France (Belgique…)">
+            {!company.foreignClientMentionConfirmed && <div className="mb-2"><Notice>La mention à écrire sur les factures de clients belges est à faire valider par un comptable.</Notice></div>}
+            <SettingRow stack label="Mention spécifique" hint="Écrite sur les factures des clients hors de France.">
+              <textarea className={field + ' h-20'} value={company.foreignClientMention} onChange={(e) => set('foreignClientMention', e.target.value)} aria-label="Mention spécifique" />
+            </SettingRow>
+            <SettingRow label="Confirmée par un comptable" hint="L'avertissement disparaît une fois la mention confirmée.">
+              <Toggle label="Mention confirmée par un comptable" checked={company.foreignClientMentionConfirmed} onChange={(v) => set('foreignClientMentionConfirmed', v)} />
+            </SettingRow>
+          </SettingsSection>
+        </>
       )}
 
       {panel === 'taxes' && (
-      <>
-      <h2 className="mb-2 text-lg font-semibold">Plafonds et seuils (alertes du tableau de bord)</h2>
-      <div className="mb-2 rounded border border-yellow-500/50 bg-yellow-500/10 p-2 text-xs">
-        ⚠ Ces montants sont des valeurs de départ pour une activité de <strong>prestations de services</strong>. Ils changent selon les lois de finances :
-        <strong> vérifie-les sur service-public.fr ou avec un comptable</strong>, corrige-les si besoin, puis coche la case de confirmation.
-      </div>
-      <div className="grid grid-cols-3 gap-x-4">
-        <Row label="Plafond de CA micro-entreprise (€)"><MoneyInput value={company.microCeilingCents} onChange={(v) => set('microCeilingCents', v)} /></Row>
-        <Row label="Seuil de franchise de TVA (€)"><MoneyInput value={company.vatBaseCents} onChange={(v) => set('vatBaseCents', v)} /></Row>
-        <Row label="Seuil de TVA majoré (€)"><MoneyInput value={company.vatMajoredCents} onChange={(v) => set('vatMajoredCents', v)} /></Row>
-      </div>
-      <label className="mb-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={company.thresholdsConfirmed} onChange={(e) => set('thresholdsConfirmed', e.target.checked)} />
-        J'ai vérifié ces montants
-      </label>
+        <>
+          <SettingsSection title="Plafonds et seuils" description="Ils déclenchent les alertes du tableau de bord.">
+            {!company.thresholdsConfirmed && (
+              <div className="mb-2">
+                <Notice>
+                  Valeurs de départ pour une activité de <strong className="font-medium">prestations de services</strong>. Elles changent selon les lois de finances :
+                  vérifie-les sur service-public.fr ou avec un comptable, corrige-les si besoin, puis confirme ci-dessous.
+                </Notice>
+              </div>
+            )}
+            <SettingRow label="Plafond de CA micro-entreprise" hint="En euros.">
+              <Box w="w-36"><MoneyInput value={company.microCeilingCents} onChange={(v) => set('microCeilingCents', v)} /></Box>
+            </SettingRow>
+            <SettingRow label="Seuil de franchise de TVA" hint="En euros.">
+              <Box w="w-36"><MoneyInput value={company.vatBaseCents} onChange={(v) => set('vatBaseCents', v)} /></Box>
+            </SettingRow>
+            <SettingRow label="Seuil de TVA majoré" hint="En euros.">
+              <Box w="w-36"><MoneyInput value={company.vatMajoredCents} onChange={(v) => set('vatMajoredCents', v)} /></Box>
+            </SettingRow>
+            <SettingRow label="J'ai vérifié ces montants">
+              <Toggle label="J'ai vérifié ces montants" checked={company.thresholdsConfirmed} onChange={(v) => set('thresholdsConfirmed', v)} />
+            </SettingRow>
+          </SettingsSection>
 
-      <h2 className="mb-2 mt-4 text-lg font-semibold">Cotisations (estimation pour savoir combien mettre de côté)</h2>
-      <div className="mb-2 rounded border border-yellow-500/50 bg-yellow-500/10 p-2 text-xs">
-        ⚠ Le taux de départ est une <strong>valeur indicative</strong> (activité libérale de prestations de services). Il change selon ton activité et chaque année :
-        <strong> vérifie-le sur autoentrepreneur.urssaf.fr</strong>, corrige-le, puis coche la case. Form calcule seulement une estimation : la déclaration se fait sur le site de l'URSSAF.
-      </div>
-      <div className="grid grid-cols-3 gap-x-4">
-        <Row label="Taux total de cotisations (%)">
-          <input className={field} type="number" step="0.1" min="0" max="100" value={company.contributionRatePercent} onChange={(e) => set('contributionRatePercent', Number(e.target.value))} />
-        </Row>
-        <Row label="Je déclare">
-          <select className={field} value={company.contributionPeriod} onChange={(e) => set('contributionPeriod', e.target.value as 'monthly' | 'quarterly')}>
-            <option value="monthly">Chaque mois</option>
-            <option value="quarterly">Chaque trimestre</option>
-          </select>
-        </Row>
-        <Row label="Versement libératoire : taux (%)">
-          <input className={field} type="number" step="0.1" min="0" max="100" value={company.liberatoryRatePercent} onChange={(e) => set('liberatoryRatePercent', Number(e.target.value))} disabled={!company.liberatoryTax} />
-        </Row>
-      </div>
-      <label className="mb-1 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={company.liberatoryTax} onChange={(e) => set('liberatoryTax', e.target.checked)} />
-        J'ai choisi le versement libératoire de l'impôt sur le revenu
-      </label>
-      <label className="mb-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={company.ratesConfirmed} onChange={(e) => set('ratesConfirmed', e.target.checked)} />
-        J'ai vérifié ces taux
-      </label>
-
-      </>
+          <SettingsSection title="Cotisations" description="Une estimation pour savoir combien mettre de côté. La déclaration se fait sur le site de l'URSSAF.">
+            {!company.ratesConfirmed && (
+              <div className="mb-2">
+                <Notice>
+                  Le taux de départ est <strong className="font-medium">indicatif</strong> (activité libérale de prestations de services). Il change selon ton activité et chaque année :
+                  vérifie-le sur autoentrepreneur.urssaf.fr, corrige-le, puis confirme ci-dessous.
+                </Notice>
+              </div>
+            )}
+            <SettingRow label="Taux total de cotisations" hint="En pourcentage du chiffre d'affaires.">
+              <Box w="w-28"><input className={field + ' text-right'} type="number" step="0.1" min="0" max="100" value={company.contributionRatePercent} onChange={(e) => set('contributionRatePercent', Number(e.target.value))} aria-label="Taux total de cotisations" /></Box>
+            </SettingRow>
+            <SettingRow label="Je déclare">
+              <SelectMenu items={PERIODS} value={company.contributionPeriod} label="Je déclare" onChange={(v) => set('contributionPeriod', v)} />
+            </SettingRow>
+            <SettingRow label="Versement libératoire de l'impôt" hint="Si tu l'as choisi, l'impôt sur le revenu est payé en même temps que les cotisations.">
+              <Toggle label="Versement libératoire de l'impôt" checked={company.liberatoryTax} onChange={(v) => set('liberatoryTax', v)} />
+            </SettingRow>
+            {company.liberatoryTax && (
+              <SettingRow label="Taux du versement libératoire" hint="En pourcentage.">
+                <Box w="w-28"><input className={field + ' text-right'} type="number" step="0.1" min="0" max="100" value={company.liberatoryRatePercent} onChange={(e) => set('liberatoryRatePercent', Number(e.target.value))} aria-label="Taux du versement libératoire" /></Box>
+              </SettingRow>
+            )}
+            <SettingRow label="J'ai vérifié ces taux">
+              <Toggle label="J'ai vérifié ces taux" checked={company.ratesConfirmed} onChange={(v) => set('ratesConfirmed', v)} />
+            </SettingRow>
+          </SettingsSection>
+        </>
       )}
 
       {panel === 'reminders' && (
-      <>
-      <h2 className="mb-2 text-lg font-semibold">Relances de paiement</h2>
-      <p className="mb-2 text-xs text-[var(--fg-muted)]">
-        Form te propose de relancer une facture impayée quelques jours après son échéance. Il prépare le message : c'est toi qui l'envoies. Mots remplacés automatiquement : {REMINDER_FIELDS.join(' ')}.
-      </p>
-      <Row label="Proposer une relance après (jours de retard)">{num('reminderAfterDays')}</Row>
-      <Row label="Objet du message">
-        <input className={field} value={company.reminderSubject} onChange={(e) => set('reminderSubject', e.target.value)} />
-      </Row>
-      <Row label="Texte du message">
-        <textarea className={field + ' h-48 text-xs'} value={company.reminderBody} onChange={(e) => set('reminderBody', e.target.value)} />
-      </Row>
-
-      </>
-      )}
-
-      {panel === 'identity' && (
-      <>
-      <h2 className="mb-2 mt-6 text-lg font-semibold">Logo</h2>
-      <div className="mb-6 flex items-center gap-3">
-        {company.logo ? <img src={company.logo} alt="Logo" className="h-16 rounded-lg border border-[var(--border)]" /> : <span className="text-sm text-[var(--fg-muted)]">Aucun logo</span>}
-        <button className={secondary} onClick={() => logoInput.current?.click()}>Choisir une image…</button>
-        {company.logo && <button className={secondary} onClick={() => set('logo', null)}>Retirer</button>}
-        <input
-          ref={logoInput}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0]
-            if (f) set('logo', await readFileAsDataUrl(f))
-            e.target.value = ''
-          }}
-        />
-      </div>
-      </>
+        <SettingsSection title="Relances de paiement" description="Form te propose de relancer une facture impayée quelques jours après son échéance. Il prépare le message : c'est toi qui l'envoies.">
+          <SettingRow label="Proposer une relance après" hint="En jours de retard.">{num('reminderAfterDays', "Proposer une relance après")}</SettingRow>
+          <SettingRow stack label="Objet du message">
+            <input className={field} value={company.reminderSubject} onChange={(e) => set('reminderSubject', e.target.value)} aria-label="Objet du message" />
+          </SettingRow>
+          <SettingRow stack label="Texte du message" hint={`Mots remplacés automatiquement : ${REMINDER_FIELDS.join(' ')}`}>
+            <textarea className={field + ' h-48'} value={company.reminderBody} onChange={(e) => set('reminderBody', e.target.value)} aria-label="Texte du message" />
+          </SettingRow>
+        </SettingsSection>
       )}
 
       {panel === 'cgv' && (
-      <>
-      <h2 className="mb-2 text-lg font-semibold">Conditions générales de vente</h2>
-      <p className="mb-2 text-xs text-[var(--fg-muted)]">
-        Ce texte est joint en dernière page de chaque devis. Dernière mise à jour : {company.cgvDate.split('-').reverse().join('/')}.
-        Chaque article commence par « ARTICLE n - TITRE », les points par « * » et les sous-points par « - ».
-      </p>
-      <textarea className={field + ' h-[55vh] font-mono text-xs leading-relaxed'} value={company.cgv} onChange={(e) => set('cgv', e.target.value)} />
-      <button
-        className={secondary + ' mt-3'}
-        onClick={async () => {
-          if (await askConfirm("Remettre le texte d'origine (version du 20/11/2025) ? Tes modifications seront perdues.")) {
-            setCompany({ ...defaultCompany(), ...company, cgv: DEFAULT_CGV, cgvDate: DEFAULT_CGV_DATE })
-          }
-        }}
-      >
-        Rétablir le texte d'origine
-      </button>
-      </>
+        <SettingsSection title="Texte des conditions" description={`Joint en dernière page de chaque devis. Dernière mise à jour : ${company.cgvDate.split('-').reverse().join('/')}. Chaque article commence par « ARTICLE n - TITRE », les points par « * » et les sous-points par « - ».`}>
+          <textarea className={field + ' h-[50vh] font-mono text-xs leading-relaxed'} value={company.cgv} onChange={(e) => set('cgv', e.target.value)} aria-label="Conditions générales de vente" />
+          <SettingRow label="Texte d'origine" hint="La version du 20/11/2025. Tes modifications seront perdues.">
+            <button
+              className={secondary}
+              onClick={async () => {
+                if (await askConfirm("Remettre le texte d'origine (version du 20/11/2025) ? Tes modifications seront perdues.")) {
+                  setCompany({ ...defaultCompany(), ...company, cgv: DEFAULT_CGV, cgvDate: DEFAULT_CGV_DATE })
+                }
+              }}
+            >
+              Rétablir
+            </button>
+          </SettingRow>
+        </SettingsSection>
       )}
 
-      <div className="sticky bottom-0 -mx-14 mt-8 flex items-center gap-3 border-t border-[var(--border)] bg-[var(--bg)] px-14 py-3">
-        <button className={primary} disabled={!dirty} onClick={() => void save(company)}>Enregistrer</button>
-        <button className={secondary} disabled={!dirty} onClick={() => window.location.reload()}>Annuler les modifications</button>
-        {message && <span className="text-sm text-green-600">{message}</span>}
-        {dirty && !message && <span className="text-sm text-[var(--fg-muted)]">Modifications non enregistrées</span>}
-      </div>
+      {(dirty || message) && (
+        <div className="sticky bottom-0 -mx-14 mt-8 flex items-center gap-3 border-t border-[var(--border)] bg-[var(--bg)] px-14 py-3">
+          {dirty && <span className="mr-auto text-sm text-[var(--fg-muted)]">Modifications non enregistrées</span>}
+          {message && !dirty && <span className="mr-auto text-sm text-green-600" role="status">{message}</span>}
+          {dirty && <button className={secondary} onClick={reset}>Annuler</button>}
+          {dirty && <button className={primary} onClick={() => void save(company)}>Enregistrer</button>}
+        </div>
+      )}
     </div>
   )
 }

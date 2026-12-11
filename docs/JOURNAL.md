@@ -1503,3 +1503,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Colonne de gauche : de nouveau la pastille rouge « ! » sur Dossier quand la bibliothèque est introuvable, et le nombre d'images sur Nettoyage quand la corbeille n'est pas vide.
 - Non vu dans l'aperçu (il faut l'appli Windows) : Téléchargement, IA et la corbeille, qui ont besoin des fichiers de la bibliothèque.
 - Reste : lot 4 (Mon entreprise).
+
+## 2026-12-11 — Réglages façon Notion, lot 4 : Mon entreprise
+- Identité, Factures et TVA, Plafonds, Relances et Conditions de vente passent en lignes : le nom et une courte explication à gauche, le champ à droite (largeur fixe, les champs s'alignent). Les montants et nombres sont alignés à droite.
+- Les cases à cocher deviennent des interrupteurs (« Confirmée par un comptable », « J'ai vérifié ces montants », « J'ai vérifié ces taux », « Versement libératoire »). « Je déclare » est un menu déroulant. Le taux du versement libératoire n'apparaît que si l'interrupteur est allumé.
+- Les avertissements (« il manque », mention belge, plafonds et taux à vérifier) sont des encadrés doux sans bordure. Celui de la mention belge disparaît quand elle est confirmée, ceux des plafonds et des taux quand ils sont vérifiés.
+- La barre « Enregistrer » n'apparaît que s'il y a des modifications ; « Annuler » remet les valeurs enregistrées sans recharger l'appli.
+- Fermer les Réglages, ou quitter Mon entreprise, avec une saisie pas encore enregistrée : Form demande d'abord.
+- Les quatre lots de la refonte des Réglages sont faits. Reste : Victor teste dans la prochaine bêta (à fabriquer quand il dit « Envoie »).
