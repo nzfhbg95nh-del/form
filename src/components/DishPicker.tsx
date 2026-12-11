@@ -13,7 +13,7 @@ import type { ObjectRow } from '@/lib/types'
 export interface PickerSuggestion { id: string; reasons: string[]; warning?: string | null }
 
 const fmt = (m: number | null) => (m === null || m <= 0 ? null : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`)
-const BADGE: Record<string, React.CSSProperties> = { green: { background: 'rgba(68,131,97,0.15)', color: '#448361' }, orange: { background: 'rgba(217,115,13,0.15)', color: '#d9730d' }, neutral: {} }
+const BADGE: Record<string, React.CSSProperties> = { green: { background: 'color-mix(in srgb, var(--green) 15%, transparent)', color: 'var(--green)' }, orange: { background: 'color-mix(in srgb, var(--orange) 15%, transparent)', color: 'var(--orange)' }, neutral: {} }
 
 function Photo({ row, h }: { row: ObjectRow | undefined; h: number }) {
   const style = row ? recipePhotoStyle(row) : undefined
@@ -89,7 +89,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
               {suggestions.map((s) => {
                 const row = byId.get(s.id)
                 return (
-                  <button key={s.id} onClick={() => pick(s.id)} disabled={isPicked(s.id)} className="flex flex-col overflow-hidden rounded-xl border border-[var(--border)] text-left transition-colors hover:border-[#2383e2] hover:bg-[var(--bg-hover)] disabled:opacity-60">
+                  <button key={s.id} onClick={() => pick(s.id)} disabled={isPicked(s.id)} className="flex flex-col overflow-hidden rounded-xl border border-[var(--border)] text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-hover)] disabled:opacity-60">
                     <Photo row={row} h={120} />
                     <div className="flex flex-1 flex-col gap-1 p-3">
                       <div className="font-medium leading-snug">{row ? dishTitle(row) : ''}</div>
@@ -98,8 +98,8 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
                         {badges(s.id)}
                       </div>
                       <div className="text-xs text-[var(--fg-muted)]">{s.reasons.join(' · ')}</div>
-                      {s.warning && <div className="text-xs" style={{ color: '#d9730d' }}>{s.warning}</div>}
-                      {isPicked(s.id) && <div className="flex items-center gap-1 text-xs" style={{ color: '#448361' }}><Check size={12} /> Ajouté</div>}
+                      {s.warning && <div className="text-xs" style={{ color: 'var(--orange)' }}>{s.warning}</div>}
+                      {isPicked(s.id) && <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--green)' }}><Check size={12} /> Ajouté</div>}
                     </div>
                   </button>
                 )
@@ -117,7 +117,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
                 </div>
               </div>
             )}
-            <button className="btn flex items-center gap-1.5" onClick={() => setMode('list')}><List size={15} /> Choisir moi-même dans toutes mes recettes</button>
+            <button className="btn" onClick={() => setMode('list')}><List size={15} /> Choisir moi-même dans toutes mes recettes</button>
           </div>
         ) : (
           <>
@@ -158,7 +158,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
                         {cuisine && <span className="ml-1">{cuisine.emoji} {cuisine.label}</span>}
                       </span>
                     </span>
-                    {isPicked(r.id) && <span className="flex items-center gap-1 text-xs" style={{ color: '#448361' }}><Check size={12} /> Ajouté</span>}
+                    {isPicked(r.id) && <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--green)' }}><Check size={12} /> Ajouté</span>}
                   </button>
                 )
               })}
@@ -168,7 +168,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
         {keepOpen && (
           <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-2 text-sm">
             <span className="text-[var(--fg-muted)]">{picked.length} plat{picked.length > 1 ? 's' : ''} choisi{picked.length > 1 ? 's' : ''}</span>
-            <button className="btn btn-primary !text-sm" onClick={onClose}>Terminé</button>
+            <button className="btn btn-primary" onClick={onClose}>Terminé</button>
           </div>
         )}
       </div>

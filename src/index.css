@@ -18,6 +18,11 @@
   --fg-muted: #8a8a85;
   --border: #e5e5e3;
   --accent: #2383e2;
+  /* Couleurs de sens (saison, attention, erreur…) : plus douces en sombre, pour ne pas jurer. */
+  --green: #448361;
+  --orange: #d9730d;
+  --red: #d44c47;
+  --purple: #6940a5;
   /* Curseur (SplitSlider) : piste gris clair, pastille blanche en relief, poignée gris foncé. */
   --slider-track: #efefed;
   --slider-fill: #ffffff;
@@ -33,6 +38,10 @@
   --fg-muted: #8f8f8a;
   --border: #333333;
   --accent: #5ca8f0;
+  --green: #5aa982;
+  --orange: #e5893a;
+  --red: #e0625d;
+  --purple: #a27fd8;
   --slider-track: #252525;
   --slider-fill: #3a3a3a;
   --slider-handle: #c9c9c5;
@@ -224,8 +233,10 @@ main > *, .view-enter { animation: form-fade 0.22s var(--ease-out-soft) backward
 @keyframes settings-flash { 0%, 60% { background: color-mix(in srgb, var(--accent) 16%, transparent); } 100% { background: transparent; } }
 .settings-flash { animation: settings-flash 1.6s var(--ease-out-soft); border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .settings-switch-knob, .settings-switch { transition: none; } }
-.btn-danger { background: #d44c47; color: #fff; }
-.btn-danger:hover:not(:disabled) { background: #d44c47; opacity: 0.9; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--red); opacity: 0.9; }
+/* Petit bouton (dans une carte, à côté d'un titre). */
+.btn-sm { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 8px; }
 /* Menus (clic droit, « ⋯ », menu « / » de l'éditeur) : même carte que les fenêtres, en plus petit. Carte blanche aux coins arrondis,
    ombre douce, ouverture en glissant ; lignes aux coins arrondis, survol gris clair comme la piste du curseur, icônes en gris. */
 [role="menu"], .form-menu {

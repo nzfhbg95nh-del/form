@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ClipboardCopy, Plus, X } from 'lucide-react'
+import { ClipboardCopy, Plus, X } from 'lucide-react'
+import { CheckBox } from '@/components/CheckBox'
 import { parseContent } from '@/lib/content'
 import { newId, parseValues } from '@/lib/database'
 import { dishTitle } from '@/lib/vegTitle'
@@ -86,16 +87,7 @@ export function ShoppingList({ plan, week, byId }: { plan: MealPlan; week: strin
 
   const row = (key: string, text: string, done: boolean, onToggle: () => void, sub?: React.ReactNode, onRemove?: () => void) => (
     <li key={key} className="group flex items-start gap-2.5 rounded-md px-2 py-1 hover:bg-[var(--bg-hover)]">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={done}
-        aria-label={done ? `Décocher ${text}` : `Cocher ${text}`}
-        onClick={onToggle}
-        className={'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ' + (done ? 'border-[#2383e2] bg-[#2383e2] text-white' : 'border-[var(--fg-muted)]')}
-      >
-        {done && <Check size={12} strokeWidth={3} />}
-      </button>
+      <CheckBox className="mt-0.5" checked={done} label={done ? `Décocher ${text}` : `Cocher ${text}`} onChange={onToggle} />
       <div className="min-w-0 flex-1">
         <div className={'text-sm ' + (done ? 'text-[var(--fg-muted)] line-through' : '')}>{text}</div>
         {sub}
@@ -108,7 +100,7 @@ export function ShoppingList({ plan, week, byId }: { plan: MealPlan; week: strin
     <div className="max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-[var(--fg-muted)]">{left === 0 ? 'Tout est coché : les courses sont faites !' : `${left} article${left > 1 ? 's' : ''} à acheter`}</p>
-        <button className="btn !text-sm" onClick={() => void copy()}><ClipboardCopy size={14} /> {copied ? 'Copiée !' : 'Copier la liste'}</button>
+        <button className="btn" onClick={() => void copy()}><ClipboardCopy size={14} /> {copied ? 'Copiée !' : 'Copier la liste'}</button>
       </div>
       {variants.length > 0 && (
         <p className="mb-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-muted)]">

@@ -34,9 +34,9 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
   if (data.kind === 'swaps' && data.swaps.length === 0) return null
 
   return (
-    <section className="mb-5 mt-5 rounded-xl px-4 py-3" style={{ background: 'color-mix(in srgb, #448361 10%, var(--bg))', border: '1px solid color-mix(in srgb, #448361 28%, transparent)' }} aria-label="Version végé">
+    <section className="mb-5 mt-5 rounded-xl px-4 py-3" style={{ background: 'color-mix(in srgb, var(--green) 10%, var(--bg))', border: '1px solid color-mix(in srgb, var(--green) 28%, transparent)' }} aria-label="Version végé">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Leaf size={15} style={{ color: '#448361' }} />
+        <Leaf size={15} style={{ color: 'var(--green)' }} />
         {data.kind === 'written' ? <>Version végé : {data.name}</> : <>Version végé</>}
       </div>
       {data.kind === 'written' ? (

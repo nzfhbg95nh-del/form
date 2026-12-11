@@ -26,9 +26,9 @@ export function ForageBanner({ rows }: { rows: ObjectRow[] }) {
     <section className="mb-6" aria-label="Cueillette">
       {alerts.length === 0 && <p className="mb-2 text-sm text-[var(--fg-muted)]">Rien à cueillir en ce moment, ni dans le mois qui vient.</p>}
       {alerts.map((a) => (
-        <div key={a.plant.id} className="mb-2 rounded-xl border p-3" style={{ borderColor: a.status === 'now' ? '#44836180' : 'var(--border)', background: a.status === 'now' ? 'rgba(68,131,97,0.08)' : undefined }}>
+        <div key={a.plant.id} className="mb-2 rounded-xl border p-3" style={{ borderColor: a.status === 'now' ? 'color-mix(in srgb, var(--green) 50%, transparent)' : 'var(--border)', background: a.status === 'now' ? 'color-mix(in srgb, var(--green) 8%, transparent)' : undefined }}>
           <div className="flex flex-wrap items-baseline gap-2">
-            <Leaf size={15} className="self-center" style={{ color: '#448361' }} />
+            <Leaf size={15} className="self-center" style={{ color: 'var(--green)' }} />
             <span className="font-medium">
               {a.status === 'now' ? `C’est le moment de cueillir : ${a.plant.name.toLowerCase()}` : `Bientôt : ${a.plant.name.toLowerCase()}`}
             </span>

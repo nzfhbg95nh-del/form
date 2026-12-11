@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Check, ChefHat, Clock, Lightbulb, Sprout } from 'lucide-react'
+import { TabRail } from '@/components/TabRail'
 import { ForageBanner } from '@/components/ForageBanner'
 import { recipePhotoStyle } from '@/components/RecipeCard'
 import { Icon } from '@/components/Icon'
@@ -90,16 +91,16 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
       <p className="mb-6 flex items-center gap-1.5 text-sm text-[var(--fg-muted)]"><CalendarDays size={14} /> Aujourd’hui : {date}</p>
 
       <section className="mb-8" aria-label="De saison">
-        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Sprout size={16} style={{ color: '#448361' }} /> De saison en {monthName(month)}</h2>
+        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Sprout size={16} style={{ color: 'var(--green)' }} /> De saison en {monthName(month)}</h2>
         {season.length === 0 ? <p className="text-sm text-[var(--fg-muted)]">Rien de noté pour ce mois.</p> : (
           <div className="flex flex-wrap gap-1.5">
-            {season.map((n) => <span key={n} className="rounded-full px-2.5 py-0.5 text-sm" style={{ background: 'rgba(68,131,97,0.12)' }}>{n}</span>)}
+            {season.map((n) => <span key={n} className="rounded-full px-2.5 py-0.5 text-sm" style={{ background: 'color-mix(in srgb, var(--green) 12%, transparent)' }}>{n}</span>)}
           </div>
         )}
       </section>
 
       <section className="mb-8" aria-label="Cueillette">
-        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Sprout size={16} style={{ color: '#448361' }} /> À cueillir autour de Tournai</h2>
+        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Sprout size={16} style={{ color: 'var(--green)' }} /> À cueillir autour de Tournai</h2>
         <ForageBanner rows={rows} />
       </section>
 
@@ -117,12 +118,12 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
                 <button className="mb-0.5 text-left text-sm font-medium leading-snug hover:underline" onClick={() => select(i.id)}>{shortTitle(i.title)}</button>
                 <div className="mb-2 text-xs text-[var(--fg-muted)]">
                   {minutes(i.id) > 0 && <span className="mr-1.5 inline-flex items-center gap-0.5"><Clock size={11} /> {minutes(i.id)} min</span>}
-                  {i.inSeason.length > 0 && <span className="mr-1.5 rounded px-1 py-px" style={{ background: 'rgba(68,131,97,0.15)', color: '#448361' }}>de saison</span>}
+                  {i.inSeason.length > 0 && <span className="mr-1.5 rounded px-1 py-px" style={{ background: 'color-mix(in srgb, var(--green) 15%, transparent)', color: 'var(--green)' }}>de saison</span>}
                   {i.reasons.filter((r) => !r.startsWith('de saison')).join(' · ')}
                 </div>
                 <div className="mt-auto flex gap-1.5">
-                  {added[i.id] ? <span className="flex items-center gap-1 text-xs" style={{ color: '#448361' }}><Check size={13} /> Ajouté {added[i.id] === 'midi' ? 'ce midi' : 'ce soir'}</span> : (['midi', 'soir'] as Meal[]).map((m) => (
-                    <button key={m} className="btn !px-2 !py-0.5 !text-xs" onClick={() => addToday(i.id, m)}>{m === 'midi' ? 'Ce midi' : 'Ce soir'}</button>
+                  {added[i.id] ? <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--green)' }}><Check size={13} /> Ajouté {added[i.id] === 'midi' ? 'ce midi' : 'ce soir'}</span> : (['midi', 'soir'] as Meal[]).map((m) => (
+                    <button key={m} className="btn btn-sm" onClick={() => addToday(i.id, m)}>{m === 'midi' ? 'Ce midi' : 'Ce soir'}</button>
                   ))}
                 </div>
               </div>
@@ -134,14 +135,10 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
       <section className="mb-8" aria-label="Idées de meal prep">
         <div className="mb-1 flex flex-wrap items-center gap-3">
           <h2 className="flex items-center gap-2 text-base font-semibold"><ChefHat size={16} /> Idées de meal prep</h2>
-          <div role="tablist" className="flex rounded-lg p-0.5" style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)' }}>
-            {([3, 5] as const).map((d) => (
-              <button key={d} role="tab" aria-selected={prepDays === d} onClick={() => { setPrepDays(d); setPlaced(null) }} className={'rounded-md px-2.5 py-0.5 text-sm ' + (prepDays === d ? 'bg-[var(--bg)] font-medium shadow-sm' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]')}>{d === 3 ? '3 jours' : 'La semaine (5 jours)'}</button>
-            ))}
-          </div>
+          <TabRail kind="radio" small label="Durée du meal prep" items={[{ id: '3', label: '3 jours' }, { id: '5', label: 'La semaine (5 jours)' }]} value={String(prepDays) as '3' | '5'} onChange={(d) => { setPrepDays(d === '3' ? 3 : 5); setPlaced(null) }} />
         </div>
         <p className="mb-3 text-sm text-[var(--fg-muted)]">{prepDays === 3 ? 'Deux plats' : 'Trois plats'} cuisinés en une fois, pour midi et soir à partir de demain.</p>
-        {placed && <p className="mb-3 text-sm" style={{ color: '#448361' }}>{placed} <button className="underline" onClick={() => onGo('prep')}>Voir la séance de cuisine</button></p>}
+        {placed && <p className="mb-3 text-sm" style={{ color: 'var(--green)' }}>{placed} <button className="underline" onClick={() => onGo('prep')}>Voir la séance de cuisine</button></p>}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
           {prepIdeas.map((idea) => (
             <div key={idea.ids.join()} className="flex flex-col overflow-hidden rounded-xl border border-[var(--border)]">
@@ -149,7 +146,7 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
               <div className="flex flex-1 flex-col p-2.5">
                 <div className="mb-1 text-sm font-medium leading-snug">{idea.titles.map(shortTitle).join(' + ')}</div>
                 <div className="mb-2 text-xs text-[var(--fg-muted)]">{idea.reasons.join(' · ')}</div>
-                <button className="btn btn-primary mt-auto self-start !py-0.5 !text-xs" onClick={() => startPrep(idea.ids)}>Prévoir à partir de demain</button>
+                <button className="btn btn-primary btn-sm mt-auto self-start" onClick={() => startPrep(idea.ids)}>Prévoir à partir de demain</button>
               </div>
             </div>
           ))}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, ListPlus } from 'lucide-react'
+import { TabRail } from '@/components/TabRail'
 import { getFoodIndex, NUTRITION_MATCHES_SETTING, parseMatches } from '@/components/RecipeNutritionPanel'
 import { parseContent } from '@/lib/content'
 import { parseValues } from '@/lib/database'
@@ -18,7 +19,7 @@ const SHORT_DAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 
 function Gauge({ nutrient: r, value, target }: { nutrient: Reference; value: number | null; target: number }) {
   const pct = value === null ? null : Math.round((value / target) * 100)
-  const color = pct === null ? 'transparent' : r.max ? (pct > 100 ? '#d44c47' : '#d9730d') : pct >= 90 ? '#448361' : pct >= 60 ? '#2383e2' : '#d9730d'
+  const color = pct === null ? 'transparent' : r.max ? (pct > 100 ? 'var(--red)' : 'var(--orange)') : pct >= 90 ? 'var(--green)' : pct >= 60 ? 'var(--accent)' : 'var(--orange)'
   return (
     <div className={'py-1 ' + (r.label.startsWith('dont') ? 'pl-3' : '')}>
       <div className="flex items-baseline gap-2 text-sm">
@@ -34,10 +35,10 @@ function Gauge({ nutrient: r, value, target }: { nutrient: Reference; value: num
 }
 
 const LEVEL: Record<Advice['level'], { icon: React.ReactNode; color: string }> = {
-  manque: { icon: <AlertTriangle size={16} />, color: '#d44c47' },
-  attention: { icon: <Lightbulb size={16} />, color: '#d9730d' },
-  bon: { icon: <CheckCircle2 size={16} />, color: '#448361' },
-  info: { icon: <Info size={16} />, color: '#2383e2' },
+  manque: { icon: <AlertTriangle size={16} />, color: 'var(--red)' },
+  attention: { icon: <Lightbulb size={16} />, color: 'var(--orange)' },
+  bon: { icon: <CheckCircle2 size={16} />, color: 'var(--green)' },
+  info: { icon: <Info size={16} />, color: 'var(--accent)' },
 }
 
 /**
@@ -104,11 +105,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
   const dayPct = today.totals.kcal !== undefined ? Math.round((today.totals.kcal / kcalRef.daily) * 100) : 0
 
   const tabs = (
-    <div role="tablist" className="mb-4 flex w-fit rounded-lg p-0.5" style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)' }}>
-      {([['bilan', 'Bilan de la semaine'], ['suivi', 'Suivi quotidien']] as const).map(([id, l]) => (
-        <button key={id} role="tab" aria-selected={part === id} onClick={() => setPart(id)} className={'rounded-md px-3 py-1 text-sm ' + (part === id ? 'bg-[var(--bg)] font-medium shadow-sm' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]')}>{l}</button>
-      ))}
-    </div>
+    <TabRail className="mb-4" label="Nutrition" items={[{ id: 'bilan', label: 'Bilan de la semaine' }, { id: 'suivi', label: 'Suivi quotidien' }]} value={part} onChange={setPart} />
   )
 
   if (!index) return <div className="max-w-4xl">{tabs}<p className="text-sm text-[var(--fg-muted)]">Chargement de la table Ciqual…</p></div>
@@ -124,10 +121,10 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
             const isToday = k === dayKey(new Date())
             return (
               <button key={k} role="option" aria-selected={sel} onClick={() => setDay(d)}
-                className={'flex w-12 shrink-0 flex-col items-center rounded-full py-2 text-sm ' + (sel ? 'bg-[rgba(68,131,97,0.2)] font-semibold text-[#448361]' : 'hover:bg-[var(--bg-hover)]')}>
+                className={'flex w-12 shrink-0 flex-col items-center rounded-full py-2 text-sm ' + (sel ? 'bg-[color-mix(in srgb, var(--green) 20%, transparent)] font-semibold text-[var(--green)]' : 'hover:bg-[var(--bg-hover)]')}>
                 <span className={isToday && !sel ? 'font-semibold' : ''}>{d.getDate()}</span>
                 <span className="text-xs text-[var(--fg-muted)]">{SHORT_DAYS[d.getDay()]}</span>
-                {journal[k] && <span className="mt-0.5 h-1 w-1 rounded-full bg-[#448361]" aria-hidden />}
+                {journal[k] && <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--green)]" aria-hidden />}
               </button>
             )
           })}
@@ -135,7 +132,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
         <div className="rounded-xl border border-[var(--border)] p-4">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h3 className="mr-auto font-semibold">{dayKey(new Date()) === key ? 'Aujourd’hui' : `${DAY_NAMES[(day.getDay() + 6) % 7]} ${day.getDate()}/${day.getMonth() + 1}`}</h3>
-            {plannedThatDay.length > 0 && <button className="btn !text-sm" onClick={addPlanned}><ListPlus size={14} /> Ajouter les repas prévus ({plannedThatDay.length})</button>}
+            {plannedThatDay.length > 0 && <button className="btn" onClick={addPlanned}><ListPlus size={14} /> Ajouter les repas prévus ({plannedThatDay.length})</button>}
           </div>
           <textarea
             value={text}
@@ -143,7 +140,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
             placeholder={'Une ligne par aliment, par exemple :\n1 café\n1 c. à café de miel\n1 portion de Chana masala\n1 kiwi'}
             aria-label="Ce que j’ai mangé"
             rows={7}
-            className="w-full resize-y rounded-lg border border-[var(--border)] bg-transparent p-3 text-sm outline-none focus:border-[#2383e2]"
+            className="w-full resize-y rounded-lg border border-[var(--border)] bg-transparent p-3 text-sm outline-none focus:border-[var(--accent)]"
           />
           {today.lines.length > 0 && (
             <ul className="mt-2 space-y-0.5 text-xs text-[var(--fg-muted)]">
@@ -152,8 +149,8 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
                   <span className="text-[var(--fg)]">{l.line}</span>{' '}
                   {l.kind === 'recipe' && <>→ recette « {l.label} »{l.portions !== 1 ? ` × ${String(l.portions).replace('.', ',')}` : ''}</>}
                   {l.kind === 'food' && <>→ {l.label} (≈ {Math.round(l.grams!)} g)</>}
-                  {l.kind === 'noqty' && <span style={{ color: '#d9730d' }}>→ quantité ? (ex. « 2 c. à soupe de … »)</span>}
-                  {l.kind === 'unknown' && <span style={{ color: '#d44c47' }}>→ non reconnu</span>}
+                  {l.kind === 'noqty' && <span style={{ color: 'var(--orange)' }}>→ quantité ? (ex. « 2 c. à soupe de … »)</span>}
+                  {l.kind === 'unknown' && <span style={{ color: 'var(--red)' }}>→ non reconnu</span>}
                 </li>
               ))}
             </ul>

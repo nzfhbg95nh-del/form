@@ -174,7 +174,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
               <button className={item + ' flex-1 justify-center border border-[var(--border)]'} onClick={() => setLibOpen(true)}>Depuis ma bibliothèque…</button>
             </div>
           )}
-          {coverError && <p className="mt-1 text-xs text-red-500">{coverError}</p>}
+          {coverError && <p className="mt-1 text-xs text-[var(--red)]">{coverError}</p>}
           <input
             ref={file}
             type="file"
@@ -211,7 +211,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
             aria-label="Nom de la nouvelle catégorie"
             className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-muted)]"
           />
-          <button type="submit" disabled={!name.trim()} className="rounded bg-[var(--accent)] px-3 py-1 text-xs text-white disabled:opacity-40">Créer</button>
+          <button type="submit" disabled={!name.trim()} className="btn btn-primary btn-sm">Créer</button>
         </form>
         <button className={item + ' mt-1 text-[var(--fg-muted)]'} onClick={() => onPick(undefined)}>Sans catégorie pour l’instant</button>
       </div>
@@ -504,7 +504,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
           aria-label="Nom de la nouvelle catégorie"
           className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-muted)]"
         />
-        <button type="submit" disabled={!newName.trim()} className="shrink-0 rounded bg-[var(--accent)] px-3 py-1 text-xs text-white disabled:opacity-40">Ajouter</button>
+        <button type="submit" disabled={!newName.trim()} className="btn btn-primary btn-sm shrink-0">Ajouter</button>
       </form>
           </div>
         </div>
@@ -578,7 +578,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
               <button role="menuitem" className={item} disabled={index === 0} onClick={run(() => save(moveEntry(schema, e.id, -1)))}><ArrowUp size={14} /> Monter</button>
               <button role="menuitem" className={item} disabled={index === entries.length - 1} onClick={run(() => save(moveEntry(schema, e.id, 1)))}><ArrowDown size={14} /> Descendre</button>
               <div className="my-1 border-t border-[var(--border)]" />
-              <button role="menuitem" className={item + ' text-red-500'} onClick={run(() => confirmRemove(e))}><Trash2 size={14} /> Supprimer</button>
+              <button role="menuitem" className={item + ' text-[var(--red)]'} onClick={run(() => confirmRemove(e))}><Trash2 size={14} /> Supprimer</button>
               {e.isNone && (
                 <>
                   <div className="my-1 border-t border-[var(--border)]" />

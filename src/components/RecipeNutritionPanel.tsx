@@ -38,16 +38,16 @@ function Bar({ pct, max }: { pct: number; max?: boolean }) {
   const over = max ? pct > 100 : false
   return (
     <div className="h-1 w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--fg)_10%,transparent)]">
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: over ? '#d44c47' : max ? '#d9730d' : '#2383e2' }} />
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: over ? 'var(--red)' : max ? 'var(--orange)' : 'var(--accent)' }} />
     </div>
   )
 }
 
 const HOW: Record<IngredientNutrition['match']['how'], { label: string; color: string }> = {
-  alias: { label: 'reconnu', color: '#448361' },
-  manual: { label: 'choisi par toi', color: '#2383e2' },
-  search: { label: 'à vérifier', color: '#d9730d' },
-  none: { label: 'non reconnu', color: '#d44c47' },
+  alias: { label: 'reconnu', color: 'var(--green)' },
+  manual: { label: 'choisi par toi', color: 'var(--accent)' },
+  search: { label: 'à vérifier', color: 'var(--orange)' },
+  none: { label: 'non reconnu', color: 'var(--red)' },
   ignored: { label: 'non compté', color: 'var(--fg-muted)' },
 }
 

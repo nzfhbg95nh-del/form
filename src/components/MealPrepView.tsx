@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Check, ChefHat, Clock, Flame, Snowflake, Sparkles, Refrigerator, Sun, Archive } from 'lucide-react'
+import { ChefHat, Clock, Flame, Snowflake, Sparkles, Refrigerator, Sun, Archive } from 'lucide-react'
+import { CheckBox } from '@/components/CheckBox'
 import { parseContent } from '@/lib/content'
 import { parseValues } from '@/lib/database'
 import { dishTitle } from '@/lib/vegTitle'
@@ -11,10 +12,10 @@ import type { ObjectRow } from '@/lib/types'
 import { useApp } from '@/store/app'
 
 const WHERE: Record<StorageLine['meals'][number]['where'], { icon: React.ReactNode; label: string; color: string }> = {
-  frigo: { icon: <Refrigerator size={13} />, label: 'Frigo', color: '#2383e2' },
-  congélateur: { icon: <Snowflake size={13} />, label: 'Congélateur', color: '#6940a5' },
-  'jour même': { icon: <Sun size={13} />, label: 'À faire le jour même', color: '#d9730d' },
-  boîte: { icon: <Archive size={13} />, label: 'Boîte hermétique', color: '#448361' },
+  frigo: { icon: <Refrigerator size={13} />, label: 'Frigo', color: 'var(--accent)' },
+  congélateur: { icon: <Snowflake size={13} />, label: 'Congélateur', color: 'var(--purple)' },
+  'jour même': { icon: <Sun size={13} />, label: 'À faire le jour même', color: 'var(--orange)' },
+  boîte: { icon: <Archive size={13} />, label: 'Boîte hermétique', color: 'var(--green)' },
 }
 
 const num = (v: unknown) => {
@@ -89,15 +90,12 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
   const toggle = (key: string) => setDone((d) => { const n = new Set(d); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const task = (key: string, text: string, recipesUsing: string[]) => (
     <li key={key} className="flex items-start gap-2.5 rounded-md px-2 py-1 hover:bg-[var(--bg-hover)]">
-      <button type="button" role="checkbox" aria-checked={done.has(key)} aria-label={text} onClick={() => toggle(key)}
-        className={'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ' + (done.has(key) ? 'border-[#2383e2] bg-[#2383e2] text-white' : 'border-[var(--fg-muted)]')}>
-        {done.has(key) && <Check size={12} strokeWidth={3} />}
-      </button>
+      <CheckBox className="mt-0.5" checked={done.has(key)} label={text} onChange={() => toggle(key)} />
       <div className="min-w-0 flex-1">
         <div className={'text-sm ' + (done.has(key) ? 'text-[var(--fg-muted)] line-through' : '')}>{text}</div>
         {recipesUsing.length > 0 && (
           <div className="text-xs text-[var(--fg-muted)]">
-            {recipesUsing.length > 1 && <span className="mr-1 rounded bg-[rgba(35,131,226,0.12)] px-1 text-[#2383e2]">commun à {recipesUsing.length} recettes</span>}
+            {recipesUsing.length > 1 && <span className="mr-1 rounded bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] px-1 text-[var(--accent)]">commun à {recipesUsing.length} recettes</span>}
             {recipesUsing.join(', ')}
           </div>
         )}
@@ -127,7 +125,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
               </ul>
               {idea.shared.length > 0 && <p className="text-xs text-[var(--fg-muted)]">En commun : {idea.shared.join(', ')}</p>}
               {idea.reasons.length > 0 && <p className="text-xs text-[var(--fg-muted)]">{idea.reasons.join(' · ')}</p>}
-              <button className="btn btn-primary mt-auto !mt-3 self-start !text-sm" onClick={() => onUseIdea(idea.ids, people)}>Mettre dans cette semaine</button>
+              <button className="btn btn-primary mt-3 self-start" onClick={() => onUseIdea(idea.ids, people)}>Mettre dans cette semaine</button>
             </div>
           ))}
         </div>
@@ -179,10 +177,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
           {session.cooking.map((c, i) => (
             <li key={c.id} className="rounded-lg border border-[var(--border)]">
               <div className="flex items-center gap-2 px-3 py-2">
-                <button type="button" role="checkbox" aria-checked={done.has(`cook-${c.id}`)} aria-label={`${c.title} terminé`} onClick={() => toggle(`cook-${c.id}`)}
-                  className={'flex h-4 w-4 shrink-0 items-center justify-center rounded border ' + (done.has(`cook-${c.id}`) ? 'border-[#2383e2] bg-[#2383e2] text-white' : 'border-[var(--fg-muted)]')}>
-                  {done.has(`cook-${c.id}`) && <Check size={12} strokeWidth={3} />}
-                </button>
+                <CheckBox checked={done.has(`cook-${c.id}`)} label={`${c.title} terminé`} onChange={() => toggle(`cook-${c.id}`)} />
                 <span className="text-sm font-medium">{i + 1}. {c.title}</span>
                 <span className="ml-auto flex items-center gap-2 text-xs text-[var(--fg-muted)]">
                   {c.oven !== null && <span className="flex items-center gap-0.5"><Flame size={12} /> four {c.oven} °C</span>}

@@ -1519,3 +1519,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Les petits textes gris sont un peu plus foncés, donc plus lisibles.
 - Vu dans l'aperçu avec une fausse image, en clair et en sombre. Pas encore vus avec de vraies images (il faut l'appli Windows) : les couleurs et la note.
 - Reste : lots B et C (Cuisine), puis le lot D, à décider avec Victor.
+
+## 2026-12-11 — Cuisine : base commune (design, lot B)
+- Nouvelles couleurs de sens dans le thème : vert (saison), orange (attention), rouge (erreur), violet. Elles sont un peu plus douces en sombre. Dans toute la Cuisine, elles remplacent les couleurs écrites à la main. Les cases cochées et les jours sélectionnés suivent maintenant la couleur d'accent, aussi en thème sombre.
+- Une seule case à cocher pour les Courses, le Meal prep et les meal preps enregistrés : 18 px, avec une zone cliquable un peu plus grande autour.
+- Les sélecteurs à onglets (Meal prep, Nutrition, « Je cuisine pour », durée du meal prep) utilisent les onglets habituels de Form.
+- Les boutons « Créer » et « Ajouter » des recettes sont les boutons bleus habituels. Nouveau petit bouton « btn-sm » pour « Ce midi » / « Ce soir ». Les tailles de texte forcées sont retirées.
+- Vu dans l'aperçu (case, onglets, boutons et couleurs, en clair et en sombre). Les écrans Cuisine eux-mêmes ont besoin de l'appli Windows.
+- Reste : lot C (écrans Cuisine), puis le lot D, à décider avec Victor.

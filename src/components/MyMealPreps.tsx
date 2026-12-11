@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChefHat, ClipboardCopy, Clock, Flame, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ChefHat, ClipboardCopy, Clock, Flame, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { CheckBox } from '@/components/CheckBox'
 import { parseContent } from '@/lib/content'
 import { newId, parseValues } from '@/lib/database'
 import { dishTitle } from '@/lib/vegTitle'
@@ -88,7 +89,7 @@ export function MyMealPreps({ rows, byId, onUse }: { rows: ObjectRow[]; byId: Ma
           ))}
           {selected.length === 0 && <span className="text-sm text-[var(--fg-muted)]">Choisis un premier plat : Form te proposera ceux qui iraient bien avec.</span>}
         </div>
-        <button className="btn mb-3 flex items-center gap-1.5 !text-sm" onClick={() => setPicking(true)}><Plus size={14} /> Ajouter un plat</button>
+        <button className="btn mb-3" onClick={() => setPicking(true)}><Plus size={14} /> Ajouter un plat</button>
         {picking && (
           <DishPicker
             rows={rows}
@@ -111,7 +112,7 @@ export function MyMealPreps({ rows, byId, onUse }: { rows: ObjectRow[]; byId: Ma
                   <div className="min-w-0 flex-1">
                     <button className="text-left text-sm hover:underline" onClick={() => select(c.id)}>{c.title}</button>
                     <div className="text-xs text-[var(--fg-muted)]">{c.reasons.join(' · ')}</div>
-                    {c.warning && <div className="text-xs" style={{ color: '#d9730d' }}>{c.warning}</div>}
+                    {c.warning && <div className="text-xs" style={{ color: 'var(--orange)' }}>{c.warning}</div>}
                   </div>
                 </li>
               ))}
@@ -140,7 +141,7 @@ export function MyMealPreps({ rows, byId, onUse }: { rows: ObjectRow[]; byId: Ma
             <span className="min-w-[2rem] text-center tabular-nums">{portions}</span>
             <button className="px-2" aria-label="Une portion de plus" onClick={() => setPortions((p) => Math.min(30, p + 1))}>+</button>
           </span>
-          <button className="btn btn-primary !text-sm" disabled={picked.length === 0} onClick={save}>Enregistrer ce meal prep</button>
+          <button className="btn btn-primary" disabled={picked.length === 0} onClick={save}>Enregistrer ce meal prep</button>
         </div>
       </section>
 
@@ -189,7 +190,7 @@ function PrepSheet({ prep, byId, onBack, onUse, onSelect, onRename, onPortions, 
   const toggle = (k: string) => setDone((d) => { const n = new Set(d); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const box = (k: string, text: string, sub?: string) => (
     <li key={k} className="flex items-start gap-2.5 rounded-md px-2 py-1 hover:bg-[var(--bg-hover)]">
-      <button type="button" role="checkbox" aria-checked={done.has(k)} aria-label={text} onClick={() => toggle(k)} className={'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ' + (done.has(k) ? 'border-[#2383e2] bg-[#2383e2] text-white' : 'border-[var(--fg-muted)]')}>{done.has(k) && <Check size={12} strokeWidth={3} />}</button>
+      <CheckBox className="mt-0.5" checked={done.has(k)} label={text} onChange={() => toggle(k)} />
       <div className="min-w-0 flex-1"><div className={'text-sm ' + (done.has(k) ? 'text-[var(--fg-muted)] line-through' : '')}>{text}</div>{sub && <div className="text-xs text-[var(--fg-muted)]">{sub}</div>}</div>
     </li>
   )
@@ -205,7 +206,7 @@ function PrepSheet({ prep, byId, onBack, onUse, onSelect, onRename, onPortions, 
 
   return (
     <div className="max-w-4xl">
-      <button className="btn mb-3 flex w-fit items-center gap-1 !px-2 !py-1 !text-sm" onClick={onBack}><ArrowLeft size={14} /> Mes meal preps</button>
+      <button className="btn mb-3 w-fit" onClick={onBack}><ArrowLeft size={14} /> Mes meal preps</button>
       <input defaultValue={prep.name} onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== prep.name) onRename(n) }} aria-label="Nom du meal prep" className="mb-2 w-full bg-transparent text-2xl font-bold outline-none" />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--fg-muted)]">
         <Clock size={14} /> environ {fmtMinutes(session.minutes)} ·
@@ -215,9 +216,9 @@ function PrepSheet({ prep, byId, onBack, onUse, onSelect, onRename, onPortions, 
           <button className="px-2" aria-label="Une portion de plus" onClick={() => onPortions(Math.min(30, prep.portions + 1))}>+</button>
         </span>
         <span className="ml-auto flex gap-2">
-          <button className="btn btn-primary !text-sm" onClick={() => onUse(prep.recipeIds, 1)}>Mettre dans la semaine</button>
-          <button className="btn !text-sm" onClick={() => void copyText(sheetText()).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) })}><ClipboardCopy size={14} /> {copied ? 'Copiée !' : 'Copier la fiche'}</button>
-          <button className="btn !px-2" aria-label="Supprimer ce meal prep" onClick={onDelete}><Trash2 size={14} /></button>
+          <button className="btn btn-primary" onClick={() => onUse(prep.recipeIds, 1)}>Mettre dans la semaine</button>
+          <button className="btn" onClick={() => void copyText(sheetText()).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) })}><ClipboardCopy size={14} /> {copied ? 'Copiée !' : 'Copier la fiche'}</button>
+          <button className="btn" aria-label="Supprimer ce meal prep" onClick={onDelete}><Trash2 size={14} /></button>
         </span>
       </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SearchField, ToggleFilter } from '@/components/SearchFilters'
 import { ChevronLeft, ChevronRight, Copy, Minus, Plus, Repeat, Sprout, Trash2, X } from 'lucide-react'
+import { TabRail } from '@/components/TabRail'
 import { recipePhotoStyle } from '@/components/RecipeCard'
 import { ShoppingList } from '@/components/ShoppingList'
 import { MealPrepView } from '@/components/MealPrepView'
@@ -171,7 +172,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
         >
           {(row ? dishTitle(row) : "")}
         </span>
-        {e.leftoverOf && <div className="flex items-center gap-0.5 px-1.5 text-[10px] font-medium" style={{ color: '#448361' }} title="Restes : rien à cuisiner, le plat a été préparé pour un repas d'avant"><Repeat size={10} /> restes</div>}
+        {e.leftoverOf && <div className="flex items-center gap-0.5 px-1.5 text-[10px] font-medium" style={{ color: 'var(--green)' }} title="Restes : rien à cuisiner, le plat a été préparé pour un repas d'avant"><Repeat size={10} /> restes</div>}
         <div className="flex items-center gap-1 px-1.5 pb-1 pt-0.5 text-[var(--fg-muted)]" title="Nombre de personnes">
           <button type="button" aria-label="Une personne de moins" className="rounded px-0.5 hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => setServings(p, week, e.id, e.servings - 1))}><Minus size={11} /></button>
           <span className="tabular-nums" aria-label={`${e.servings} personnes`}>{e.servings} pers.</span>
@@ -189,16 +190,16 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
     <div className="flex min-h-0 flex-1 flex-col px-6 pb-6 pt-4">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto py-1 text-3xl font-bold leading-[1.3]">{weekLabel(week)}</h1>
-        <button className="btn !px-2" aria-label="Semaine précédente" onClick={() => setWeek((w) => shiftWeek(w, -1))}><ChevronLeft size={16} /></button>
+        <button className="btn" aria-label="Semaine précédente" onClick={() => setWeek((w) => shiftWeek(w, -1))}><ChevronLeft size={16} /></button>
         <button className="btn" onClick={() => setWeek(weekKey(new Date()))} disabled={week === weekKey(new Date())}>Cette semaine</button>
-        <button className="btn !px-2" aria-label="Semaine suivante" onClick={() => setWeek((w) => shiftWeek(w, 1))}><ChevronRight size={16} /></button>
+        <button className="btn" aria-label="Semaine suivante" onClick={() => setWeek((w) => shiftWeek(w, 1))}><ChevronRight size={16} /></button>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--fg-muted)]">
         <span className="mr-auto">
           {stats.meals === 0 ? 'Aucun repas prévu : glisse une recette dans une case, ou clique sur « + ».' : `${stats.meals} repas · ${stats.recipes} recette${stats.recipes > 1 ? 's' : ''} · ${stats.servings} portions`}
         </span>
-        <button className="btn !text-sm" onClick={() => void copyPrevious()} disabled={(plan.weeks[shiftWeek(week, -1)] ?? []).length === 0} title="Reprendre les repas de la semaine précédente" aria-label="Copier la semaine précédente"><Copy size={14} /></button>
-        <button className="btn !text-sm" onClick={() => void clear()} disabled={stats.meals === 0} aria-label="Vider" title="Vider"><Trash2 size={14} /></button>
+        <button className="btn" onClick={() => void copyPrevious()} disabled={(plan.weeks[shiftWeek(week, -1)] ?? []).length === 0} title="Reprendre les repas de la semaine précédente" aria-label="Copier la semaine précédente"><Copy size={14} /></button>
+        <button className="btn" onClick={() => void clear()} disabled={stats.meals === 0} aria-label="Vider" title="Vider"><Trash2 size={14} /></button>
       </div>
 
       {tab === 'courses' ? (
@@ -208,11 +209,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
       ) : tab === 'prep' ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/* Deux parties : la séance de cuisine de cette semaine, et les meal preps composés et enregistrés par Victor. */}
-          <div role="tablist" className="mb-4 flex w-fit rounded-lg p-0.5" style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)' }}>
-            {([['week', 'Cette semaine'], ['mine', 'Mes meal preps']] as const).map(([id, l]) => (
-              <button key={id} role="tab" aria-selected={prepPart === id} onClick={() => setPrepPart(id)} className={'rounded-md px-3 py-1 text-sm ' + (prepPart === id ? 'bg-[var(--bg)] font-medium shadow-sm' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]')}>{l}</button>
-            ))}
-          </div>
+          <TabRail className="mb-4" label="Meal prep" items={[{ id: 'week', label: 'Cette semaine' }, { id: 'mine', label: 'Mes meal preps' }]} value={prepPart} onChange={setPrepPart} />
           {prepPart === 'week'
             ? <MealPrepView plan={plan} week={week} byId={byId} rows={rows} onUseIdea={(ids, people) => void applyIdea(ids, people)} />
             : <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => { setPrepPart('week'); void applyIdea(ids, people) }} />}
@@ -242,7 +239,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
                   const s = seasonById.get(r.id)
                   if (!s || (s.inSeason.length === 0 && s.outOfSeason.length === 0)) return null
                   const off = s.outOfSeason.length > 0
-                  return <span aria-label={off ? `Hors saison : ${s.outOfSeason.join(', ')}` : `De saison : ${s.inSeason.join(', ')}`} title={off ? `Hors saison en ${monthName(weekMonth)} : ${s.outOfSeason.join(', ')}` : `De saison : ${s.inSeason.join(', ')}`} className="h-2 w-2 shrink-0 rounded-full" style={{ background: off ? '#d9730d' : '#448361' }} />
+                  return <span aria-label={off ? `Hors saison : ${s.outOfSeason.join(', ')}` : `De saison : ${s.inSeason.join(', ')}`} title={off ? `Hors saison en ${monthName(weekMonth)} : ${s.outOfSeason.join(', ')}` : `De saison : ${s.inSeason.join(', ')}`} className="h-2 w-2 shrink-0 rounded-full" style={{ background: off ? 'var(--orange)' : 'var(--green)' }} />
                 })()}
               </div>
             ))}
@@ -255,7 +252,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
           <div className="grid min-w-[840px] gap-2" style={{ gridTemplateColumns: '3.5rem repeat(7, minmax(0, 1fr))' }}>
             <div />
             {days.map((d, i) => (
-              <div key={i} className={'rounded-md px-2 py-1 text-center text-sm ' + (isToday(d) ? 'bg-[var(--accent-soft,rgba(35,131,226,0.12))] font-semibold' : 'text-[var(--fg-muted)]')}>
+              <div key={i} className={'rounded-md px-2 py-1 text-center text-sm ' + (isToday(d) ? 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] font-semibold' : 'text-[var(--fg-muted)]')}>
                 <div className="font-medium">{DAY_NAMES[i]}</div>
                 <div className="text-xs">{d.getDate()}/{d.getMonth() + 1}</div>
               </div>
@@ -273,7 +270,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
                       onDragOver={(e) => { if (accepts(e)) { e.preventDefault(); setOver(cell) } }}
                       onDragLeave={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setOver((o) => (o === cell ? null : o)) }}
                       onDrop={(e) => onDrop(e, day, m.id)}
-                      className={'group/cell flex min-h-[7rem] flex-col gap-1 rounded-lg border p-1 transition-colors ' + (over === cell ? 'border-[#2383e2] bg-[rgba(35,131,226,0.08)]' : 'border-[var(--border)] bg-[var(--bg-side)]')}
+                      className={'group/cell flex min-h-[7rem] flex-col gap-1 rounded-lg border p-1 transition-colors ' + (over === cell ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]' : 'border-[var(--border)] bg-[var(--bg-side)]')}
                     >
                       {list.map(chip)}
                       <button
@@ -308,9 +305,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
             header={
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-[var(--fg-muted)]">Je cuisine pour</span>
-                <div role="radiogroup" aria-label="Nombre de repas" className="flex rounded-lg p-0.5" style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)' }}>
-                  {[1, 2, 3, 4].map((n) => <button key={n} role="radio" aria-checked={repeat === n} onClick={() => setRepeat(n)} className={'rounded-md px-2.5 py-0.5 ' + (repeat === n ? 'bg-[var(--bg)] font-medium shadow-sm' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]')}>{n} repas</button>)}
-                </div>
+                <TabRail kind="radio" small label="Nombre de repas" items={['1', '2', '3', '4'].map((n) => ({ id: n, label: `${n} repas` }))} value={String(repeat)} onChange={(n) => setRepeat(Number(n))} />
                 {repeat > 1 && <span className="text-xs text-[var(--fg-muted)]">les {repeat - 1} repas libres suivants reçoivent les restes</span>}
               </div>
             }
