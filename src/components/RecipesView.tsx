@@ -226,7 +226,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
 type Section = 'accueil' | 'recettes' | PlannerTab
 // L'onglet ouvert reste le même quand on revient d'une recette (le temps que l'app est ouverte).
 let lastSection: Section = 'recettes'
-const SECTIONS: [Section, string][] = [['recettes', 'Recettes'], ['accueil', 'Aujourd’hui'], ['plan', 'Planning'], ['courses', 'Courses'], ['prep', 'Meal prep'], ['nutrition', 'Nutrition']]
+const SECTIONS: [Section, string][] = [['recettes', 'Recettes'], ['accueil', 'Aujourd’hui'], ['plan', 'Ma semaine'], ['nutrition', 'Nutrition']]
 
 /** Les onglets de la cuisine, toujours en haut de la page Recettes. */
 function KitchenTabs({ section, onChange }: { section: Section; onChange: (s: Section) => void }) {
@@ -335,7 +335,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
     setCurrent(null)
   }
 
-  if (section === 'accueil') return <div className="px-6 py-8">{tabs}<KitchenHome rows={rows} onGo={setSection} /></div>
+  if (section === 'accueil') return <div className="px-6 py-8">{tabs}<KitchenHome rows={rows} onGo={() => setSection('plan')} /></div>
   if (section !== 'recettes') return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="px-6 pt-8">{tabs}</div>

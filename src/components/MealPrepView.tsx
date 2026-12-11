@@ -39,7 +39,9 @@ function Section({ n, title, children }: { n: number; title: string; children: R
  * Le meal prep de la semaine : une seule séance de cuisine pour tous les repas prévus (mise en place commune, cuissons en lot, ordre),
  * puis où ranger chaque plat (frigo, congélateur, jour même) et comment le réchauffer. Et des idées de meal prep avec les recettes de Victor.
  */
-export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
+export function MealPrepView({ plan, week, byId, rows, onUseIdea, showIdeas = true }: {
+  /** Les idées de meal prep sous la séance (cachées dans « Ma semaine », où elles font doublon avec « Aujourd'hui »). */
+  showIdeas?: boolean
   plan: MealPlan
   week: string
   byId: Map<string, ObjectRow>
@@ -139,7 +141,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
         <p className="mb-6 rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-soft)]">
           Ajoute des recettes dans le planning : Form prépare une seule séance de cuisine pour toute la semaine. Ou pars d’une idée ci-dessous.
         </p>
-        {ideaCards}
+        {showIdeas && ideaCards}
       </div>
     )
   }
@@ -227,7 +229,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
         <p className="mt-2 text-xs text-[var(--fg-soft)]">Repères prudents pour un frigo à 4 °C : laisser tiédir moins d’une heure avant de mettre au frais, en boîtes fermées.</p>
       </Section>
 
-      <div className="border-t border-[var(--border)] pt-5">{ideaCards}</div>
+      {showIdeas && <div className="border-t border-[var(--border)] pt-5">{ideaCards}</div>}
     </div>
   )
 }

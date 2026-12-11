@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { SearchField, ToggleFilter } from '@/components/SearchFilters'
-import { ChevronLeft, ChevronRight, Copy, Minus, Plus, Repeat, Sprout, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Minus, Plus, Repeat, Trash2, X } from 'lucide-react'
 import { TabRail } from '@/components/TabRail'
 import { recipePhotoStyle } from '@/components/RecipeCard'
 import { ShoppingList } from '@/components/ShoppingList'
@@ -11,20 +10,17 @@ import { mealSuggestions } from '@/lib/kitchenIdeas'
 import { DishPicker } from '@/components/DishPicker'
 import { RECIPE } from '@/lib/recipes'
 import { MyMealPreps } from '@/components/MyMealPreps'
-import { Icon } from '@/components/Icon'
+import { CookList } from '@/components/CookList'
 import { useLibrary } from '@/biblio/store/library.ts'
 import { askConfirm } from '@/lib/confirm'
 import { newId, parseValues } from '@/lib/database'
 import { dishTitle } from '@/lib/vegTitle'
-import { displayTitle } from '@/lib/lastEdit'
 import {
-  addEntry, addWithLeftovers, planBatch, clearWeek, copyEntry, copyWeek, duplicateToNext, DAY_NAMES, dropMissingRecipes, emptyPlan, entriesAt, MEAL_PLAN_SETTING, MEALS, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek,
+  addEntry, addWithLeftovers, cookGroups, planBatch, clearWeek, copyEntry, copyWeek, duplicateToNext, DAY_NAMES, dropMissingRecipes, emptyPlan, entriesAt, MEAL_PLAN_SETTING, MEALS, moveEntry, parsePlan, removeEntry, serializePlan, setServings, shiftWeek,
   weekDays, weekKey, weekLabel, weekStats, type Meal, type MealPlan, type PlanEntry,
 } from '@/lib/mealPlan'
 import { parseContent } from '@/lib/content'
-import { monthName, recipeSeason, seasonScore, type SeasonInfo } from '@/lib/seasons'
 import { shoppingLines } from '@/lib/shoppingList'
-import { normalize } from '@/lib/search'
 import type { ObjectRow } from '@/lib/types'
 import { useApp } from '@/store/app'
 
@@ -34,16 +30,7 @@ const ENTRY_MIME = 'application/x-form-plan-entry'
 /** Victor cuisine pour lui seul : un repas ajouté compte 1 personne (réglable repas par repas). */
 const DEFAULT_PEOPLE = 1
 
-export type PlannerTab = 'plan' | 'courses' | 'prep' | 'nutrition'
-
-function Thumb({ row, size = 28 }: { row: ObjectRow | undefined; size?: number }) {
-  const style = row ? recipePhotoStyle(row) : undefined
-  return (
-    <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--bg-side)]" style={{ width: size, height: size, ...style }}>
-      {!style && <Icon value={row?.icon && row.icon !== '🍳' ? row.icon : '🍽️'} size={Math.round(size * 0.6)} />}
-    </span>
-  )
-}
+export type PlannerTab = 'plan' | 'nutrition'
 
 /**
  * Le planning des repas de la semaine : 7 jours × midi / soir. On y glisse les recettes de la colonne de gauche (ou « + » dans une case),
@@ -56,12 +43,12 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
   const [plan, setPlan] = useState<MealPlan>(emptyPlan)
   const [loaded, setLoaded] = useState(false)
   const [week, setWeek] = useState(() => weekKey(new Date()))
-  const [query, setQuery] = useState('')
   const [picker, setPicker] = useState<{ day: number; meal: Meal; x: number; y: number } | null>(null)
   const [over, setOver] = useState<string | null>(null)
-  // Onglet affiché : le planning ou la liste de courses de la semaine.
-  const setTab = onTab
-  const [prepPart, setPrepPart] = useState<'week' | 'mine'>('week')
+  void onTab
+  // La séance de cuisine et « Mes meal preps » se déplient à la demande.
+  const [showSession, setShowSession] = useState(false)
+  const [showMine, setShowMine] = useState(false)
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
 
   // Lecture une fois ; les repas dont la recette a été supprimée sont retirés.
@@ -93,27 +80,14 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
   const today = new Date()
   const isToday = (d: Date) => d.toDateString() === today.toDateString()
   const stats = weekStats(plan, week)
-  // La saison de la semaine affichée (le mois de son jeudi) et celle de chaque recette.
-  const weekMonth = days[3].getMonth() + 1
-  const seasonById = useMemo(() => {
-    const m = new Map<string, SeasonInfo>()
-    for (const r of rows) m.set(r.id, recipeSeason(shoppingLines(parseContent(r.content) ?? []).lines, weekMonth))
-    return m
-  }, [rows, weekMonth])
+  const groups = useMemo(() => cookGroups(plan, week), [plan, week])
   const candidates = useMemo((): CandidateRecipe[] => rows.map((row) => {
     const blocks = parseContent(row.content) ?? []
     const t = parseValues(row.properties)[RECIPE.type]
     return { id: row.id, title: dishTitle(row), lines: shoppingLines(blocks).lines, steps: readSteps(blocks).steps, type: typeof t === 'string' ? t : null }
   }), [rows])
-  const [seasonFirst, setSeasonFirst] = useState(true)
   // « Je cuisine pour N repas » dans la fenêtre de choix (les restes vont dans les repas libres suivants).
   const [repeat, setRepeat] = useState(1)
-  const sideList = useMemo(() => {
-    const nq = normalize(query)
-    const byName = (a: ObjectRow, b: ObjectRow) => dishTitle(a).localeCompare(dishTitle(b), 'fr')
-    const score = (r: ObjectRow) => { const s = seasonById.get(r.id); return s ? seasonScore(s) : 0 }
-    return [...rows].filter((r) => normalize(`${dishTitle(r)} ${displayTitle(r.title)}`).includes(nq)).sort((a, b) => (seasonFirst ? score(b) - score(a) : 0) || byName(a, b))
-  }, [rows, query, seasonById, seasonFirst])
 
   const add = (day: number, meal: Meal, recipeId: string) => setPlan((p) => addEntry(p, week, day, meal, recipeId, DEFAULT_PEOPLE, newId()))
 
@@ -147,7 +121,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
     setPlan(r.plan)
     useApp.setState({ toast: r.placed === 0 ? 'Tous ces repas sont déjà prévus : rien n’a été changé.' : `${r.placed} repas placés${r.skipped > 0 ? ' (les repas déjà prévus sont gardés)' : ''}.` })
     window.setTimeout(() => useApp.setState({ toast: null }), 3500)
-    setTab('prep')
+    setShowSession(true)
   }
   const clear = async () => {
     if (stats.meals === 0 || !(await askConfirm('Retirer tous les repas de cette semaine ? Les recettes ne sont pas supprimées.'))) return
@@ -203,59 +177,18 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--fg-soft)]">
         <span className="mr-auto">
-          {stats.meals === 0 ? 'Aucun repas prévu : glisse une recette dans une case, ou clique sur « + ».' : `${stats.meals} repas · ${stats.recipes} recette${stats.recipes > 1 ? 's' : ''} · ${stats.servings} portions`}
+          {stats.meals === 0 ? 'Aucun repas prévu : clique sur « Ajouter » dans une case.' : `${stats.meals} repas · ${stats.recipes} recette${stats.recipes > 1 ? 's' : ''} · ${stats.servings} portions`}
         </span>
         <button className="btn" onClick={() => void copyPrevious()} disabled={(plan.weeks[shiftWeek(week, -1)] ?? []).length === 0} title="Reprendre les repas de la semaine précédente" aria-label="Copier la semaine précédente"><Copy size={14} /></button>
         <button className="btn" onClick={() => void clear()} disabled={stats.meals === 0} aria-label="Vider" title="Vider"><Trash2 size={14} /></button>
       </div>
 
-      {tab === 'courses' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto"><ShoppingList plan={plan} week={week} byId={byId} /></div>
-      ) : tab === 'nutrition' ? (
+      {tab === 'nutrition' ? (
         <div className="min-h-0 flex-1 overflow-y-auto"><NutritionView plan={plan} week={week} byId={byId} rows={rows} /></div>
-      ) : tab === 'prep' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {/* Deux parties : la séance de cuisine de cette semaine, et les meal preps composés et enregistrés par Victor. */}
-          <TabRail className="mb-4" label="Meal prep" items={[{ id: 'week', label: 'Cette semaine' }, { id: 'mine', label: 'Mes meal preps' }]} value={prepPart} onChange={setPrepPart} />
-          {prepPart === 'week'
-            ? <MealPrepView plan={plan} week={week} byId={byId} rows={rows} onUseIdea={(ids, people) => applyIdea(ids, people)} />
-            : <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => { setPrepPart('week'); applyIdea(ids, people) }} />}
-        </div>
       ) : (
-      <div className="flex min-h-0 flex-1 gap-4">
-        {/* Les recettes, à glisser dans les cases. */}
-        <aside className="flex w-48 shrink-0 flex-col overflow-hidden rounded-xl border border-[var(--border)]" aria-label="Recettes à planifier">
-          <div className="m-2 flex flex-col gap-2">
-            <SearchField className="w-full" placeholder="Chercher…" label="Chercher une recette à planifier" value={query} onChange={setQuery} />
-            <ToggleFilter label="De saison d’abord" icon={<Sprout size={13} />} pressed={seasonFirst} onClick={() => setSeasonFirst(!seasonFirst)} />
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
-            {sideList.map((r) => (
-              <div
-                key={r.id}
-                draggable
-                onDragStart={(ev) => { ev.dataTransfer.setData(RECIPE_MIME, r.id); ev.dataTransfer.effectAllowed = 'copy' }}
-                className="flex cursor-grab items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-[var(--bg-hover)] active:cursor-grabbing"
-                title="Glisser dans une case du planning"
-                data-plan-recipe={r.id}
-              >
-                <Thumb row={r} size={26} />
-                <span className="min-w-0 flex-1 truncate">{dishTitle(r)}</span>
-                {(() => {
-                  // Un point vert : de saison ; orange : des produits frais hors saison (le détail au survol).
-                  const s = seasonById.get(r.id)
-                  if (!s || (s.inSeason.length === 0 && s.outOfSeason.length === 0)) return null
-                  const off = s.outOfSeason.length > 0
-                  return <span aria-label={off ? `Hors saison : ${s.outOfSeason.join(', ')}` : `De saison : ${s.inSeason.join(', ')}`} title={off ? `Hors saison en ${monthName(weekMonth)} : ${s.outOfSeason.join(', ')}` : `De saison : ${s.inSeason.join(', ')}`} className="h-2 w-2 shrink-0 rounded-full" style={{ background: off ? 'var(--orange)' : 'var(--green)' }} />
-                })()}
-              </div>
-            ))}
-            {sideList.length === 0 && <p className="px-2 py-2 text-sm text-[var(--fg-soft)]">Aucune recette</p>}
-          </div>
-        </aside>
-
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {/* La grille : 7 jours × midi / soir. */}
-        <div className="min-w-0 flex-1 overflow-auto">
+        <div className="overflow-x-auto pb-1">
           <div className="grid min-w-[840px] gap-2" style={{ gridTemplateColumns: '3.5rem repeat(7, minmax(0, 1fr))' }}>
             <div />
             {days.map((d, i) => (
@@ -295,6 +228,33 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
             ))}
           </div>
         </div>
+
+        {/* Sous la grille : ce qu'il faut cuisiner, et les courses de la même semaine. */}
+        <div className="mt-8 flex flex-wrap items-start gap-10">
+          <section className="min-w-[320px] flex-1" aria-label="À cuisiner">
+            <div className="section-title">
+              <h2 className="mr-auto">À cuisiner <span className="font-normal text-[var(--fg-soft)]">{groups.length > 0 ? groups.length : ''}</span></h2>
+              {groups.length > 0 && <button className="btn btn-sm" aria-expanded={showSession} onClick={() => setShowSession((v) => !v)}>{showSession ? 'Masquer la séance' : 'Séance de cuisine'}</button>}
+            </div>
+            <CookList groups={groups} byId={byId} onOpen={select} />
+            {showSession && groups.length > 0 && (
+              <div className="mt-5 rounded-xl bg-[var(--bg-side)] p-4">
+                <MealPrepView plan={plan} week={week} byId={byId} rows={rows} onUseIdea={(ids, people) => applyIdea(ids, people)} showIdeas={false} />
+              </div>
+            )}
+          </section>
+          <section className="w-full max-w-[380px] shrink-0" aria-label="Courses">
+            <h2 className="section-title">Courses</h2>
+            <ShoppingList plan={plan} week={week} byId={byId} />
+          </section>
+        </div>
+
+        <section className="mt-6" aria-label="Mes meal preps">
+          <button className="section-title w-full text-left" aria-expanded={showMine} onClick={() => setShowMine((v) => !v)}>
+            <ChevronRight size={16} className="transition-transform" style={{ transform: showMine ? 'rotate(90deg)' : undefined }} /> Mes meal preps
+          </button>
+          {showMine && <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => applyIdea(ids, people)} />}
+        </section>
       </div>
       )}
 

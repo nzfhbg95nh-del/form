@@ -248,3 +248,29 @@ export function planBatch(plan: MealPlan, recipeIds: string[], start: Date, days
   }
   return { plan: next, placed, skipped }
 }
+
+const ORDER = (e: PlanEntry) => e.day * 2 + (e.meal === 'midi' ? 0 : 1)
+
+export interface CookGroup {
+  /** Le repas où l'on cuisine le plat. */
+  cooked: PlanEntry
+  /** Les repas suivants qui en reprennent les restes (dans l'ordre de la semaine). */
+  leftovers: PlanEntry[]
+}
+
+/**
+ * Les plats à cuisiner dans la semaine : chaque repas « cuisiné » avec ses restes. Un reste dont le plat d'origine
+ * n'est pas dans cette semaine (cuisiné la semaine d'avant) ne compte pas comme un plat à cuisiner.
+ */
+export function cookGroups(plan: MealPlan, week: string): CookGroup[] {
+  const list = [...(plan.weeks[week] ?? [])].sort((a, b) => ORDER(a) - ORDER(b))
+  const groups = new Map<string, CookGroup>()
+  for (const e of list) {
+    // Un reste n'est pas à cuisiner (même s'il vient d'un plat cuisiné une autre semaine).
+    if (e.leftoverOf) continue
+    groups.set(e.id, { cooked: e, leftovers: [] })
+  }
+  for (const e of list) if (e.leftoverOf) groups.get(e.leftoverOf)?.leftovers.push(e)
+  return [...groups.values()]
+}
+

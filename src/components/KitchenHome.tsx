@@ -102,7 +102,7 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
         <h2 className="section-title"><Lightbulb size={16} /> Idées pour aujourd’hui</h2>
         <p className="mb-3 text-sm text-[var(--fg-soft)]">
           {todayMeals.map(({ meal, entries }) => `${meal === 'midi' ? 'Midi' : 'Soir'} : ${entries.length ? entries.map((e) => shortTitle((byId.get(e.recipeId) ? dishTitle(byId.get(e.recipeId)!) : ""))).join(', ') : 'rien de prévu'}`).join(' · ')}
-          {' · '}<button className="underline hover:text-[var(--fg)]" onClick={() => onGo('plan')}>ouvrir le planning</button>
+          {' · '}<button className="underline hover:text-[var(--fg)]" onClick={() => onGo('plan')}>ouvrir Ma semaine</button>
         </p>
         {!loaded ? <p className="text-sm text-[var(--fg-soft)]">Chargement des idées…</p> : ideas.length === 0 && <p className="text-sm text-[var(--fg-soft)]">Pas d’idée pour aujourd’hui : ajoute des recettes avec leurs ingrédients, ou tout est déjà prévu cette semaine.</p>}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))' }}>
@@ -133,7 +133,7 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
           <TabRail kind="radio" small label="Durée du meal prep" items={[{ id: '3', label: '3 jours' }, { id: '5', label: 'La semaine (5 jours)' }]} value={String(prepDays) as '3' | '5'} onChange={(d) => { setPrepDays(d === '3' ? 3 : 5); setPlaced(null) }} />
         </div>
         <p className="mb-3 text-sm text-[var(--fg-soft)]">{prepDays === 3 ? 'Deux plats' : 'Trois plats'} cuisinés en une fois, pour midi et soir à partir de demain.</p>
-        {placed && <p className="mb-3 text-sm" style={{ color: 'var(--green)' }}>{placed} <button className="underline" onClick={() => onGo('prep')}>Voir la séance de cuisine</button></p>}
+        {placed && <p className="mb-3 text-sm" style={{ color: 'var(--green)' }}>{placed} <button className="underline" onClick={() => onGo('prep')}>Voir Ma semaine</button></p>}
         {prepIdeas.length === 0 && <p className="text-sm text-[var(--fg-soft)]">Pas encore assez de recettes pour composer un meal prep : il en faut au moins {prepDays === 3 ? 'deux' : 'trois'}, avec leurs ingrédients.</p>}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
           {prepIdeas.map((idea) => (

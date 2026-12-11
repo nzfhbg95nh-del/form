@@ -1556,3 +1556,14 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Les trois boutons « Prévoir » l'utilisent : l'idée de meal prep d'Aujourd'hui, les idées de l'onglet Meal prep et « Mettre dans la semaine » d'un meal prep enregistré.
 - Corrigé au passage : les boutons de l'onglet Meal prep **vidaient toute la semaine** avant de la remplir. Maintenant rien n'est écrasé. Ça commence demain (ou le lundi si la semaine affichée est à venir), sur 3 jours pour 2 plats, 5 jours pour 3 plats et plus. Un petit message dit combien de repas ont été placés.
 - Reste : lot 2 (Ma semaine).
+
+## 2026-12-12 — Cuisine repensée, lot 2 : Ma semaine
+- Les onglets Planning, Courses et Meal prep sont réunis dans un seul onglet, « Ma semaine ». Les onglets de la Cuisine sont maintenant Recettes, Aujourd'hui, Ma semaine et Nutrition. Nutrition reste à part jusqu'au lot 5.
+- Ma semaine contient d'abord la grille des 7 jours, midi et soir, qui prend toute la largeur : la colonne de recettes à glisser est retirée, on ajoute un plat avec « Ajouter » dans une case. Dessous, deux colonnes :
+  - « À cuisiner » : un plat par ligne, avec le jour où le cuisiner et le nombre de repas en restes (↺). Le bouton « Séance de cuisine » déplie la séance commune (mise en place, ordre des plats, rangement).
+  - « Courses » : la liste de la même semaine, à cocher.
+- En bas, « Mes meal preps » se déplie à la demande (créer, enregistrer, remettre dans la semaine).
+- Les idées de meal prep ne sont plus en double dans Ma semaine : elles restent dans Aujourd'hui.
+- Nouveau calcul `cookGroups` (testé) : les restes d'un plat cuisiné la semaine d'avant ne comptent pas comme un plat à cuisiner.
+- Vu dans l'aperçu avec deux fausses recettes : ajout d'un plat pour 3 repas, « À cuisiner », Courses et Séance de cuisine.
+- Reste : lot 3 (une seule fenêtre pour choisir un plat, aussi depuis la page recette).
