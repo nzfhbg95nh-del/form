@@ -1511,3 +1511,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - La barre « Enregistrer » n'apparaît que s'il y a des modifications ; « Annuler » remet les valeurs enregistrées sans recharger l'appli.
 - Fermer les Réglages, ou quitter Mon entreprise, avec une saisie pas encore enregistrée : Form demande d'abord.
 - Les quatre lots de la refonte des Réglages sont faits. Reste : Victor teste dans la prochaine bêta (à fabriquer quand il dit « Envoie »).
+
+## 2026-12-11 — Fiche image façon Réglages (design, lot A)
+- La fiche d'une image (panneau de droite) reprend le style des nouveaux Réglages. Les titres sont écrits normalement (« Couleurs », « Types d'image »…), sans capitales ni police machine à écrire.
+- Couleurs, Types d'image, Collections, Moodboards et Note sont maintenant tous des sections qui se déplient de la même façon. Couleurs et Types sont ouverts au départ. Fermées, elles montrent un résumé : les pastilles de couleur, ou les noms des types.
+- « Ajouter à un moodboard » est un menu de Form, qui contient aussi « Nouveau moodboard… ». Ce n'est plus le menu de Windows, et il n'y a plus de bouton séparé.
+- Les petits textes gris sont un peu plus foncés, donc plus lisibles.
+- Vu dans l'aperçu avec une fausse image, en clair et en sombre. Pas encore vus avec de vraies images (il faut l'appli Windows) : les couleurs et la note.
+- Reste : lots B et C (Cuisine), puis le lot D, à décider avec Victor.
