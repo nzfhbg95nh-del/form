@@ -87,8 +87,8 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
 
   return (
     <div className="max-w-5xl">
-      <h1 className="py-1 text-3xl font-bold leading-[1.3]">Saison et cueillette</h1>
-      <p className="mb-6 flex items-center gap-1.5 text-sm text-[var(--fg-soft)]"><CalendarDays size={14} /> Aujourd’hui : {date}</p>
+      <h1 className="py-1 text-3xl font-bold leading-[1.3]">Aujourd’hui</h1>
+      <p className="mb-6 flex items-center gap-1.5 text-sm text-[var(--fg-soft)]"><CalendarDays size={14} /> {date}</p>
 
       <section className="mb-8" aria-label="De saison">
         <h2 className="section-title"><Sprout size={16} style={{ color: 'var(--green)' }} /> De saison en {monthName(month)}</h2>

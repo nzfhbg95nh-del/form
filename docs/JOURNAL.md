@@ -1536,3 +1536,7 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Saison et cueillette : un texte « Chargement des idées… » s'affiche tant que le planning n'est pas lu. Un petit texte explique pourquoi il n'y a pas d'idée du jour ou de meal prep, au lieu d'un titre seul.
 - Vu dans l'aperçu : le titre de section et le gris. Les écrans eux-mêmes ont besoin de l'appli Windows.
 - Reste : lot D (renommer « Saison et cueillette » ou retirer le meal prep de cet onglet), à décider avec Victor.
+
+## 2026-12-11 — Cuisine : onglet « Aujourd'hui » (design, lot D)
+- Dans la Cuisine, l'onglet « Saison et cueillette » s'appelle maintenant « Aujourd'hui » : il regroupe le jour (saison, cueillette, idées du jour, idées de meal prep). Sous le titre, il n'y a plus que la date.
+- La refonte design de la fiche image et de la Cuisine (lots A à D) est faite. Reste : Victor teste dans la prochaine bêta (à fabriquer quand il dit « Envoie »).
