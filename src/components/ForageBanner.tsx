@@ -24,7 +24,7 @@ export function ForageBanner({ rows }: { rows: ObjectRow[] }) {
 
   return (
     <section className="mb-6" aria-label="Cueillette">
-      {alerts.length === 0 && <p className="mb-2 text-sm text-[var(--fg-muted)]">Rien à cueillir en ce moment, ni dans le mois qui vient.</p>}
+      {alerts.length === 0 && <p className="mb-2 text-sm text-[var(--fg-soft)]">Rien à cueillir en ce moment, ni dans le mois qui vient.</p>}
       {alerts.map((a) => (
         <div key={a.plant.id} className="mb-2 rounded-xl border p-3" style={{ borderColor: a.status === 'now' ? 'color-mix(in srgb, var(--green) 50%, transparent)' : 'var(--border)', background: a.status === 'now' ? 'color-mix(in srgb, var(--green) 8%, transparent)' : undefined }}>
           <div className="flex flex-wrap items-baseline gap-2">
@@ -32,16 +32,16 @@ export function ForageBanner({ rows }: { rows: ObjectRow[] }) {
             <span className="font-medium">
               {a.status === 'now' ? `C’est le moment de cueillir : ${a.plant.name.toLowerCase()}` : `Bientôt : ${a.plant.name.toLowerCase()}`}
             </span>
-            <span className="text-xs text-[var(--fg-muted)]">
+            <span className="text-xs text-[var(--fg-soft)]">
               {a.status === 'now' ? (a.days === 0 ? 'dernier jour' : `encore ${plural(a.days, 'jour')}`) : `dans ${plural(a.days, 'jour')}`} · {a.window}
             </span>
           </div>
-          {a.plant.where && <div className="mt-1 text-sm text-[var(--fg-muted)]">Où : {a.plant.where}</div>}
-          <div className="mt-0.5 text-sm text-[var(--fg-muted)]">{a.recipes.length > 0 ? <>Pour : {recipeLinks(a.recipes)}</> : 'Aucune de tes recettes ne l’utilise encore.'}</div>
-          <div className="mt-1 text-xs text-[var(--fg-muted)]">{a.plant.tip}</div>
+          {a.plant.where && <div className="mt-1 text-sm text-[var(--fg-soft)]">Où : {a.plant.where}</div>}
+          <div className="mt-0.5 text-sm text-[var(--fg-soft)]">{a.recipes.length > 0 ? <>Pour : {recipeLinks(a.recipes)}</> : 'Aucune de tes recettes ne l’utilise encore.'}</div>
+          <div className="mt-1 text-xs text-[var(--fg-soft)]">{a.plant.tip}</div>
         </div>
       ))}
-      {calendar.length > 0 && <button className="flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]" onClick={() => setOpen((o) => !o)}>
+      {calendar.length > 0 && <button className="flex items-center gap-1 text-sm text-[var(--fg-soft)] hover:text-[var(--fg)]" onClick={() => setOpen((o) => !o)}>
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} <Leaf size={13} /> Calendrier de cueillette de tes recettes ({calendar.length})
       </button>}
       {open && (
@@ -49,12 +49,12 @@ export function ForageBanner({ rows }: { rows: ObjectRow[] }) {
           <ul className="space-y-1.5 text-sm">
             {calendar.map((c) => (
               <li key={c.plant.id}>
-                <span className="font-medium">{c.plant.name}</span> <span className="text-xs text-[var(--fg-muted)]">{c.window}</span>
-                <div className="text-xs text-[var(--fg-muted)]">Pour : {recipeLinks(c.recipes)}</div>
+                <span className="font-medium">{c.plant.name}</span> <span className="text-xs text-[var(--fg-soft)]">{c.window}</span>
+                <div className="text-xs text-[var(--fg-soft)]">Pour : {recipeLinks(c.recipes)}</div>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11px] text-[var(--fg-muted)]">Périodes indicatives (Belgique, nord de la France) : elles varient selon l’année. Cueille loin des routes et des champs traités, une petite partie de chaque plante, et seulement ce que tu reconnais avec certitude.</p>
+          <p className="mt-2 text-xs text-[var(--fg-soft)]">Périodes indicatives (Belgique, nord de la France) : elles varient selon l’année. Cueille loin des routes et des champs traités, une petite partie de chaque plante, et seulement ce que tu reconnais avec certitude.</p>
         </div>
       )}
     </section>

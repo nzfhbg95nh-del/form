@@ -16,6 +16,8 @@
   --bg-hover: #ebebea;
   --fg: #37352f;
   --fg-muted: #8a8a85;
+  /* Texte secondaire lisible (contraste suffisant même en petit) : le texte à 70 %. */
+  --fg-soft: color-mix(in srgb, var(--fg) 70%, var(--bg));
   --border: #e5e5e3;
   --accent: #2383e2;
   /* Couleurs de sens (saison, attention, erreur…) : plus douces en sombre, pour ne pas jurer. */
@@ -236,6 +238,8 @@ main > *, .view-enter { animation: form-fade 0.22s var(--ease-out-soft) backward
 .btn-danger { background: var(--red); color: #fff; }
 .btn-danger:hover:not(:disabled) { background: var(--red); opacity: 0.9; }
 /* Petit bouton (dans une carte, à côté d'un titre). */
+/* Titre de section (Cuisine, Réglages…) : 15 px, gras, un trait fin dessous. */
+.section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 600; }
 .btn-sm { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 8px; }
 /* Menus (clic droit, « ⋯ », menu « / » de l'éditeur) : même carte que les fenêtres, en plus petit. Carte blanche aux coins arrondis,
    ombre douce, ouverture en glissant ; lignes aux coins arrondis, survol gris clair comme la piste du curseur, icônes en gris. */

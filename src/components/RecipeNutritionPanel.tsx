@@ -48,7 +48,7 @@ const HOW: Record<IngredientNutrition['match']['how'], { label: string; color: s
   manual: { label: 'choisi par toi', color: 'var(--accent)' },
   search: { label: 'à vérifier', color: 'var(--orange)' },
   none: { label: 'non reconnu', color: 'var(--red)' },
-  ignored: { label: 'non compté', color: 'var(--fg-muted)' },
+  ignored: { label: 'non compté', color: 'var(--fg-soft)' },
 }
 
 /** Choisir l'aliment Ciqual d'un ingrédient (recherche), ou « ne pas compter ». */
@@ -58,15 +58,15 @@ function FoodPicker({ index, initial, onPick, onClose }: { index: FoodIndex; ini
   return (
     <div className="mt-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2 shadow-lg">
       <div className="mb-1 flex items-center gap-2 rounded-md px-2 py-1" style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)' }}>
-        <Search size={13} className="shrink-0 text-[var(--fg-muted)]" />
+        <Search size={13} className="shrink-0 text-[var(--fg-soft)]" />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onClose()} aria-label="Chercher un aliment" placeholder="Chercher un aliment (ex. tofu fumé)…" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
-        <button aria-label="Fermer" onClick={onClose} className="text-[var(--fg-muted)]"><X size={13} /></button>
+        <button aria-label="Fermer" onClick={onClose} className="text-[var(--fg-soft)]"><X size={13} /></button>
       </div>
       <div className="max-h-56 overflow-y-auto">
         {results.map((f) => <button key={f.code} className="block w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-[var(--bg-hover)]" onClick={() => onPick(f)}>{f.name}</button>)}
-        {q.trim().length >= 2 && results.length === 0 && <div className="px-2 py-1 text-sm text-[var(--fg-muted)]">Aucun aliment trouvé.</div>}
+        {q.trim().length >= 2 && results.length === 0 && <div className="px-2 py-1 text-sm text-[var(--fg-soft)]">Aucun aliment trouvé.</div>}
       </div>
-      <button className="mt-1 w-full rounded px-2 py-1 text-left text-xs text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]" onClick={() => onPick(null)}>Ne pas compter cet ingrédient</button>
+      <button className="mt-1 w-full rounded px-2 py-1 text-left text-xs text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]" onClick={() => onPick(null)}>Ne pas compter cet ingrédient</button>
     </div>
   )
 }
@@ -109,7 +109,7 @@ export function RecipeNutritionPanel({ page }: { page: ObjectRow }) {
   // Pas d'ingrédients écrits : on le dit, au lieu de cacher les infos sans explication.
   if (read.lines.length === 0) {
     return (
-      <section className="mt-8 rounded-xl border border-[var(--border)] px-4 py-3 text-sm text-[var(--fg-muted)]" aria-label="Infos nutritionnelles">
+      <section className="mt-8 rounded-xl border border-[var(--border)] px-4 py-3 text-sm text-[var(--fg-soft)]" aria-label="Infos nutritionnelles">
         <span className="font-medium text-[var(--fg)]">Infos nutritionnelles</span> : pas encore d’ingrédients écrits dans cette recette. Remplis la liste « Ingrédients » (une ligne par ingrédient, avec sa quantité) et elles s’affichent ici.
       </section>
     )
@@ -122,9 +122,9 @@ export function RecipeNutritionPanel({ page }: { page: ObjectRow }) {
     return (
       <div key={ref.key} className={'py-1 ' + (ref.label.startsWith('dont') ? 'pl-3' : '')}>
         <div className="flex items-baseline gap-2 text-sm">
-          <span className={ref.label.startsWith('dont') ? 'text-[var(--fg-muted)]' : 'font-medium'}>{ref.label}</span>
-          {pct !== null && <span className="text-xs text-[var(--fg-muted)]">{pct} %</span>}
-          <span className="ml-auto tabular-nums text-xs text-[var(--fg-muted)]" title={partial ? 'Au moins un ingrédient n’a pas cette valeur dans la table : le total est un minimum.' : undefined}>
+          <span className={ref.label.startsWith('dont') ? 'text-[var(--fg-soft)]' : 'font-medium'}>{ref.label}</span>
+          {pct !== null && <span className="text-xs text-[var(--fg-soft)]">{pct} %</span>}
+          <span className="ml-auto tabular-nums text-xs text-[var(--fg-soft)]" title={partial ? 'Au moins un ingrédient n’a pas cette valeur dans la table : le total est un minimum.' : undefined}>
             {v === undefined ? '—' : `${partial ? '≥ ' : ''}${fmt(v, ref.unit)}`} / {fmt(ref.daily, ref.unit)}{ref.max ? ' max' : ''}
           </span>
         </div>
@@ -138,15 +138,15 @@ export function RecipeNutritionPanel({ page }: { page: ObjectRow }) {
       <button className="flex w-full items-center gap-2 px-4 py-3 text-left" onClick={() => setOpen((o) => !o)}>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         <span className="text-base font-semibold">Infos nutritionnelles</span>
-        <span className="ml-auto text-xs text-[var(--fg-muted)]">pour 1 personne</span>
+        <span className="ml-auto text-xs text-[var(--fg-soft)]">pour 1 personne</span>
       </button>
       {open && (
         <div className="border-t border-[var(--border)] px-4 pb-3 pt-2">
-          {!index && <p className="py-3 text-sm text-[var(--fg-muted)]">Chargement de la table Ciqual…</p>}
-          {index && read.lines.length === 0 && <p className="py-3 text-sm text-[var(--fg-muted)]">Cette recette n’a pas encore de liste d’ingrédients.</p>}
+          {!index && <p className="py-3 text-sm text-[var(--fg-soft)]">Chargement de la table Ciqual…</p>}
+          {index && read.lines.length === 0 && <p className="py-3 text-sm text-[var(--fg-soft)]">Cette recette n’a pas encore de liste d’ingrédients.</p>}
           {index && result && (
             <>
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[var(--fg-muted)]">
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[var(--fg-soft)]">
                 <span>Recette pour {servings} personne{servings > 1 ? 's' : ''}{read.variant ? ' · version sans viande' : ''}</span>
                 {hasVariant && (
                   <button className="rounded border border-[var(--border)] px-1.5 py-0.5 hover:bg-[var(--bg-hover)]" onClick={() => setUseOriginal((u) => !u)}>
@@ -159,13 +159,13 @@ export function RecipeNutritionPanel({ page }: { page: ObjectRow }) {
                 {REFERENCES.slice(1).map(cell)}
               </div>
               {(result.unknown.length > 0 || result.noQuantity.length > 0) && (
-                <p className="mt-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-muted)]">
+                <p className="mt-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-soft)]">
                   {result.counted} ingrédient{result.counted > 1 ? 's' : ''} compté{result.counted > 1 ? 's' : ''}.
                   {result.noQuantity.length > 0 && ` Sans quantité (non comptés) : ${result.noQuantity.join(', ')}.`}
                   {result.unknown.length > 0 && ` Non reconnus : ${result.unknown.join(', ')} — tu peux les relier ci-dessous.`}
                 </p>
               )}
-              <button className="mt-3 flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]" onClick={() => setDetails((d) => !d)}>
+              <button className="mt-3 flex items-center gap-1 text-sm text-[var(--fg-soft)] hover:text-[var(--fg)]" onClick={() => setDetails((d) => !d)}>
                 {details ? <ChevronDown size={14} /> : <ChevronRight size={14} />} Détail des ingrédients
               </button>
               {details && (
@@ -176,18 +176,18 @@ export function RecipeNutritionPanel({ page }: { page: ObjectRow }) {
                       <li key={i} className="rounded-md px-2 py-1 text-sm hover:bg-[var(--bg-hover)]">
                         <div className="flex flex-wrap items-baseline gap-2">
                           <span className="min-w-0 flex-1">{ing.line}</span>
-                          <span className="text-xs tabular-nums text-[var(--fg-muted)]">{ing.grams === null ? 'quantité ?' : `≈ ${Math.round(ing.grams)} g`}</span>
+                          <span className="text-xs tabular-nums text-[var(--fg-soft)]">{ing.grams === null ? 'quantité ?' : `≈ ${Math.round(ing.grams)} g`}</span>
                           <span className="text-xs" style={{ color: HOW[how].color }}>{HOW[how].label}</span>
-                          <button className="text-xs text-[var(--fg-muted)] underline-offset-2 hover:underline" onClick={() => setEditing(editing === ing.line ? null : ing.line)}>Changer</button>
+                          <button className="text-xs text-[var(--fg-soft)] underline-offset-2 hover:underline" onClick={() => setEditing(editing === ing.line ? null : ing.line)}>Changer</button>
                         </div>
-                        {ing.match.food && <div className="text-xs text-[var(--fg-muted)]">→ {ing.match.food.name}</div>}
+                        {ing.match.food && <div className="text-xs text-[var(--fg-soft)]">→ {ing.match.food.name}</div>}
                         {editing === ing.line && <FoodPicker index={index} initial={ing.name} onClose={() => setEditing(null)} onPick={(f) => void choose(ing, f)} />}
                       </li>
                     )
                   })}
                 </ul>
               )}
-              <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-4 text-[var(--fg-muted)]">
+              <p className="mt-3 flex items-start gap-1.5 text-xs leading-4 text-[var(--fg-soft)]">
                 <Info size={12} className="mt-0.5 shrink-0" />
                 Source : Anses, table de composition nutritionnelle Ciqual 2020. Repères pour un adulte (ANSES, EFSA). Valeurs indicatives : les quantités sont estimées et la cuisson n’est pas prise en compte. Ce n’est pas un avis médical.
               </p>

@@ -26,7 +26,7 @@ import { factBadges, recipeFilterChips, RecipeFilterPills, useRecipeFacts } from
 import { filterScore, ingredientWords, NO_FILTERS, type RecipeFilters } from '@/lib/recipeFacets'
 import { askConfirm } from '@/lib/confirm'
 
-const button = 'rounded-lg px-2.5 py-1 text-sm text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]'
+const button = 'rounded-lg px-2.5 py-1 text-sm text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]'
 
 /** Bouton « Trier » et son menu (le même dans la galerie d'une catégorie et dans la galerie de toutes les recettes). */
 function SortControl({ sortBy, sortDesc, onChange }: { sortBy: RecipeSort; sortDesc: boolean; onChange: (by: RecipeSort, desc: boolean) => void }) {
@@ -45,7 +45,7 @@ function SortControl({ sortBy, sortDesc, onChange }: { sortBy: RecipeSort; sortD
         {plainSort ? null : `${RECIPE_SORTS.find((o) => o.id === sortBy)?.label} ${sortDesc ? '↓' : '↑'}`}
       </button>
       {!plainSort && (
-        <button className="rounded p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]" title="Retirer le tri" aria-label="Retirer le tri" onClick={() => onChange('name', false)}>
+        <button className="rounded p-1 text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]" title="Retirer le tri" aria-label="Retirer le tri" onClick={() => onChange('name', false)}>
           <X size={14} />
         </button>
       )}
@@ -53,7 +53,7 @@ function SortControl({ sortBy, sortDesc, onChange }: { sortBy: RecipeSort; sortD
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div role="menu" className="absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-[var(--border)] bg-[var(--bg)] p-1 shadow-xl">
-            <div className="px-2 py-1 text-xs text-[var(--fg-muted)]">Trier par</div>
+            <div className="px-2 py-1 text-xs text-[var(--fg-soft)]">Trier par</div>
             {RECIPE_SORTS.map((o) => (
               <button
                 key={o.id}
@@ -100,7 +100,7 @@ function CategoryFilter({ entries, countOf, selected, onChange, onManage }: { en
         </CheckRow>
       ))}
       <div className="my-1 border-t border-[var(--border)]" />
-      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]" onClick={onManage}>
+      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]" onClick={onManage}>
         <PenLine size={14} /> Gérer les catégories…
       </button>
     </FilterPill>
@@ -127,7 +127,7 @@ function QuickNotes({ db }: { db: ObjectRow }) {
   useEffect(() => flush, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="mb-6 border-b border-[var(--border)] pb-4" aria-label="Notes rapides">
-      <h2 className="mb-1 text-sm font-medium text-[var(--fg-muted)]">Notes rapides</h2>
+      <h2 className="mb-1 text-sm font-medium text-[var(--fg-soft)]">Notes rapides</h2>
       <div className="quick-notes">
         <PageEditor
           plain
@@ -162,7 +162,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="mb-3 border-b border-[var(--border)] pb-3">
-          <div className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">Image de la recette (facultatif)</div>
+          <div className="mb-1.5 text-xs font-medium text-[var(--fg-soft)]">Image de la recette (facultatif)</div>
           {cover ? (
             <div className="relative">
               <img src={cover} alt="Image choisie" className="h-32 w-full rounded object-cover" />
@@ -191,7 +191,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
         </div>
         {libOpen && <LibraryImagePicker onClose={() => setLibOpen(false)} onPick={(url) => { onCover(url); setLibOpen(false) }} />}
         <h2 className="mb-2 text-sm font-semibold">Dans quelle catégorie ?</h2>
-        {categories.length === 0 && <p className="mb-2 text-xs text-[var(--fg-muted)]">Tu n’as pas encore de catégorie : donne un nom à la première, elle sera créée pour toi.</p>}
+        {categories.length === 0 && <p className="mb-2 text-xs text-[var(--fg-soft)]">Tu n’as pas encore de catégorie : donne un nom à la première, elle sera créée pour toi.</p>}
         {categories.map((c) => (
           <button key={c.id} className={item} onClick={() => onPick(c.id)}><Icon value={c.emoji} size={18} /> {c.label}</button>
         ))}
@@ -202,18 +202,18 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
             if (name.trim()) onCreate(name.trim())
           }}
         >
-          <Plus size={14} className="shrink-0 text-[var(--fg-muted)]" />
+          <Plus size={14} className="shrink-0 text-[var(--fg-soft)]" />
           <input
             autoFocus={categories.length === 0}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nouvelle catégorie…"
             aria-label="Nom de la nouvelle catégorie"
-            className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-muted)]"
+            className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-soft)]"
           />
           <button type="submit" disabled={!name.trim()} className="btn btn-primary btn-sm">Créer</button>
         </form>
-        <button className={item + ' mt-1 text-[var(--fg-muted)]'} onClick={() => onPick(undefined)}>Sans catégorie pour l’instant</button>
+        <button className={item + ' mt-1 text-[var(--fg-soft)]'} onClick={() => onPick(undefined)}>Sans catégorie pour l’instant</button>
       </div>
     </div>
   )
@@ -380,12 +380,12 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
           {list.map((row) => card(row))}
           <button
             onClick={() => create(entry.isNone ? undefined : entry.id)}
-            className="flex h-[168px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] text-sm text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]"
+            className="flex h-[168px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] text-sm text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]"
           >
             <Plus size={18} /> Nouvelle recette
           </button>
         </div>
-        {list.length === 0 && <p className="mt-4 text-sm text-[var(--fg-muted)]">Pas encore de recette ici.</p>}
+        {list.length === 0 && <p className="mt-4 text-sm text-[var(--fg-soft)]">Pas encore de recette ici.</p>}
       </div>
     )
   }
@@ -396,7 +396,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
       {tabs}
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="flex-1 py-1 text-3xl font-bold leading-[1.3]">Recettes</h1>
-        <button className="btn btn-primary" onClick={() => setChoosing(true)} title="Nouvelle recette" aria-label="Nouvelle recette"><Plus size={15} /></button>
+        <button className="btn btn-primary" onClick={() => setChoosing(true)}><Plus size={15} /> Nouvelle recette</button>
       </div>
 
       <QuickNotes db={db} />
@@ -459,11 +459,11 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
                   ) : (
                     <Icon value={e.emoji} size={20} />
                   )}
-                  <span className={'truncate text-base font-medium ' + (e.isNone ? 'text-[var(--fg-muted)]' : 'underline decoration-[var(--border)] underline-offset-4')}>{e.label}</span>
+                  <span className={'truncate text-base font-medium ' + (e.isNone ? 'text-[var(--fg-soft)]' : 'underline decoration-[var(--border)] underline-offset-4')}>{e.label}</span>
                 </button>
               )}
               {/* Le nombre laisse la place au bouton « ⋯ » dès qu'on survole la ligne ou que son menu est ouvert. */}
-              <span className={'text-xs text-[var(--fg-muted)] group-hover:hidden ' + (menuOpen ? 'hidden' : '')}>{countOf(e)}</span>
+              <span className={'text-xs text-[var(--fg-soft)] group-hover:hidden ' + (menuOpen ? 'hidden' : '')}>{countOf(e)}</span>
               <button
                 title="Plus d'actions"
                 aria-label={`Options de ${e.label}`}
@@ -492,7 +492,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
           title="Ajouter la catégorie"
           aria-label="Ajouter la catégorie"
           onClick={(e) => { if (!newName.trim()) { e.preventDefault(); newCategoryInput.current?.focus() } }}
-          className="shrink-0 rounded p-0.5 text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]"
+          className="shrink-0 rounded p-0.5 text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]"
         >
           <Plus size={16} />
         </button>
@@ -502,7 +502,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Nouvelle catégorie…"
           aria-label="Nom de la nouvelle catégorie"
-          className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-muted)]"
+          className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-soft)]"
         />
         <button type="submit" disabled={!newName.trim()} className="btn btn-primary btn-sm shrink-0">Ajouter</button>
       </form>
@@ -511,9 +511,9 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
       )}
 
       <section aria-label="Toutes les recettes">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-lg font-semibold">Toutes les recettes</h2>
-          <span className="mr-2 text-sm text-[var(--fg-muted)]">{gallery.length}{gallery.length !== rows.length ? ` / ${rows.length}` : ''}</span>
+        <div className="section-title flex-wrap">
+          <h2>Toutes les recettes</h2>
+          <span className="text-sm font-normal text-[var(--fg-soft)]">{gallery.length}{gallery.length !== rows.length ? ` / ${rows.length}` : ''}</span>
         </div>
         <SearchFilterBar
           className="mb-4"
@@ -537,7 +537,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
         <div className="grid items-start gap-x-5 gap-y-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
           {gallery.map((row) => card(row, true))}
         </div>
-        {gallery.length === 0 && <p className="mt-4 text-sm text-[var(--fg-muted)]">{rows.length === 0 ? 'Pas encore de recette.' : 'Aucune recette ne correspond.'}</p>}
+        {gallery.length === 0 && <p className="mt-4 text-sm text-[var(--fg-soft)]">{rows.length === 0 ? 'Pas encore de recette.' : 'Aucune recette ne correspond.'}</p>}
       </section>
 
       {choosing && (
@@ -582,7 +582,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
               {e.isNone && (
                 <>
                   <div className="my-1 border-t border-[var(--border)]" />
-                  <div className="px-2 py-1 text-xs font-medium text-[var(--fg-muted)]">Ranger les {none.length} recette{none.length > 1 ? 's' : ''} dans…</div>
+                  <div className="px-2 py-1 text-xs font-medium text-[var(--fg-soft)]">Ranger les {none.length} recette{none.length > 1 ? 's' : ''} dans…</div>
                   {categories.map((c) => (
                     <button key={c.id} role="menuitem" className={item} onClick={() => moveAll(c.id)}><Icon value={c.emoji} size={16} /> {c.label}</button>
                   ))}

@@ -23,9 +23,9 @@ function Gauge({ nutrient: r, value, target }: { nutrient: Reference; value: num
   return (
     <div className={'py-1 ' + (r.label.startsWith('dont') ? 'pl-3' : '')}>
       <div className="flex items-baseline gap-2 text-sm">
-        <span className={r.label.startsWith('dont') ? 'text-[var(--fg-muted)]' : 'font-medium'}>{r.label}</span>
-        {pct !== null && <span className="text-xs text-[var(--fg-muted)]">{pct} %</span>}
-        <span className="ml-auto text-xs tabular-nums text-[var(--fg-muted)]">{value === null ? '—' : fmt(value, r.unit)} / {fmt(target, r.unit)}{r.max ? ' max' : ''}</span>
+        <span className={r.label.startsWith('dont') ? 'text-[var(--fg-soft)]' : 'font-medium'}>{r.label}</span>
+        {pct !== null && <span className="text-xs text-[var(--fg-soft)]">{pct} %</span>}
+        <span className="ml-auto text-xs tabular-nums text-[var(--fg-soft)]">{value === null ? '—' : fmt(value, r.unit)} / {fmt(target, r.unit)}{r.max ? ' max' : ''}</span>
       </div>
       <div className="h-1 w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--fg)_10%,transparent)]">
         {pct !== null && <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: color }} />}
@@ -108,7 +108,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
     <TabRail className="mb-4" label="Nutrition" items={[{ id: 'bilan', label: 'Bilan de la semaine' }, { id: 'suivi', label: 'Suivi quotidien' }]} value={part} onChange={setPart} />
   )
 
-  if (!index) return <div className="max-w-4xl">{tabs}<p className="text-sm text-[var(--fg-muted)]">Chargement de la table Ciqual…</p></div>
+  if (!index) return <div className="max-w-4xl">{tabs}<p className="text-sm text-[var(--fg-soft)]">Chargement de la table Ciqual…</p></div>
 
   if (part === 'suivi') {
     return (
@@ -123,7 +123,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
               <button key={k} role="option" aria-selected={sel} onClick={() => setDay(d)}
                 className={'flex w-12 shrink-0 flex-col items-center rounded-full py-2 text-sm ' + (sel ? 'bg-[color-mix(in srgb, var(--green) 20%, transparent)] font-semibold text-[var(--green)]' : 'hover:bg-[var(--bg-hover)]')}>
                 <span className={isToday && !sel ? 'font-semibold' : ''}>{d.getDate()}</span>
-                <span className="text-xs text-[var(--fg-muted)]">{SHORT_DAYS[d.getDay()]}</span>
+                <span className="text-xs text-[var(--fg-soft)]">{SHORT_DAYS[d.getDay()]}</span>
                 {journal[k] && <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--green)]" aria-hidden />}
               </button>
             )
@@ -143,7 +143,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
             className="w-full resize-y rounded-lg border border-[var(--border)] bg-transparent p-3 text-sm outline-none focus:border-[var(--accent)]"
           />
           {today.lines.length > 0 && (
-            <ul className="mt-2 space-y-0.5 text-xs text-[var(--fg-muted)]">
+            <ul className="mt-2 space-y-0.5 text-xs text-[var(--fg-soft)]">
               {today.lines.map((l, i) => (
                 <li key={i}>
                   <span className="text-[var(--fg)]">{l.line}</span>{' '}
@@ -158,15 +158,15 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
           <div className="mt-4 border-t border-[var(--border)] pt-3">
             <div className="mb-2 flex items-baseline gap-2">
               <span className="text-lg font-semibold">{dayPct} %</span>
-              <span className="text-sm text-[var(--fg-muted)]">de ta journée</span>
-              <span className="ml-auto text-xs text-[var(--fg-muted)]">{fmt(today.totals.kcal ?? 0, 'kcal')} / {fmt(kcalRef.daily, 'kcal')} par jour</span>
+              <span className="text-sm text-[var(--fg-soft)]">de ta journée</span>
+              <span className="ml-auto text-xs text-[var(--fg-soft)]">{fmt(today.totals.kcal ?? 0, 'kcal')} / {fmt(kcalRef.daily, 'kcal')} par jour</span>
             </div>
             <div className="grid gap-x-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
               {REFERENCES.slice(1).map((r) => <Gauge key={r.key} nutrient={r} value={today.totals[r.key] ?? (text.trim() ? 0 : null)} target={r.daily} />)}
             </div>
           </div>
         </div>
-        <p className="mt-3 text-[11px] text-[var(--fg-muted)]">Source : Anses, table Ciqual 2020. Repères pour un adulte. Valeurs indicatives, pas un avis médical.</p>
+        <p className="mt-3 text-xs text-[var(--fg-soft)]">Source : Anses, table Ciqual 2020. Repères pour un adulte. Valeurs indicatives, pas un avis médical.</p>
       </div>
     )
   }
@@ -175,26 +175,26 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
     <div className="max-w-4xl">
       {tabs}
       {report.meals === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-muted)]">Ajoute des repas dans le planning : le bilan et les conseils de la semaine apparaîtront ici.</p>
+        <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-soft)]">Ajoute des repas dans le planning : le bilan et les conseils de la semaine apparaîtront ici.</p>
       ) : (
         <>
-          <p className="mb-3 text-sm text-[var(--fg-muted)]">
+          <p className="mb-3 text-sm text-[var(--fg-soft)]">
             Une journée type d’après tes {report.meals} repas prévus (une portion par repas, midi + soir), comparée à la part du midi et du soir dans une journée (environ {Math.round(MAIN_MEALS_SHARE * 100)} % des repères).
           </p>
           <div className="mb-6 grid gap-x-6 rounded-xl border border-[var(--border)] p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
             {report.status.map((s) => <Gauge key={s.ref.key} nutrient={s.ref} value={s.average} target={s.target} />)}
           </div>
-          <h3 className="mb-2 text-base font-semibold">Conseils de la semaine</h3>
+          <h3 className="section-title">Conseils de la semaine</h3>
           <div className="space-y-3">
             {advice.map((a) => (
               <div key={a.id} className="rounded-xl border border-[var(--border)] p-3" style={{ borderLeft: `3px solid ${LEVEL[a.level].color}` }}>
                 <div className="mb-1 flex items-center gap-2 font-medium" style={{ color: LEVEL[a.level].color }}>{LEVEL[a.level].icon}<span className="text-[var(--fg)]">{a.title}</span></div>
-                <p className="text-sm text-[var(--fg-muted)]">{a.text}</p>
+                <p className="text-sm text-[var(--fg-soft)]">{a.text}</p>
                 {a.foods && a.foods.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">{a.foods.map((f) => <span key={f} className="rounded-full bg-[var(--bg-side)] px-2 py-0.5 text-xs">{f}</span>)}</div>
                 )}
                 {a.recipes && a.recipes.length > 0 && (
-                  <div className="mt-2 text-xs text-[var(--fg-muted)]">
+                  <div className="mt-2 text-xs text-[var(--fg-soft)]">
                     Dans tes recettes :{' '}
                     {a.recipes.map((r, i) => <span key={r.id}>{i > 0 && ', '}<button className="text-[var(--fg)] hover:underline" onClick={() => select(r.id)}>{r.title}</button> ({r.amount})</span>)}
                   </div>
@@ -202,7 +202,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
               </div>
             ))}
           </div>
-          <p className="mt-4 text-[11px] text-[var(--fg-muted)]">Source : Anses, table Ciqual 2020 ; repères ANSES et EFSA pour un adulte. Conseils généraux pour une alimentation végétarienne, pas un avis médical.</p>
+          <p className="mt-4 text-xs text-[var(--fg-soft)]">Source : Anses, table Ciqual 2020 ; repères ANSES et EFSA pour un adulte. Conseils généraux pour une alimentation végétarienne, pas un avis médical.</p>
         </>
       )}
     </div>

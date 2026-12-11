@@ -1527,3 +1527,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Les boutons « Créer » et « Ajouter » des recettes sont les boutons bleus habituels. Nouveau petit bouton « btn-sm » pour « Ce midi » / « Ce soir ». Les tailles de texte forcées sont retirées.
 - Vu dans l'aperçu (case, onglets, boutons et couleurs, en clair et en sombre). Les écrans Cuisine eux-mêmes ont besoin de l'appli Windows.
 - Reste : lot C (écrans Cuisine), puis le lot D, à décider avec Victor.
+
+## 2026-12-11 — Cuisine : écrans (design, lot C)
+- Les titres de section de la Cuisine se ressemblent tous : 15 px, en gras, avec un trait fin dessous, comme dans les Réglages. Ça concerne Saison et cueillette, Meal prep, Mes meal preps, Nutrition et « Toutes les recettes ». Les rayons des Courses ne sont plus en CAPITALES.
+- Nouveau gris « --fg-soft » pour les textes secondaires de la Cuisine : il est plus foncé que l'ancien, donc lisible même en petit. Plus aucun texte sous 12 px (badges des cartes, restes, sources).
+- Planning : les boutons « Remanger aux restes » et « Retirer » d'un plat sont plus grands (22 px), posés sur un petit fond. Ils apparaissent au survol et aussi au clavier. Les boutons « − » et « + » du nombre de personnes sont plus grands aussi.
+- Recettes : le bouton bleu s'appelle maintenant « Nouvelle recette » en toutes lettres.
+- Saison et cueillette : un texte « Chargement des idées… » s'affiche tant que le planning n'est pas lu. Un petit texte explique pourquoi il n'y a pas d'idée du jour ou de meal prep, au lieu d'un titre seul.
+- Vu dans l'aperçu : le titre de section et le gris. Les écrans eux-mêmes ont besoin de l'appli Windows.
+- Reste : lot D (renommer « Saison et cueillette » ou retirer le meal prep de cet onglet), à décider avec Victor.

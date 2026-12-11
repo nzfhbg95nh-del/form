@@ -82,33 +82,33 @@ export function ShoppingList({ plan, week, byId }: { plan: MealPlan; week: strin
   const recipeIdByName = useMemo(() => new Map([...byId.values()].map((r) => [dishTitle(r), r.id])), [byId])
 
   if ((plan.weeks[week] ?? []).length === 0) {
-    return <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--fg-muted)]">Aucun repas prévu cette semaine : ajoute des recettes dans le planning, la liste de courses se fera toute seule.</p>
+    return <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--fg-soft)]">Aucun repas prévu cette semaine : ajoute des recettes dans le planning, la liste de courses se fera toute seule.</p>
   }
 
   const row = (key: string, text: string, done: boolean, onToggle: () => void, sub?: React.ReactNode, onRemove?: () => void) => (
     <li key={key} className="group flex items-start gap-2.5 rounded-md px-2 py-1 hover:bg-[var(--bg-hover)]">
       <CheckBox className="mt-0.5" checked={done} label={done ? `Décocher ${text}` : `Cocher ${text}`} onChange={onToggle} />
       <div className="min-w-0 flex-1">
-        <div className={'text-sm ' + (done ? 'text-[var(--fg-muted)] line-through' : '')}>{text}</div>
+        <div className={'text-sm ' + (done ? 'text-[var(--fg-soft)] line-through' : '')}>{text}</div>
         {sub}
       </div>
-      {onRemove && <button type="button" aria-label={`Retirer ${text}`} className="text-[var(--fg-muted)] opacity-0 hover:text-[var(--fg)] group-hover:opacity-100" onClick={onRemove}><X size={14} /></button>}
+      {onRemove && <button type="button" aria-label={`Retirer ${text}`} className="text-[var(--fg-soft)] opacity-0 hover:text-[var(--fg)] group-hover:opacity-100" onClick={onRemove}><X size={14} /></button>}
     </li>
   )
 
   return (
     <div className="max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-sm text-[var(--fg-muted)]">{left === 0 ? 'Tout est coché : les courses sont faites !' : `${left} article${left > 1 ? 's' : ''} à acheter`}</p>
+        <p className="mr-auto text-sm text-[var(--fg-soft)]">{left === 0 ? 'Tout est coché : les courses sont faites !' : `${left} article${left > 1 ? 's' : ''} à acheter`}</p>
         <button className="btn" onClick={() => void copy()}><ClipboardCopy size={14} /> {copied ? 'Copiée !' : 'Copier la liste'}</button>
       </div>
       {variants.length > 0 && (
-        <p className="mb-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-muted)]">
+        <p className="mb-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-soft)]">
           Version sans viande utilisée pour : {variants.join(', ')}.
         </p>
       )}
       {missing.length > 0 && (
-        <p className="mb-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-muted)]">
+        <p className="mb-3 rounded-lg bg-[var(--bg-side)] px-3 py-2 text-xs text-[var(--fg-soft)]">
           Sans liste d’ingrédients, donc absentes de la liste : {missing.join(', ')}.
         </p>
       )}
@@ -117,11 +117,11 @@ export function ShoppingList({ plan, week, byId }: { plan: MealPlan; week: strin
         if (list.length === 0) return null
         return (
           <section key={aisle} className="mb-4">
-            <h3 className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">{aisle}</h3>
+            <h3 className="mb-1 px-2 text-[13px] font-semibold text-[var(--fg-soft)]">{aisle}</h3>
             <ul>
               {list.map((i) =>
                 row(i.id, i.text, checked.has(i.id), () => toggle(i.id), (
-                  <div className="truncate text-xs text-[var(--fg-muted)]">
+                  <div className="truncate text-xs text-[var(--fg-soft)]">
                     {i.recipes.map((name, k) => (
                       <span key={name}>
                         {k > 0 && ', '}
@@ -136,15 +136,15 @@ export function ShoppingList({ plan, week, byId }: { plan: MealPlan; week: strin
         )
       })}
       <section className="mb-4">
-        <h3 className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">En plus</h3>
+        <h3 className="mb-1 px-2 text-[13px] font-semibold text-[var(--fg-soft)]">En plus</h3>
         <ul>
           {mine.extra.map((e) =>
             row(e.id, e.text, !!e.done, () => update((w) => ({ ...w, extra: w.extra.map((x) => (x.id === e.id ? { ...x, done: !x.done } : x)) })), undefined, () => update((w) => ({ ...w, extra: w.extra.filter((x) => x.id !== e.id) }))),
           )}
         </ul>
         <form className="mt-1 flex items-center gap-2 px-2" onSubmit={(ev) => { ev.preventDefault(); addExtra() }}>
-          <Plus size={14} className="shrink-0 text-[var(--fg-muted)]" />
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ajouter un article (café, papier toilette…)" aria-label="Ajouter un article" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-muted)]" />
+          <Plus size={14} className="shrink-0 text-[var(--fg-soft)]" />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ajouter un article (café, papier toilette…)" aria-label="Ajouter un article" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--fg-soft)]" />
         </form>
       </section>
     </div>

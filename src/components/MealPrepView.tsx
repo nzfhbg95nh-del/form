@@ -26,7 +26,7 @@ const num = (v: unknown) => {
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="mb-6">
-      <h3 className="mb-2 flex items-center gap-2 text-base font-semibold">
+      <h3 className="section-title">
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-side)] text-xs">{n}</span>
         {title}
       </h3>
@@ -92,9 +92,9 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
     <li key={key} className="flex items-start gap-2.5 rounded-md px-2 py-1 hover:bg-[var(--bg-hover)]">
       <CheckBox className="mt-0.5" checked={done.has(key)} label={text} onChange={() => toggle(key)} />
       <div className="min-w-0 flex-1">
-        <div className={'text-sm ' + (done.has(key) ? 'text-[var(--fg-muted)] line-through' : '')}>{text}</div>
+        <div className={'text-sm ' + (done.has(key) ? 'text-[var(--fg-soft)] line-through' : '')}>{text}</div>
         {recipesUsing.length > 0 && (
-          <div className="text-xs text-[var(--fg-muted)]">
+          <div className="text-xs text-[var(--fg-soft)]">
             {recipesUsing.length > 1 && <span className="mr-1 rounded bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] px-1 text-[var(--accent)]">commun à {recipesUsing.length} recettes</span>}
             {recipesUsing.join(', ')}
           </div>
@@ -105,9 +105,9 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
 
   const ideaCards = (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto flex items-center gap-2 text-base font-semibold"><Sparkles size={16} /> Idées de meal prep avec tes recettes</h3>
-        <span className="text-sm text-[var(--fg-muted)]">pour</span>
+      <div className="section-title flex-wrap">
+        <h3 className="mr-auto flex items-center gap-2"><Sparkles size={16} /> Idées de meal prep avec tes recettes</h3>
+        <span className="text-sm text-[var(--fg-soft)]">pour</span>
         <span className="flex items-center rounded-md border border-[var(--border)] text-sm">
           <button className="px-2" aria-label="Une personne de moins" onClick={() => setPeople((p) => Math.max(1, p - 1))}>−</button>
           <span className="min-w-[4.5rem] text-center tabular-nums">{people} pers.</span>
@@ -115,7 +115,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
         </span>
       </div>
       {ideas.length === 0 ? (
-        <p className="text-sm text-[var(--fg-muted)]">Pas encore assez de recettes avec des ingrédients et des étapes pour proposer un meal prep.</p>
+        <p className="text-sm text-[var(--fg-soft)]">Pas encore assez de recettes avec des ingrédients et des étapes pour proposer un meal prep.</p>
       ) : (
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
           {ideas.map((idea) => (
@@ -123,8 +123,8 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
               <ul className="mb-2 space-y-0.5 text-sm font-medium">
                 {idea.ids.map((id, i) => <li key={id}><button className="text-left hover:underline" onClick={() => select(id)}>{idea.titles[i]}</button></li>)}
               </ul>
-              {idea.shared.length > 0 && <p className="text-xs text-[var(--fg-muted)]">En commun : {idea.shared.join(', ')}</p>}
-              {idea.reasons.length > 0 && <p className="text-xs text-[var(--fg-muted)]">{idea.reasons.join(' · ')}</p>}
+              {idea.shared.length > 0 && <p className="text-xs text-[var(--fg-soft)]">En commun : {idea.shared.join(', ')}</p>}
+              {idea.reasons.length > 0 && <p className="text-xs text-[var(--fg-soft)]">{idea.reasons.join(' · ')}</p>}
               <button className="btn btn-primary mt-3 self-start" onClick={() => onUseIdea(idea.ids, people)}>Mettre dans cette semaine</button>
             </div>
           ))}
@@ -136,7 +136,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
   if (!session) {
     return (
       <div className="max-w-4xl">
-        <p className="mb-6 rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-muted)]">
+        <p className="mb-6 rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-soft)]">
           Ajoute des recettes dans le planning : Form prépare une seule séance de cuisine pour toute la semaine. Ou pars d’une idée ci-dessous.
         </p>
         {ideaCards}
@@ -151,9 +151,9 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
         <ChefHat size={20} />
         <div className="mr-auto">
           <div className="font-semibold">Une seule séance de cuisine : {prepLabel}</div>
-          <div className="flex items-center gap-1 text-sm text-[var(--fg-muted)]"><Clock size={13} /> environ {fmtMinutes(session.minutes)} pour {recipes.length} recette{recipes.length > 1 ? 's' : ''}</div>
+          <div className="flex items-center gap-1 text-sm text-[var(--fg-soft)]"><Clock size={13} /> environ {fmtMinutes(session.minutes)} pour {recipes.length} recette{recipes.length > 1 ? 's' : ''}</div>
         </div>
-        <label className="text-sm text-[var(--fg-muted)]">
+        <label className="text-sm text-[var(--fg-soft)]">
           Jour de la séance{' '}
           <select value={prepDay} onChange={(e) => setPrepDay(Number(e.target.value))} className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[var(--fg)]">
             <option value={-1}>Dimanche avant</option>
@@ -179,7 +179,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
               <div className="flex items-center gap-2 px-3 py-2">
                 <CheckBox checked={done.has(`cook-${c.id}`)} label={`${c.title} terminé`} onChange={() => toggle(`cook-${c.id}`)} />
                 <span className="text-sm font-medium">{i + 1}. {c.title}</span>
-                <span className="ml-auto flex items-center gap-2 text-xs text-[var(--fg-muted)]">
+                <span className="ml-auto flex items-center gap-2 text-xs text-[var(--fg-soft)]">
                   {c.oven !== null && <span className="flex items-center gap-0.5"><Flame size={12} /> four {c.oven} °C</span>}
                   <span>≈ {fmtMinutes(c.minutes)}</span>
                   {(c.steps.length > 0 || c.variantSteps.length > 0) && (
@@ -193,7 +193,7 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
                   <ol className="list-decimal space-y-1 pl-5">{c.steps.map((s, k) => <li key={k}>{s}</li>)}</ol>
                   {c.variantSteps.length > 0 && (
                     <>
-                      <div className="mt-2 text-xs font-semibold text-[var(--fg-muted)]">Version sans viande : ce qui change</div>
+                      <div className="mt-2 text-xs font-semibold text-[var(--fg-soft)]">Version sans viande : ce qui change</div>
                       <ol className="list-decimal space-y-1 pl-5">{c.variantSteps.map((s, k) => <li key={k}>{s}</li>)}</ol>
                     </>
                   )}
@@ -216,15 +216,15 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea }: {
                   </span>
                 ))}
               </div>
-              <div className="text-xs text-[var(--fg-muted)]">
+              <div className="text-xs text-[var(--fg-soft)]">
                 {s.info.pantry ? 'Se garde environ une semaine.' : `Se garde ${s.info.fridgeDays} jours au frigo${s.info.freezer ? ', et environ 3 mois au congélateur (le sortir la veille au frigo)' : ''}.`}
                 {!s.info.pantry && !s.info.sameDay && <> Réchauffage : {s.info.reheat}</>}
               </div>
-              {s.info.tips.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-[var(--fg-muted)]">{s.info.tips.map((t) => <li key={t}>{t}</li>)}</ul>}
+              {s.info.tips.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-[var(--fg-soft)]">{s.info.tips.map((t) => <li key={t}>{t}</li>)}</ul>}
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-[var(--fg-muted)]">Repères prudents pour un frigo à 4 °C : laisser tiédir moins d’une heure avant de mettre au frais, en boîtes fermées.</p>
+        <p className="mt-2 text-xs text-[var(--fg-soft)]">Repères prudents pour un frigo à 4 °C : laisser tiédir moins d’une heure avant de mettre au frais, en boîtes fermées.</p>
       </Section>
 
       <div className="border-t border-[var(--border)] pt-5">{ideaCards}</div>

@@ -172,15 +172,15 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
         >
           {(row ? dishTitle(row) : "")}
         </span>
-        {e.leftoverOf && <div className="flex items-center gap-0.5 px-1.5 text-[10px] font-medium" style={{ color: 'var(--green)' }} title="Restes : rien à cuisiner, le plat a été préparé pour un repas d'avant"><Repeat size={10} /> restes</div>}
-        <div className="flex items-center gap-1 px-1.5 pb-1 pt-0.5 text-[var(--fg-muted)]" title="Nombre de personnes">
-          <button type="button" aria-label="Une personne de moins" className="rounded px-0.5 hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => setServings(p, week, e.id, e.servings - 1))}><Minus size={11} /></button>
+        {e.leftoverOf && <div className="flex items-center gap-0.5 px-1.5 text-xs font-medium" style={{ color: 'var(--green)' }} title="Restes : rien à cuisiner, le plat a été préparé pour un repas d'avant"><Repeat size={10} /> restes</div>}
+        <div className="flex items-center gap-0.5 px-1 pb-1 pt-0.5 text-xs text-[var(--fg-soft)]" title="Nombre de personnes">
+          <button type="button" aria-label="Une personne de moins" className="flex h-5 w-5 items-center justify-center rounded hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => setServings(p, week, e.id, e.servings - 1))}><Minus size={12} /></button>
           <span className="tabular-nums" aria-label={`${e.servings} personnes`}>{e.servings} pers.</span>
-          <button type="button" aria-label="Une personne de plus" className="rounded px-0.5 hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => setServings(p, week, e.id, e.servings + 1))}><Plus size={11} /></button>
+          <button type="button" aria-label="Une personne de plus" className="flex h-5 w-5 items-center justify-center rounded hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => setServings(p, week, e.id, e.servings + 1))}><Plus size={12} /></button>
         </div>
-        <div className="absolute right-0.5 top-0.5 flex gap-0.5 opacity-0 group-hover:opacity-100">
-          <button type="button" aria-label="Dupliquer au repas suivant (restes)" title="Remanger au prochain repas libre (restes)" className="rounded bg-[var(--bg)] p-px text-[var(--fg-muted)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => duplicateToNext(p, week, e.id, newId()))}><Copy size={12} /></button>
-          <button type="button" aria-label="Retirer ce repas" className="rounded bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => removeEntry(p, week, e.id))}><X size={13} /></button>
+        <div className="absolute right-1 top-1 flex gap-0.5 rounded-md bg-[var(--bg)] p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <button type="button" aria-label="Dupliquer au repas suivant (restes)" title="Remanger au prochain repas libre (restes)" className="flex h-[22px] w-[22px] items-center justify-center rounded text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => duplicateToNext(p, week, e.id, newId()))}><Copy size={12} /></button>
+          <button type="button" aria-label="Retirer ce repas" title="Retirer ce repas" className="flex h-[22px] w-[22px] items-center justify-center rounded text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setPlan((p) => removeEntry(p, week, e.id))}><X size={14} /></button>
         </div>
       </div>
     )
@@ -194,7 +194,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
         <button className="btn" onClick={() => setWeek(weekKey(new Date()))} disabled={week === weekKey(new Date())}>Cette semaine</button>
         <button className="btn" aria-label="Semaine suivante" onClick={() => setWeek((w) => shiftWeek(w, 1))}><ChevronRight size={16} /></button>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--fg-muted)]">
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--fg-soft)]">
         <span className="mr-auto">
           {stats.meals === 0 ? 'Aucun repas prévu : glisse une recette dans une case, ou clique sur « + ».' : `${stats.meals} repas · ${stats.recipes} recette${stats.recipes > 1 ? 's' : ''} · ${stats.servings} portions`}
         </span>
@@ -243,7 +243,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
                 })()}
               </div>
             ))}
-            {sideList.length === 0 && <p className="px-2 py-2 text-sm text-[var(--fg-muted)]">Aucune recette</p>}
+            {sideList.length === 0 && <p className="px-2 py-2 text-sm text-[var(--fg-soft)]">Aucune recette</p>}
           </div>
         </aside>
 
@@ -252,14 +252,14 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
           <div className="grid min-w-[840px] gap-2" style={{ gridTemplateColumns: '3.5rem repeat(7, minmax(0, 1fr))' }}>
             <div />
             {days.map((d, i) => (
-              <div key={i} className={'rounded-md px-2 py-1 text-center text-sm ' + (isToday(d) ? 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] font-semibold' : 'text-[var(--fg-muted)]')}>
+              <div key={i} className={'rounded-md px-2 py-1 text-center text-sm ' + (isToday(d) ? 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] font-semibold' : 'text-[var(--fg-soft)]')}>
                 <div className="font-medium">{DAY_NAMES[i]}</div>
                 <div className="text-xs">{d.getDate()}/{d.getMonth() + 1}</div>
               </div>
             ))}
             {MEALS.map((m) => (
               <div key={m.id} className="contents">
-                <div className="pt-2 text-right text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">{m.label}</div>
+                <div className="pt-2 text-right text-xs font-semibold uppercase tracking-wide text-[var(--fg-soft)]">{m.label}</div>
                 {days.map((_, day) => {
                   const cell = `${day}-${m.id}`
                   const list = entriesAt(plan, week, day, m.id)
@@ -276,7 +276,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
                       <button
                         type="button"
                         aria-label={`Ajouter une recette ${DAY_NAMES[day].toLowerCase()} ${m.label.toLowerCase()}`}
-                        className={'mt-auto flex items-center justify-center gap-1 rounded-md py-1 text-xs text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)] ' + (list.length > 0 ? 'opacity-0 group-hover/cell:opacity-100' : '')}
+                        className={'mt-auto flex items-center justify-center gap-1 rounded-md py-1 text-xs text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)] ' + (list.length > 0 ? 'opacity-0 group-hover/cell:opacity-100' : '')}
                         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPicker({ day, meal: m.id, x: r.left, y: r.bottom + 4 }) }}
                       >
                         <Plus size={13} /> {list.length === 0 ? 'Ajouter' : ''}
@@ -304,9 +304,9 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
             again={weekIds}
             header={
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-[var(--fg-muted)]">Je cuisine pour</span>
+                <span className="text-[var(--fg-soft)]">Je cuisine pour</span>
                 <TabRail kind="radio" small label="Nombre de repas" items={['1', '2', '3', '4'].map((n) => ({ id: n, label: `${n} repas` }))} value={String(repeat)} onChange={(n) => setRepeat(Number(n))} />
-                {repeat > 1 && <span className="text-xs text-[var(--fg-muted)]">les {repeat - 1} repas libres suivants reçoivent les restes</span>}
+                {repeat > 1 && <span className="text-xs text-[var(--fg-soft)]">les {repeat - 1} repas libres suivants reçoivent les restes</span>}
               </div>
             }
             onClose={() => setPicker(null)}

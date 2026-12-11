@@ -53,15 +53,15 @@ export function RecipeCard({ row, tall = false, badges = [], minutes = null }: {
         {!row.cover && !photo && row.icon && row.icon !== '🍳' && <Icon value={row.icon} size={40} />}
         {badges.length > 0 && (
           <div className="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
-            {badges.map((b) => <span key={b.label} className="rounded px-1.5 py-px text-[11px] font-medium shadow-sm" style={TONES[b.tone]}>{b.label}</span>)}
+            {badges.map((b) => <span key={b.label} className="rounded px-1.5 py-px text-xs font-medium shadow-sm" style={TONES[b.tone]}>{b.label}</span>)}
           </div>
         )}
-        {minutes !== null && minutes > 0 && <span className="absolute right-1.5 top-1.5 rounded px-1.5 py-px text-[11px] font-medium shadow-sm" style={TONES.neutral}>{minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? String(minutes % 60).padStart(2, '0') : ''}`}</span>}
+        {minutes !== null && minutes > 0 && <span className="absolute right-1.5 top-1.5 rounded px-1.5 py-px text-xs font-medium shadow-sm" style={TONES.neutral}>{minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? String(minutes % 60).padStart(2, '0') : ''}`}</span>}
       </div>
       {/* Hauteur fixe : toutes les fiches ont la même dimension, qu'elles aient une note ou une difficulté ou non. */}
       <div className="flex h-10 flex-col justify-center px-3">
         <div className="truncate text-sm font-medium" title={dishTitle(row) !== displayTitle(row.title) ? `Version végé de « ${displayTitle(row.title)} »` : undefined}>{dishTitle(row)}</div>
-        {info && <div className="truncate text-xs leading-4 text-[var(--fg-muted)]">{info}</div>}
+        {info && <div className="truncate text-xs leading-4 text-[var(--fg-soft)]">{info}</div>}
       </div>
     </button>
   )

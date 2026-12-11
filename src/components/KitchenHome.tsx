@@ -88,11 +88,11 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
   return (
     <div className="max-w-5xl">
       <h1 className="py-1 text-3xl font-bold leading-[1.3]">Saison et cueillette</h1>
-      <p className="mb-6 flex items-center gap-1.5 text-sm text-[var(--fg-muted)]"><CalendarDays size={14} /> Aujourd’hui : {date}</p>
+      <p className="mb-6 flex items-center gap-1.5 text-sm text-[var(--fg-soft)]"><CalendarDays size={14} /> Aujourd’hui : {date}</p>
 
       <section className="mb-8" aria-label="De saison">
-        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Sprout size={16} style={{ color: 'var(--green)' }} /> De saison en {monthName(month)}</h2>
-        {season.length === 0 ? <p className="text-sm text-[var(--fg-muted)]">Rien de noté pour ce mois.</p> : (
+        <h2 className="section-title"><Sprout size={16} style={{ color: 'var(--green)' }} /> De saison en {monthName(month)}</h2>
+        {season.length === 0 ? <p className="text-sm text-[var(--fg-soft)]">Rien de noté pour ce mois.</p> : (
           <div className="flex flex-wrap gap-1.5">
             {season.map((n) => <span key={n} className="rounded-full px-2.5 py-0.5 text-sm" style={{ background: 'color-mix(in srgb, var(--green) 12%, transparent)' }}>{n}</span>)}
           </div>
@@ -100,23 +100,24 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
       </section>
 
       <section className="mb-8" aria-label="Cueillette">
-        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold"><Sprout size={16} style={{ color: 'var(--green)' }} /> À cueillir autour de Tournai</h2>
+        <h2 className="section-title"><Sprout size={16} style={{ color: 'var(--green)' }} /> À cueillir autour de Tournai</h2>
         <ForageBanner rows={rows} />
       </section>
 
       <section className="mb-8" aria-label="Idées pour aujourd'hui">
-        <h2 className="mb-1 flex items-center gap-2 text-base font-semibold"><Lightbulb size={16} /> Idées pour aujourd’hui</h2>
-        <p className="mb-3 text-sm text-[var(--fg-muted)]">
+        <h2 className="section-title"><Lightbulb size={16} /> Idées pour aujourd’hui</h2>
+        <p className="mb-3 text-sm text-[var(--fg-soft)]">
           {todayMeals.map(({ meal, entries }) => `${meal === 'midi' ? 'Midi' : 'Soir'} : ${entries.length ? entries.map((e) => shortTitle((byId.get(e.recipeId) ? dishTitle(byId.get(e.recipeId)!) : ""))).join(', ') : 'rien de prévu'}`).join(' · ')}
           {' · '}<button className="underline hover:text-[var(--fg)]" onClick={() => onGo('plan')}>ouvrir le planning</button>
         </p>
+        {!loaded ? <p className="text-sm text-[var(--fg-soft)]">Chargement des idées…</p> : ideas.length === 0 && <p className="text-sm text-[var(--fg-soft)]">Pas d’idée pour aujourd’hui : ajoute des recettes avec leurs ingrédients, ou tout est déjà prévu cette semaine.</p>}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))' }}>
           {ideas.map((i) => (
             <div key={i.id} className="flex flex-col overflow-hidden rounded-xl border border-[var(--border)]">
               <button onClick={() => select(i.id)} aria-label={`Ouvrir ${i.title}`}>{thumb(i.id)}</button>
               <div className="flex flex-1 flex-col p-2.5">
                 <button className="mb-0.5 text-left text-sm font-medium leading-snug hover:underline" onClick={() => select(i.id)}>{shortTitle(i.title)}</button>
-                <div className="mb-2 text-xs text-[var(--fg-muted)]">
+                <div className="mb-2 text-xs text-[var(--fg-soft)]">
                   {minutes(i.id) > 0 && <span className="mr-1.5 inline-flex items-center gap-0.5"><Clock size={11} /> {minutes(i.id)} min</span>}
                   {i.inSeason.length > 0 && <span className="mr-1.5 rounded px-1 py-px" style={{ background: 'color-mix(in srgb, var(--green) 15%, transparent)', color: 'var(--green)' }}>de saison</span>}
                   {i.reasons.filter((r) => !r.startsWith('de saison')).join(' · ')}
@@ -133,19 +134,20 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
       </section>
 
       <section className="mb-8" aria-label="Idées de meal prep">
-        <div className="mb-1 flex flex-wrap items-center gap-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold"><ChefHat size={16} /> Idées de meal prep</h2>
+        <div className="section-title flex-wrap !gap-3">
+          <h2 className="flex items-center gap-2"><ChefHat size={16} /> Idées de meal prep</h2>
           <TabRail kind="radio" small label="Durée du meal prep" items={[{ id: '3', label: '3 jours' }, { id: '5', label: 'La semaine (5 jours)' }]} value={String(prepDays) as '3' | '5'} onChange={(d) => { setPrepDays(d === '3' ? 3 : 5); setPlaced(null) }} />
         </div>
-        <p className="mb-3 text-sm text-[var(--fg-muted)]">{prepDays === 3 ? 'Deux plats' : 'Trois plats'} cuisinés en une fois, pour midi et soir à partir de demain.</p>
+        <p className="mb-3 text-sm text-[var(--fg-soft)]">{prepDays === 3 ? 'Deux plats' : 'Trois plats'} cuisinés en une fois, pour midi et soir à partir de demain.</p>
         {placed && <p className="mb-3 text-sm" style={{ color: 'var(--green)' }}>{placed} <button className="underline" onClick={() => onGo('prep')}>Voir la séance de cuisine</button></p>}
+        {prepIdeas.length === 0 && <p className="text-sm text-[var(--fg-soft)]">Pas encore assez de recettes pour composer un meal prep : il en faut au moins {prepDays === 3 ? 'deux' : 'trois'}, avec leurs ingrédients.</p>}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
           {prepIdeas.map((idea) => (
             <div key={idea.ids.join()} className="flex flex-col overflow-hidden rounded-xl border border-[var(--border)]">
               <div className="flex">{idea.ids.map((id) => <button key={id} className="min-w-0 flex-1" onClick={() => select(id)} aria-label={`Ouvrir ${byId.get(id)?.title ?? ''}`}>{thumb(id, 72)}</button>)}</div>
               <div className="flex flex-1 flex-col p-2.5">
                 <div className="mb-1 text-sm font-medium leading-snug">{idea.titles.map(shortTitle).join(' + ')}</div>
-                <div className="mb-2 text-xs text-[var(--fg-muted)]">{idea.reasons.join(' · ')}</div>
+                <div className="mb-2 text-xs text-[var(--fg-soft)]">{idea.reasons.join(' · ')}</div>
                 <button className="btn btn-primary btn-sm mt-auto self-start" onClick={() => startPrep(idea.ids)}>Prévoir à partir de demain</button>
               </div>
             </div>

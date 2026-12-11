@@ -68,7 +68,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
 
   const pick = (id: string) => { onPick(id); if (!keepOpen) onClose() }
   const isPicked = (id: string) => picked.includes(id)
-  const badges = (id: string) => factBadges(facts.get(id)).map((b) => <span key={b.label} className="rounded px-1.5 py-px text-[11px] font-medium" style={BADGE[b.tone]}>{b.label}</span>)
+  const badges = (id: string) => factBadges(facts.get(id)).map((b) => <span key={b.label} className="rounded px-1.5 py-px text-xs font-medium" style={BADGE[b.tone]}>{b.label}</span>)
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center form-overlay p-4 pt-[6vh]" onMouseDown={onClose}>
@@ -76,10 +76,10 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
         <div className="flex items-start gap-3 border-b border-[var(--border)] px-5 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold">{title}</h2>
-            {subtitle && <p className="text-sm text-[var(--fg-muted)]">{subtitle}</p>}
+            {subtitle && <p className="text-sm text-[var(--fg-soft)]">{subtitle}</p>}
             {header && <div className="mt-2">{header}</div>}
           </div>
-          <button className="rounded p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]" aria-label="Fermer" onClick={onClose}><X size={18} /></button>
+          <button className="rounded p-1 text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]" aria-label="Fermer" onClick={onClose}><X size={18} /></button>
         </div>
 
         {mode === 'suggest' ? (
@@ -93,11 +93,11 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
                     <Photo row={row} h={120} />
                     <div className="flex flex-1 flex-col gap-1 p-3">
                       <div className="font-medium leading-snug">{row ? dishTitle(row) : ''}</div>
-                      <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--fg-muted)]">
+                      <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--fg-soft)]">
                         {fmt(facts.get(s.id)?.minutes ?? null) && <span className="mr-1 inline-flex items-center gap-0.5"><Clock size={11} /> {fmt(facts.get(s.id)?.minutes ?? null)}</span>}
                         {badges(s.id)}
                       </div>
-                      <div className="text-xs text-[var(--fg-muted)]">{s.reasons.join(' · ')}</div>
+                      <div className="text-xs text-[var(--fg-soft)]">{s.reasons.join(' · ')}</div>
                       {s.warning && <div className="text-xs" style={{ color: 'var(--orange)' }}>{s.warning}</div>}
                       {isPicked(s.id) && <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--green)' }}><Check size={12} /> Ajouté</div>}
                     </div>
@@ -142,7 +142,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
               />
             </div>
             <div role="listbox" aria-label="Recettes" className="min-h-0 flex-1 overflow-y-auto p-2">
-              {list.length === 0 && <p className="px-3 py-4 text-sm text-[var(--fg-muted)]">Aucune recette ne correspond.</p>}
+              {list.length === 0 && <p className="px-3 py-4 text-sm text-[var(--fg-soft)]">Aucune recette ne correspond.</p>}
               {list.map((r, i) => {
                 const f = facts.get(r.id)
                 const cuisine = CUISINES.find((c) => c.id === f?.cuisine)
@@ -152,7 +152,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
                     <span className="h-12 w-16 shrink-0 overflow-hidden rounded-md"><Photo row={r} h={48} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{dishTitle(r)}</span>
-                      <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--fg-muted)]">
+                      <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--fg-soft)]">
                         {fmt(f?.minutes ?? null) && <span className="mr-1 inline-flex items-center gap-0.5"><Clock size={11} /> {fmt(f?.minutes ?? null)}</span>}
                         {badges(r.id)}
                         {cuisine && <span className="ml-1">{cuisine.emoji} {cuisine.label}</span>}
@@ -167,7 +167,7 @@ export function DishPicker({ rows, title, subtitle, header, suggestions, again =
         )}
         {keepOpen && (
           <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-2 text-sm">
-            <span className="text-[var(--fg-muted)]">{picked.length} plat{picked.length > 1 ? 's' : ''} choisi{picked.length > 1 ? 's' : ''}</span>
+            <span className="text-[var(--fg-soft)]">{picked.length} plat{picked.length > 1 ? 's' : ''} choisi{picked.length > 1 ? 's' : ''}</span>
             <button className="btn btn-primary" onClick={onClose}>Terminé</button>
           </div>
         )}

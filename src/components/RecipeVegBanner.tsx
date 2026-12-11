@@ -51,14 +51,14 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
             </div>
           ))}
           <button className="btn mt-3" onClick={() => scrollToHeading(data.info.heading)}><ArrowDown size={14} /> Aller à la section dans la recette</button>
-          <p className="mt-2 text-xs text-[var(--fg-muted)]">Les courses, la nutrition et le planning utilisent déjà cette version.</p>
+          <p className="mt-2 text-xs text-[var(--fg-soft)]">Les courses, la nutrition et le planning utilisent déjà cette version.</p>
         </>
       ) : (
         <>
-        <p className="mt-1 text-[13px] text-[var(--fg-muted)]">Pas encore écrite dans cette recette. Pour la faire végé, remplace :</p>
+        <p className="mt-1 text-[13px] text-[var(--fg-soft)]">Pas encore écrite dans cette recette. Pour la faire végé, remplace :</p>
         <ul className="mt-2 space-y-1.5 text-sm">
           {data.swaps.map((s) => (
-            <li key={s.meat}><b className="font-medium">{s.meat[0].toUpperCase() + s.meat.slice(1)}</b> → {s.sub}. <span className="text-[var(--fg-muted)]">{s.tip}</span></li>
+            <li key={s.meat}><b className="font-medium">{s.meat[0].toUpperCase() + s.meat.slice(1)}</b> → {s.sub}. <span className="text-[var(--fg-soft)]">{s.tip}</span></li>
           ))}
         </ul>
         </>
