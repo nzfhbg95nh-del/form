@@ -218,6 +218,8 @@ main > *, .view-enter { animation: form-fade 0.22s var(--ease-out-soft) backward
 .settings-select { display: inline-flex; max-width: 260px; align-items: center; gap: 6px; border-radius: 7px; padding: 4px 8px; font-size: 14px; color: var(--fg); transition: background-color 0.12s; }
 .settings-select:hover:not(:disabled), .settings-select[aria-expanded="true"] { background: var(--bg-hover); }
 .settings-select:disabled { opacity: 0.4; }
+/* Explications des réglages : un gris un peu plus foncé que d'habitude, pour rester lisible en petit (contraste suffisant). */
+.settings-hint { color: color-mix(in srgb, var(--fg) 70%, var(--bg)); }
 /* Le réglage trouvé par la recherche clignote doucement une fois. */
 @keyframes settings-flash { 0%, 60% { background: color-mix(in srgb, var(--accent) 16%, transparent); } 100% { background: transparent; } }
 .settings-flash { animation: settings-flash 1.6s var(--ease-out-soft); border-radius: 6px; }

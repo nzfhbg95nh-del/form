@@ -7,7 +7,7 @@ export function SettingsHeader({ title, subtitle }: { title: string; subtitle?: 
   return (
     <header className="mb-8">
       <h1 className="text-[22px] font-semibold leading-tight">{title}</h1>
-      {subtitle && <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-[var(--fg-muted)]">{subtitle}</p>}
+      {subtitle && <p className="settings-hint mt-1.5 max-w-[60ch] text-sm leading-relaxed">{subtitle}</p>}
     </header>
   )
 }
@@ -20,7 +20,7 @@ export function SettingsSection({ title, description, icon, children }: { title:
         {icon && <span className="text-[var(--fg-muted)]">{icon}</span>}
         {title}
       </h2>
-      {description && <p className="mt-3 max-w-[64ch] text-[13px] leading-relaxed text-[var(--fg-muted)]">{description}</p>}
+      {description && <p className="settings-hint mt-3 max-w-[64ch] text-[13px] leading-relaxed">{description}</p>}
       <div className="mt-4">{children}</div>
     </section>
   )
@@ -35,7 +35,7 @@ export function SettingRow({ label, hint, children, stack = false }: { label: Re
     <div className={'settings-row py-3 ' + (stack ? 'block' : 'flex items-center justify-between gap-10')} data-setting={typeof label === 'string' ? label : undefined}>
       <div className="min-w-0">
         <div className="text-sm text-[var(--fg)]">{label}</div>
-        {hint && <div className="mt-0.5 max-w-[56ch] text-xs leading-snug text-[var(--fg-muted)]">{hint}</div>}
+        {hint && <div className="settings-hint mt-0.5 max-w-[56ch] text-xs leading-snug">{hint}</div>}
       </div>
       {children && <div className={stack ? 'mt-3' : 'flex shrink-0 items-center gap-2'}>{children}</div>}
     </div>

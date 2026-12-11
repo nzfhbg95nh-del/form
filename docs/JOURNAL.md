@@ -1486,3 +1486,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Pièces prêtes pour les lots suivants : ligne de réglage (nom + explication à gauche, contrôle à droite), interrupteur, menu déroulant.
 - Les liens « Ouvrir les réglages » (tableau de bord, menu) ouvrent la fenêtre sur la bonne entrée. Une saisie pas encore enregistrée dans Mon entreprise n'est pas perdue en passant d'une entrée à l'autre.
 - Reste : lot 2 (Préférences, Sauvegarde, Cet ordinateur en lignes), lot 3 (Bibliothèque, Cuisine), lot 4 (Mon entreprise). Les pastilles « ! » (dossier introuvable) et le nombre d'images à la corbeille, qui étaient sur les anciens onglets, reviendront dans la colonne de gauche.
+
+## 2026-12-11 — Réglages façon Notion, lot 2 : Préférences, Sauvegarde, Cet ordinateur
+- Préférences : chaque réglage tient sur une ligne (nom et explication à gauche, choix à droite). Thème, taille du texte, fond de la toile, force de l'aimant et ouverture d'un moodboard sont des menus déroulants ; « Réduire les animations » et « Aimantation » sont des interrupteurs ; les couleurs sont de petites pastilles alignées à droite.
+- Sauvegarde : deux sections, « Sauvegarde automatique » (dernière sauvegarde + « Sauvegarder maintenant », dossier + « Ouvrir ») et « Copies et restauration » (« Enregistrer… », « Restaurer… »). Les cartes ont disparu. Le message « Sauvegarde effectuée » s'affiche en bas de l'écran.
+- Cet ordinateur : un résumé avec « Revérifier » à droite, puis la liste des points vérifiés.
+- Relecture du design : les petites explications grises étaient trop pâles pour bien se lire ; elles sont un peu plus foncées dans les Réglages.
+- Reste : lot 3 (Bibliothèque, Cuisine), lot 4 (Mon entreprise).
