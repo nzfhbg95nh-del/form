@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { exportRecipes, importRecipes, recipeRows, scanRecipePhotos, type ExportResult, type ImportResult } from '@/biblio/lib/recipeFolderRun.ts'
 import { formatBytes } from '@/biblio/lib/vectors.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
-import { SettingsSection } from '@/components/SettingsUi'
+import { SettingRow, SettingsSection } from '@/components/SettingsUi'
 import { askConfirm } from '@/lib/confirm'
 import { useApp } from '@/store/app'
 
@@ -64,24 +64,28 @@ export function RecipeFolder({ disabled }: { disabled: boolean }) {
 
   return (
     <SettingsSection
-      title="Mes recettes dans le dossier « recette »"
+      title="Dossier « recette »"
       description={
         <>
-          Chaque recette a son dossier dans « recette » de la bibliothèque : <b>recette.json</b> (la recette complète, que Form relit pour reprendre tes recettes sur un autre ordinateur), <b>recette.md</b> (la même recette, lisible dans n'importe quel éditeur de texte) et ses photos. Ainsi, copier le dossier de la bibliothèque emporte aussi tes recettes.
-          {scan.photos > 0
-            ? ` ${plural(scan.photos, 'photo')} de ${plural(scan.recipes, 'recette')} (${formatBytes(scan.bytes)}) sont encore dans la base de données.`
-            : rows.length > 0 ? ' Toutes les photos de recettes sont dans le dossier.' : ''}
+          Chaque recette a son dossier dans « recette » de la bibliothèque : <b>recette.json</b> (la recette complète, que Form relit sur un autre ordinateur), <b>recette.md</b> (lisible dans n'importe quel éditeur de texte) et ses photos. Copier la bibliothèque emporte donc aussi tes recettes.
         </>
       }
     >
-      <div className="flex flex-wrap gap-2">
+      <SettingRow
+        label="Enregistrer mes recettes dans le dossier"
+        hint={scan.photos > 0
+          ? `${plural(scan.photos, 'photo')} de ${plural(scan.recipes, 'recette')} (${formatBytes(scan.bytes)}) sont encore dans la base de données.`
+          : rows.length > 0 ? 'Toutes les photos de recettes sont dans le dossier.' : 'Aucune recette pour le moment.'}
+      >
         <button className="btn" onClick={() => void save()} disabled={busy || !ready || rows.length === 0}>
-          <FolderDown size={16} /> {progress && progress.total > 0 ? `Rangement… ${nf.format(progress.done)} / ${nf.format(progress.total)}` : 'Enregistrer mes recettes dans le dossier'}
+          <FolderDown size={15} /> {progress && progress.total > 0 ? `Rangement… ${nf.format(progress.done)} / ${nf.format(progress.total)}` : 'Enregistrer'}
         </button>
+      </SettingRow>
+      <SettingRow label="Reprendre les recettes du dossier" hint="Ajoute les recettes du dossier qui manquent dans Form. Une recette déjà présente n'est jamais écrasée.">
         <button className="btn" onClick={() => void load()} disabled={busy || !ready}>
-          <FolderUp size={16} /> Reprendre les recettes du dossier
+          <FolderUp size={15} /> Reprendre
         </button>
-      </div>
+      </SettingRow>
       {layout && !layout.exists && <p className="mt-2 text-xs" style={{ color: '#d44c47' }}>Le dossier de la bibliothèque est introuvable : choisis-le d'abord.</p>}
       {exported && (
         <p className="mt-3 text-sm" style={muted}>

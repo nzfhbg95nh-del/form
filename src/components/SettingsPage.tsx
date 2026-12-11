@@ -12,6 +12,8 @@ import { GeneralSettings } from '@/components/SettingsView'
 import { SettingsHeader } from '@/components/SettingsUi'
 import { foldText, searchSettings, SETTINGS_GROUPS, settingsItem, type SettingsEntry } from '@/lib/settingsNav'
 import { useApp, type SettingsPageId } from '@/store/app'
+import { useLibrary } from '@/biblio/store/library.ts'
+import { useTrash } from '@/biblio/store/trash.ts'
 
 const ICONS: Record<SettingsPageId, LucideIcon> = {
   preferences: SlidersHorizontal,
@@ -75,6 +77,16 @@ export function SettingsPage() {
   const [query, setQuery] = useState('')
   const content = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  // Petites pastilles dans la colonne : « ! » si le dossier de la bibliothèque est introuvable, le nombre d'images à la corbeille.
+  const folderProblem = useLibrary((s) => s.root.trim() === '' || (!!s.layout && !s.layout.exists))
+  const trashCount = useTrash((s) => s.count)
+  useEffect(() => {
+    void Promise.resolve(useLibrary.getState().init()).catch(() => undefined)
+    void Promise.resolve(useTrash.getState().refresh()).catch(() => undefined)
+  }, [])
+  const badges: Partial<Record<SettingsPageId, { text: string; alert?: boolean }>> = {}
+  if (folderProblem) badges['library-folder'] = { text: '!', alert: true }
+  if (trashCount > 0) badges['library-clean'] = { text: new Intl.NumberFormat('fr-FR').format(trashCount) }
 
   // Un lien venu d'ailleurs (« Ouvrir les réglages » sur le tableau de bord…) ouvre la bonne entrée.
   useEffect(() => {
@@ -136,7 +148,16 @@ export function SettingsPage() {
                   return (
                     <button key={it.id} className="settings-nav-item" aria-current={!results && page === it.id ? 'page' : undefined} onClick={() => go(it.id)}>
                       <Icon size={16} />
-                      <span className="truncate">{it.label}</span>
+                      <span className="min-w-0 flex-1 truncate">{it.label}</span>
+                      {badges[it.id] && (
+                        <span
+                          className="shrink-0 rounded-full px-1.5 text-[11px] font-medium leading-[18px]"
+                          style={badges[it.id]!.alert ? { background: '#d44c47', color: '#fff' } : { background: 'color-mix(in srgb, var(--fg) 9%, transparent)', color: 'var(--fg-muted)' }}
+                          aria-label={badges[it.id]!.alert ? 'Dossier introuvable' : `${badges[it.id]!.text} à la corbeille`}
+                        >
+                          {badges[it.id]!.text}
+                        </span>
+                      )}
                     </button>
                   )
                 })}

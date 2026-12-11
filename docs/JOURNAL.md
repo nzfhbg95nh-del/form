@@ -1493,3 +1493,13 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Cet ordinateur : un résumé avec « Revérifier » à droite, puis la liste des points vérifiés.
 - Relecture du design : les petites explications grises étaient trop pâles pour bien se lire ; elles sont un peu plus foncées dans les Réglages.
 - Reste : lot 3 (Bibliothèque, Cuisine), lot 4 (Mon entreprise).
+
+## 2026-12-11 — Réglages façon Notion, lot 3 : Bibliothèque et Cuisine
+- Dossier : sections « Emplacement » (chemin + « Choisir… » / « Ouvrir », liste des sous-dossiers), « Mise à jour » (bouton « Mettre à jour » à droite, mise à jour automatique en menu déroulant), « En chiffres » (un nombre par ligne), « Déplacer ».
+- Téléchargement : sections « Instagram » et « Pinterest » (interrupteur, pseudo ou lien du profil, connexion), puis « Téléchargement » (télécharger les nouveautés, tout retélécharger, nouveautés à trier, téléchargement automatique, journal).
+- IA : « Confiance minimale » (curseur à droite, avec l'estimation en dessous du nom), « Refaire le classement », « Trier les Autres », « Annuler le classement automatique », chacun sur sa ligne.
+- Nettoyage : « Doublons » et « Corbeille » sur une ligne chacun.
+- Recettes : section « Dossier « recette » » avec « Enregistrer » et « Reprendre » sur deux lignes.
+- Colonne de gauche : de nouveau la pastille rouge « ! » sur Dossier quand la bibliothèque est introuvable, et le nombre d'images sur Nettoyage quand la corbeille n'est pas vide.
+- Non vu dans l'aperçu (il faut l'appli Windows) : Téléchargement, IA et la corbeille, qui ont besoin des fichiers de la bibliothèque.
+- Reste : lot 4 (Mon entreprise).

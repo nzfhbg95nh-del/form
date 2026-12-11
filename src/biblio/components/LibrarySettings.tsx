@@ -6,8 +6,8 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { desktopDir, documentDir } from '@tauri-apps/api/path'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
-import { Download, FolderOpen, RefreshCw, Shapes, Sparkles, Trash2 } from 'lucide-react'
-import { SettingsSection } from '@/components/SettingsUi'
+import { Download, FolderOpen, RefreshCw, Shapes, Trash2 } from 'lucide-react'
+import { SelectMenu, SettingRow, SettingsSection } from '@/components/SettingsUi'
 import { AUTO_FREQUENCIES, parseFrequency, type AutoFrequency } from '@/biblio/lib/autoUpdate.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
 import { formatBytes, formatSeconds } from '@/biblio/lib/vectors.ts'
@@ -24,10 +24,9 @@ const nf = new Intl.NumberFormat('fr-FR')
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border p-4" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
-      <div className="text-2xl font-semibold">{nf.format(value)}</div>
-      <div className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>{label}</div>
-    </div>
+    <SettingRow label={label}>
+      <span className="text-sm tabular-nums">{nf.format(value)}</span>
+    </SettingRow>
   )
 }
 
@@ -49,67 +48,75 @@ function AiSection() {
   const [cleared, setCleared] = useState<number | null>(null)
   const [sorting, setSorting] = useState(false)
   if (!status) return null
-  const muted = { color: 'var(--fg-muted)' }
   const downloading = status.downloading
   const partial = !status.model_ready && status.downloaded > 0
   const fr = new Intl.NumberFormat('fr-FR')
 
+  const pct = Math.round(threshold * 100)
+  const estimate = thresholdEstimate(threshold)
+
   return (
-    <SettingsSection title="Classement automatique par type" icon={<Sparkles size={16} />} description="Un modèle d'images tourne sur ton PC : aucune image ne quitte l'ordinateur. Les empreintes, les couleurs et le texte des vidéos se calculent tout seuls après chaque mise à jour.">
+    <div>
       {!status.model_ready && (downloading || partial || error) && (
-        <div className="mb-5">
-          <div className="text-sm" style={muted}>{downloading ? 'Téléchargement du modèle d\'images (une seule fois)…' : 'Le téléchargement du modèle d\'images s\'est arrêté.'}</div>
-          {!downloading && (
-            <button className="btn btn-primary mt-2" onClick={() => void download()}>
-              <Download size={16} /> Reprendre le téléchargement ({formatBytes(status.model_size)})
-            </button>
-          )}
-          {(downloading || partial) && (
-            <div className="mt-3">
-              <div className="text-xs" style={muted}>{formatBytes(downloading ? dlDone : status.downloaded)} / {formatBytes(status.model_size)}</div>
-              <ProgressBar done={downloading ? dlDone : status.downloaded} total={dlTotal || status.model_size} />
-            </div>
-          )}
+        <div className="mb-10">
+          <SettingRow
+            label={downloading ? "Téléchargement du modèle d'images" : "Le téléchargement du modèle d'images s'est arrêté"}
+            hint={(downloading || partial) ? `${formatBytes(downloading ? dlDone : status.downloaded)} / ${formatBytes(status.model_size)} (une seule fois)` : undefined}
+          >
+            {!downloading && <button className="btn btn-primary" onClick={() => void download()}><Download size={16} /> Reprendre ({formatBytes(status.model_size)})</button>}
+          </SettingRow>
+          {(downloading || partial) && <ProgressBar done={downloading ? dlDone : status.downloaded} total={dlTotal || status.model_size} />}
         </div>
       )}
       {status.model_ready && text && !text.ready && (text.downloading || text.downloaded > 0 || error) && (
-        <div className="mb-5">
-          <div className="text-sm" style={muted}>{text.downloading ? 'Téléchargement du modèle de texte (une seule fois)…' : 'Le téléchargement du modèle de texte s\'est arrêté.'}</div>
-          {!text.downloading && (
-            <button className="btn btn-primary mt-2" onClick={() => void downloadText()}>
-              <Download size={16} /> Reprendre le téléchargement ({formatBytes(text.total)})
-            </button>
-          )}
-          {text && (text.downloading || text.downloaded > 0) && (
-            <div className="mt-3 max-w-md">
-              <div className="text-xs" style={muted}>{formatBytes(text.downloading ? textDone : text.downloaded)} / {formatBytes(text.total)}</div>
-              <ProgressBar done={text.downloading ? textDone : text.downloaded} total={text.total} />
-            </div>
-          )}
+        <div className="mb-10">
+          <SettingRow
+            label={text.downloading ? 'Téléchargement du modèle de texte' : "Le téléchargement du modèle de texte s'est arrêté"}
+            hint={(text.downloading || text.downloaded > 0) ? `${formatBytes(text.downloading ? textDone : text.downloaded)} / ${formatBytes(text.total)} (une seule fois)` : undefined}
+          >
+            {!text.downloading && <button className="btn btn-primary" onClick={() => void downloadText()}><Download size={16} /> Reprendre ({formatBytes(text.total)})</button>}
+          </SettingRow>
+          {(text.downloading || text.downloaded > 0) && <ProgressBar done={text.downloading ? textDone : text.downloaded} total={text.total} />}
         </div>
       )}
-      <p className="text-sm" style={muted}>
-        Les images de tes tableaux gardent le type de leur tableau. Pour les autres, l'IA donne un type seulement si elle est assez sûre (en comparant avec ce que tu as rangé) ; elle repère aussi par description Typo, Recette et les astuces. Le reste, intriable, va dans « Autres ». Tu peux corriger image par image dans la vue détail.
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button className="btn" onClick={() => void classify()} disabled={classifying}>
-          <RefreshCw size={16} className={classifying ? 'spin' : ''} /> Refaire le classement
-        </button>
-        <button className="btn" onClick={() => void clearAuto().then((n) => setCleared(n))} disabled={classifying}>Annuler le classement automatique</button>
-        <SplitSlider small stacked format={(v) => `${v} %`} className="w-64" min={20} max={95} step={5} value={Math.round(threshold * 100)} onChange={(v) => void setThreshold(v / 100)} label="Confiance min." valueLabel={`${Math.round(threshold * 100)} %`} ariaLabel="Confiance minimale" />
-        <button className="btn" onClick={() => setSorting(true)} disabled={classifying}><Shapes size={15} /> Trier les Autres</button>
-      </div>
-      <p className="mt-2 text-xs" style={muted}>
-        À {Math.round(threshold * 100)} % : environ {thresholdEstimate(threshold).ranged} % des images rangées dans un type, avec {thresholdEstimate(threshold).right} % de bons types ; le reste va dans « Autres ». Plus haut, moins d'erreurs mais plus d'images dans « Autres ». (Mesuré sur tes images rangées ; « Refaire le classement » applique le réglage.)
-      </p>
-      {sorting && <TypeTriage onClose={() => setSorting(false)} />}
-      {classifying && <div className="mt-3 max-w-md"><div className="text-xs" style={muted}>Comparaison avec tes images rangées… {classDone} / {classTotal}</div><ProgressBar done={classDone} total={classTotal} /></div>}
-      <p className="mt-2 text-xs" style={muted}>
-        {lastClassify ? `Dernier classement : ${formatSeconds(lastClassify.seconds)}. ${fr.format(lastClassify.byNeighbours)} images hors tableau rangées par comparaison avec les ${fr.format(lastClassify.examples)} que tu as rangées ; ${fr.format(lastClassify.fallback)} dans « Autres » faute d'être sûre.${Object.keys(lastClassify.semantic).length > 0 ? ` Par description : ${Object.entries(lastClassify.semantic).map(([id, n]) => `${id} ${fr.format(n)}`).join(', ')}.` : ''}` : ''}
-        {cleared !== null ? ` Classement automatique annulé pour ${fr.format(cleared)} images.` : ''}
-      </p>
-      {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
-    </SettingsSection>
+
+      <SettingsSection
+        title="Classement automatique par type"
+        description="Les images de tes tableaux gardent le type de leur tableau. Pour les autres, l'IA donne un type seulement si elle est assez sûre (en comparant avec ce que tu as rangé) ; elle repère aussi par description Typo, Recette et les astuces. Le reste va dans « Autres ». Tu peux corriger image par image dans la vue détail."
+      >
+        <SettingRow
+          label="Confiance minimale"
+          hint={`À ${pct} % : environ ${estimate.ranged} % des images rangées dans un type, avec ${estimate.right} % de bons types. Plus haut, moins d'erreurs mais plus d'images dans « Autres ».`}
+        >
+          <SplitSlider small label="" format={(v) => `${v} %`} className="w-48" min={20} max={95} step={5} value={pct} onChange={(v) => void setThreshold(v / 100)} valueLabel={`${pct} %`} ariaLabel="Confiance minimale" />
+        </SettingRow>
+        <SettingRow
+          label="Refaire le classement"
+          hint={lastClassify
+            ? `Dernier classement : ${formatSeconds(lastClassify.seconds)}. ${fr.format(lastClassify.byNeighbours)} images rangées par comparaison avec les ${fr.format(lastClassify.examples)} que tu as rangées ; ${fr.format(lastClassify.fallback)} dans « Autres ».${Object.keys(lastClassify.semantic).length > 0 ? ` Par description : ${Object.entries(lastClassify.semantic).map(([id, n]) => `${id} ${fr.format(n)}`).join(', ')}.` : ''}`
+            : 'Applique la confiance minimale choisie ci-dessus.'}
+        >
+          <button className="btn" onClick={() => void classify()} disabled={classifying}><RefreshCw size={15} className={classifying ? 'spin' : ''} /> Refaire</button>
+        </SettingRow>
+        {classifying && (
+          <div className="pb-3">
+            <div className="settings-hint text-xs">Comparaison avec tes images rangées… {classDone} / {classTotal}</div>
+            <ProgressBar done={classDone} total={classTotal} />
+          </div>
+        )}
+        <SettingRow label="Trier les « Autres »" hint="Ranger toi-même les images que l'IA n'a pas su classer.">
+          <button className="btn" onClick={() => setSorting(true)} disabled={classifying}><Shapes size={15} /> Trier</button>
+        </SettingRow>
+        <SettingRow
+          label="Annuler le classement automatique"
+          hint={cleared !== null ? `Classement automatique annulé pour ${fr.format(cleared)} images.` : 'Retire les types donnés par l\'IA. Ceux que tu as choisis toi-même restent.'}
+        >
+          <button className="btn" onClick={() => void clearAuto().then((n) => setCleared(n))} disabled={classifying}>Annuler</button>
+        </SettingRow>
+        {sorting && <TypeTriage onClose={() => setSorting(false)} />}
+        {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+      </SettingsSection>
+    </div>
   )
 }
 
@@ -121,8 +128,13 @@ function TrashSection({ onOpen }: { onOpen: () => void }) {
     void refresh()
   }, [refresh])
   return (
-    <SettingsSection title="Corbeille" icon={<Trash2 size={16} />} description={count === 0 ? 'La corbeille est vide.' : `${nf.format(count)} image${count > 1 ? 's' : ''} à la corbeille : elles ont disparu de la bibliothèque mais leurs fichiers sont intacts.`}>
-      <button className="btn" onClick={onOpen}>Ouvrir la corbeille</button>
+    <SettingsSection title="Corbeille">
+      <SettingRow
+        label={count === 0 ? 'La corbeille est vide' : `${nf.format(count)} image${count > 1 ? 's' : ''} à la corbeille`}
+        hint="Elles ont disparu de la bibliothèque, mais leurs fichiers sont intacts."
+      >
+        <button className="btn" onClick={onOpen}><Trash2 size={15} /> Ouvrir la corbeille</button>
+      </SettingRow>
     </SettingsSection>
   )
 }
@@ -145,20 +157,15 @@ function AutoUpdate() {
     void setSetting('library_auto_update', next === 'never' ? '0' : '1')
   }
   return (
-    <div>
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Mettre à jour la bibliothèque automatiquement :</span>
-        <select className="lib-input" value={frequency} onChange={(e) => choose(e.target.value as AutoFrequency)} aria-label="Fréquence de la mise à jour automatique">
-          {AUTO_FREQUENCIES.map((f) => (
-            <option key={f.id} value={f.id}>{f.label}</option>
-          ))}
-        </select>
-      </label>
-      <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
-        Quelques secondes après l'ouverture de Form, quand c'est le moment, Form cherche les nouveaux fichiers de ta bibliothèque, fait leurs miniatures, calcule leurs empreintes d'IA et leurs couleurs, lit le texte des vidéos et les classe. Rien ne se lance s'il n'y a rien de nouveau. Le bouton « Mettre à jour la bibliothèque » fonctionne toujours, quel que soit ce choix.
-        {frequency !== 'never' && frequency !== 'startup' && (lastDay ? ` Dernière mise à jour automatique : ${lastDay.split('-').reverse().join('/')}.` : ' Aucune mise à jour automatique faite pour le moment.')}
-      </p>
-    </div>
+    <SettingRow
+      label="Mise à jour automatique"
+      hint={
+        'Quelques secondes après l\'ouverture de Form, quand c\'est le moment. Rien ne se lance s\'il n\'y a rien de nouveau.'
+        + (frequency !== 'never' && frequency !== 'startup' ? (lastDay ? ` Dernière : ${lastDay.split('-').reverse().join('/')}.` : ' Aucune pour le moment.') : '')
+      }
+    >
+      <SelectMenu items={AUTO_FREQUENCIES} value={frequency} onChange={choose} label="Fréquence de la mise à jour automatique" />
+    </SettingRow>
   )
 }
 
@@ -224,12 +231,10 @@ export function LibrarySettings({ part }: { part: Part }) {
   if (trashOpen) return <TrashView onBack={() => setTrashOpen(false)} />
   if (dupesOpen) return <DuplicatesView onBack={() => setDupesOpen(false)} />
 
-  const muted = { color: 'var(--fg-muted)' }
-
   return (
     <div>
       {(missingFolder || noFolder) && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border p-4 text-sm" style={{ borderColor: '#d44c47', background: 'color-mix(in srgb, #d44c47 8%, transparent)' }}>
+        <div className="mb-10 flex flex-wrap items-center gap-3 rounded-lg px-4 py-3 text-sm" style={{ background: 'color-mix(in srgb, #d44c47 9%, transparent)' }}>
           <span className="min-w-0 flex-1">
             {noFolder ? 'Aucun dossier choisi : Form ne sait pas où est ta bibliothèque.' : 'Le dossier de la bibliothèque est introuvable (disque débranché ou dossier déplacé ?).'}
           </span>
@@ -238,72 +243,78 @@ export function LibrarySettings({ part }: { part: Part }) {
         </div>
       )}
 
-      <div className="[&>section]:!mt-0">
+      <div>
         {part === 'folder' && (
           <>
-            <SettingsSection title="Mon dossier Bibliotheque" description="Tout est dedans. Form ne retient que son chemin : après l'avoir déplacé, redonne-le ici et rien ne casse.">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1 truncate rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--border)' }} title={root}>{root || 'Aucun dossier choisi'}</div>
-                <button className="btn" onClick={() => void choose()} disabled={busy}><FolderOpen size={16} /> Choisir…</button>
+            <SettingsSection title="Emplacement">
+              <SettingRow
+                label="Dossier « Bibliotheque »"
+                hint={
+                  <>
+                    <span className="block truncate" title={root}>{root || 'Aucun dossier choisi'}</span>
+                    <span className="mt-0.5 block">Form ne retient que son chemin : après l'avoir déplacé, redonne-le ici et rien ne casse.</span>
+                  </>
+                }
+              >
+                <button className="btn" onClick={() => void choose()} disabled={busy}><FolderOpen size={15} /> Choisir…</button>
                 <button className="btn" onClick={() => void reveal()} disabled={noFolder || missingFolder}>Ouvrir</button>
-              </div>
-              {note && <p className="mt-2 text-xs" style={{ color: '#d44c47' }}>{note}</p>}
-              <ul className="mt-4 space-y-1 text-sm">
-                {FOLDERS.map(([name, use]) => (
-                  <li key={name} className="flex gap-2">
-                    <b className="w-36 shrink-0">{name}</b>
-                    <span style={muted}>{use}</span>
-                  </li>
-                ))}
-              </ul>
-              {layout?.exists && (
-                <p className="mt-3 text-xs" style={muted}>
-                  {layout.cache_in_library ? 'Le cache est dans la bibliothèque.' : 'Le cache (miniatures, modèle d\'IA) est encore sur le disque C: : « Déplacer ma bibliothèque… » le range dans la bibliothèque.'}
-                </p>
-              )}
-              <p className="mt-2 text-xs" style={muted}>Form lit tes enregistrements sans les modifier. Seule exception, « Supprimer définitivement » : le fichier part dans la Corbeille Windows.</p>
+              </SettingRow>
+              {note && <p className="pb-2 text-xs" style={{ color: '#d44c47' }}>{note}</p>}
+              <SettingRow
+                stack
+                label="Ce qu'il contient"
+                hint={
+                  (layout?.exists
+                    ? (layout.cache_in_library ? 'Le cache est dans la bibliothèque. ' : 'Le cache est encore sur le disque C: : « Déplacer ma bibliothèque… » le range dans la bibliothèque. ')
+                    : '')
+                  + 'Form lit tes enregistrements sans les modifier. Seule exception, « Supprimer définitivement » : le fichier part dans la Corbeille Windows.'
+                }
+              >
+                <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+                  {FOLDERS.map(([name, use]) => (
+                    <div key={name} className="contents">
+                      <dt>{name}</dt>
+                      <dd className="settings-hint">{use}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </SettingRow>
             </SettingsSection>
-            <SettingsSection title="Mettre à jour" description="Form cherche les nouveaux fichiers de ta bibliothèque, fait leurs miniatures, calcule leurs empreintes d'IA et leurs couleurs, lit le texte des vidéos et les classe. Rien ne se lance s'il n'y a rien de nouveau.">
-              <div className="flex items-center gap-3">
+
+            <SettingsSection title="Mise à jour">
+              <SettingRow
+                label="Mettre à jour la bibliothèque"
+                hint={lastResult && !busy
+                  ? `Dernière mise à jour : ${nf.format(lastResult.scanned)} fichiers lus, ${nf.format(lastResult.added)} nouveaux, ${nf.format(lastResult.missing)} disparus.`
+                  : 'Cherche les nouveaux fichiers, fait leurs miniatures, leurs empreintes d\'IA et leurs couleurs, lit le texte des vidéos et les classe.'}
+              >
                 <button className="btn btn-primary" onClick={() => void update()} disabled={busy || noFolder}>
-                  <RefreshCw size={16} className={phase === 'sync' ? 'spin' : ''} /> Mettre à jour la bibliothèque
+                  <RefreshCw size={15} className={phase === 'sync' ? 'spin' : ''} /> Mettre à jour
                 </button>
-                {busy && (
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs" style={muted}>{label}{total > 0 ? ` ${nf.format(done)} / ${nf.format(total)}` : ''}</div>
-                    <ProgressBar done={done} total={total} />
-                  </div>
-                )}
-              </div>
-              {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
-              {lastResult && !busy && (
-                <p className="mt-3 text-sm" style={muted}>
-                  Dernière mise à jour : {nf.format(lastResult.scanned)} fichiers lus, {nf.format(lastResult.added)} nouveaux, {nf.format(lastResult.missing)} disparus.
-                </p>
-              )}
-              <div className="mt-5 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
-                <AutoUpdate />
-              </div>
-            </SettingsSection>
-            {stats && (
-              <SettingsSection title="Ma bibliothèque en chiffres">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Stat label="Blocs (images, vidéos, carrousels)" value={stats.blocks} />
-                  <Stat label="Fichiers" value={stats.files} />
-                  <Stat label="Collections automatiques" value={stats.collections} />
-                  <Stat label="Fichiers introuvables" value={stats.missing} />
+              </SettingRow>
+              {busy && (
+                <div className="pb-3">
+                  <div className="settings-hint text-xs">{label}{total > 0 ? ` ${nf.format(done)} / ${nf.format(total)}` : ''}</div>
+                  <ProgressBar done={done} total={total} />
                 </div>
+              )}
+              {error && <p className="pb-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+              <AutoUpdate />
+            </SettingsSection>
+
+            {stats && (
+              <SettingsSection title="En chiffres">
+                <Stat label="Blocs (images, vidéos, carrousels)" value={stats.blocks} />
+                <Stat label="Fichiers" value={stats.files} />
+                <Stat label="Collections automatiques" value={stats.collections} />
+                <Stat label="Fichiers introuvables" value={stats.missing} />
               </SettingsSection>
             )}
             <MoveLibrary disabled={busy} />
           </>
         )}
 
-        {part === 'download' && (
-          <div className="mb-5 rounded-xl border border-[var(--border)] px-5">
-            <SaverSection />
-          </div>
-        )}
+        {part === 'download' && <SaverSection />}
 
         {part === 'recipes' && <RecipeFolder disabled={busy} />}
 
@@ -311,8 +322,10 @@ export function LibrarySettings({ part }: { part: Part }) {
 
         {part === 'clean' && (
           <>
-            <SettingsSection title="Doublons" description="Trouve les images en double (identiques ou presque) et te laisse choisir lesquelles garder. Les autres partent dans la Corbeille Windows, jamais effacées pour de bon.">
-              <button className="btn" onClick={() => setDupesOpen(true)}>Chercher les doublons</button>
+            <SettingsSection title="Doublons">
+              <SettingRow label="Images en double" hint="Trouve les images identiques ou presque, et te laisse choisir lesquelles garder. Les autres partent dans la Corbeille Windows, jamais effacées pour de bon.">
+                <button className="btn" onClick={() => setDupesOpen(true)}>Chercher les doublons</button>
+              </SettingRow>
             </SettingsSection>
             <TrashSection onOpen={() => setTrashOpen(true)} />
           </>

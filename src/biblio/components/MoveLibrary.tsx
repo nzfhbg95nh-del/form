@@ -7,7 +7,7 @@ import {
   type MovePreview, type MoveProgress, type MoveResult,
 } from '@/biblio/lib/relocatePure.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
-import { SettingsSection } from '@/components/SettingsUi'
+import { SettingRow, SettingsSection } from '@/components/SettingsUi'
 
 type Step =
   | { kind: 'idle' }
@@ -61,16 +61,20 @@ export function MoveLibrary({ disabled }: { disabled: boolean }) {
   const muted = { color: 'var(--fg-muted)' }
 
   return (
-    <SettingsSection title="Déplacer la bibliothèque" description="Copie tout le dossier (Instagram, Pinterest, images ajoutées, recette, cache) vers un autre disque ou dossier, vérifie chaque fichier, puis Form s'y rend. L'ancien dossier reste intact : tu l'effaceras toi-même quand tu auras vérifié. Un déplacement interrompu reprend là où il s'est arrêté.">
-
-      {(step.kind === 'idle' || step.kind === 'checking') && (
-        <button className="btn mt-3" onClick={() => void pick()} disabled={disabled || step.kind === 'checking'}>
-          <FolderOpen size={16} /> {step.kind === 'checking' ? 'Vérification…' : 'Déplacer ma bibliothèque…'}
-        </button>
-      )}
+    <SettingsSection title="Déplacer">
+      <SettingRow
+        label="Déplacer la bibliothèque"
+        hint="Copie tout le dossier vers un autre disque ou dossier, vérifie chaque fichier, puis Form s'y rend. L'ancien dossier reste intact : tu l'effaceras toi-même. Un déplacement interrompu reprend là où il s'est arrêté."
+      >
+        {(step.kind === 'idle' || step.kind === 'checking') && (
+          <button className="btn" onClick={() => void pick()} disabled={disabled || step.kind === 'checking'}>
+            <FolderOpen size={15} /> {step.kind === 'checking' ? 'Vérification…' : 'Déplacer…'}
+          </button>
+        )}
+      </SettingRow>
 
       {step.kind === 'confirm' && (
-        <div className="mt-3 rounded-lg border p-4 text-sm" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-1 rounded-lg p-4 text-sm" style={{ background: 'var(--bg-side)' }}>
           <div>Nouvel emplacement : <span className="font-medium break-all">{step.to}</span></div>
           <div className="mt-1" style={muted}>{describePreview(step.preview)}</div>
           {step.preview.error && <div className="mt-2" style={{ color: '#d44c47' }}>{step.preview.error}</div>}
@@ -82,7 +86,7 @@ export function MoveLibrary({ disabled }: { disabled: boolean }) {
       )}
 
       {step.kind === 'moving' && (
-        <div className="mt-3 rounded-lg border p-4 text-sm" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-1 rounded-lg p-4 text-sm" style={{ background: 'var(--bg-side)' }}>
           <div className="break-all">Copie vers {step.to}</div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-hover)' }}>
             <div className="h-full rounded-full transition-all" style={{ width: `${step.progress ? progressPercent(step.progress) : 100}%`, background: 'var(--accent)', opacity: step.progress ? 1 : 0.4 }} />
@@ -94,7 +98,7 @@ export function MoveLibrary({ disabled }: { disabled: boolean }) {
       )}
 
       {step.kind === 'done' && (
-        <div className="mt-3 rounded-lg border p-4 text-sm" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-1 rounded-lg p-4 text-sm" style={{ background: 'var(--bg-side)' }}>
           <div>{describeResult(step.result)}</div>
           {step.switched && <div className="mt-1" style={muted}>Form pointe maintenant vers {step.to} et relit la bibliothèque.</div>}
           {step.result.errors.length > 0 && (

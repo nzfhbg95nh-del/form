@@ -10,10 +10,10 @@ import { adoptCookies, ALERT_KEY, DOWNLOAD_FREQUENCY_KEY, DOWNLOAD_LAST_DAY_KEY,
 import { useAi } from '@/biblio/store/ai.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
 import { useTriage } from '@/biblio/store/triage.ts'
+import { SelectMenu, SettingRow, SettingsSection, Toggle } from '@/components/SettingsUi'
 
 const nf = new Intl.NumberFormat('fr-FR')
-const input = 'min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm outline-none focus:border-[var(--accent)]'
-const inputStyle = { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }
+const input = 'lib-input rounded-lg px-3 py-1.5 text-sm outline-none disabled:opacity-50'
 const MAX_LINES = 200
 
 interface Line {
@@ -56,11 +56,15 @@ function LoginRow({ site, disabled, onFile }: { site: Site; disabled: boolean; o
   }, [site])
   const name = SITE_NAMES[site]
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button className="btn" onClick={() => { setError(null); void loginOpen(site).catch((e) => setError(String(e))) }} disabled={disabled}>
-        {status?.connected ? `Me reconnecter à ${name}` : `Me connecter à ${name}`}
-      </button>
-      <span className="text-sm" style={{ color: status?.connected ? '#2b8a3e' : 'var(--fg-muted)' }}>{loginLabel(status)}</span>
+    <SettingRow
+      label="Connexion"
+      hint={
+        <>
+          <span style={{ color: status?.connected ? '#2b8a3e' : undefined }}>{loginLabel(status)}</span>
+          {error && <span className="mt-0.5 block" style={{ color: '#d44c47' }}>{error}</span>}
+        </>
+      }
+    >
       {!status?.connected && (
         <button
           className="btn"
@@ -78,11 +82,13 @@ function LoginRow({ site, disabled, onFile }: { site: Site; disabled: boolean; o
           }}
           disabled={disabled}
         >
-          Reprendre la connexion de l'autre Form
+          Reprendre l'autre Form
         </button>
       )}
-      {error && <span className="text-xs" style={{ color: '#d44c47' }}>{error}</span>}
-    </div>
+      <button className={'btn' + (status?.connected ? '' : ' btn-primary')} onClick={() => { setError(null); void loginOpen(site).catch((e) => setError(String(e))) }} disabled={disabled}>
+        {status?.connected ? 'Me reconnecter' : `Me connecter à ${name}`}
+      </button>
+    </SettingRow>
   )
 }
 
@@ -100,22 +106,18 @@ function AutoDownloadOption() {
   }, [])
   if (frequency === null) return null
   return (
-    <div className="mt-5 rounded-lg border p-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
-      <label className="flex flex-wrap items-center gap-2 font-medium">
-        Télécharger mes nouveaux enregistrements automatiquement :
-        <select className="lib-input" value={frequency} onChange={(e) => { const f = e.target.value as AutoFrequency; setFrequency(f); void setSetting(DOWNLOAD_FREQUENCY_KEY, f) }} aria-label="Fréquence du téléchargement automatique">
-          {DOWNLOAD_FREQUENCIES.map((f) => (
-            <option key={f.id} value={f.id}>{f.label}</option>
-          ))}
-        </select>
-      </label>
-      <p className="mt-1" style={{ color: 'var(--fg-muted)' }}>
-        Quelques secondes après l'ouverture de Form, quand c'est le moment, avec les mêmes règles que le bouton ci-dessous (seulement les nouveautés). Il faut être connecté ci-dessus ; si la connexion a expiré, Form te le dit ici et saute ce site.
-        Les pauses entre fichiers limitent le risque pour ton compte, mais Instagram n'aime pas les téléchargements automatiques : une fois par semaine est raisonnable.
-        {frequency !== 'never' && (last ? ` Dernier téléchargement automatique : ${last.split('-').reverse().join('/')}.` : ' Aucun téléchargement automatique fait pour le moment.')}
-      </p>
-      {alert && <p className="mt-2" style={{ color: '#d9730d' }}>{alert}</p>}
-    </div>
+    <>
+      <SettingRow
+        label="Téléchargement automatique"
+        hint={
+          'Quelques secondes après l\'ouverture de Form, quand c\'est le moment, seulement les nouveautés. Il faut être connecté. Instagram n\'aime pas les téléchargements automatiques : une fois par semaine est raisonnable.'
+          + (frequency !== 'never' ? (last ? ` Dernier : ${last.split('-').reverse().join('/')}.` : ' Aucun pour le moment.') : '')
+        }
+      >
+        <SelectMenu items={DOWNLOAD_FREQUENCIES} value={frequency} label="Fréquence du téléchargement automatique" onChange={(f) => { setFrequency(f); void setSetting(DOWNLOAD_FREQUENCY_KEY, f) }} />
+      </SettingRow>
+      {alert && <p className="pb-3 text-sm" style={{ color: '#d9730d' }}>{alert}</p>}
+    </>
   )
 }
 
@@ -193,57 +195,60 @@ export function SaverSection() {
   }
 
   return (
-    <div className="py-4">
-      <h2 className="text-base font-semibold">Télécharger mes enregistrements</h2>
-      <p className="mt-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-        Form télécharge tes enregistrés Instagram et tes épingles Pinterest dans ton dossier « Bibliotheque » ({root || 'dossier non choisi'}), rangés dans « instagram » et « pinterest ».
-        Seules les nouveautés sont téléchargées.
-        Tu te connectes à chaque site <b>une seule fois</b> dans une petite fenêtre de Form : tu tapes ton mot de passe toi-même sur le site, Form ne le voit jamais.
-        Il garde seulement la session et fait des pauses entre les fichiers pour ne pas gêner ton compte.
+    <div>
+      <p className="settings-hint mb-10 max-w-[64ch] text-[13px] leading-relaxed">
+        Les fichiers arrivent dans « instagram » et « pinterest » de ta bibliothèque ({root || 'dossier non choisi'}). Seules les nouveautés sont téléchargées.
+        Tu te connectes à chaque site <b>une seule fois</b>, dans une petite fenêtre de Form : tu tapes ton mot de passe toi-même sur le site, Form ne le voit jamais.
+        Il fait des pauses entre les fichiers pour ne pas gêner ton compte.
       </p>
-
 
       {loaded && (
         <>
-          <div className="mt-4">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={s.doIg} onChange={(e) => change({ doIg: e.target.checked })} disabled={running} /> Instagram : mes enregistrés
-            </label>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="w-28 shrink-0 text-sm" style={{ color: 'var(--fg-muted)' }}>Pseudo</span>
-              <input className={input} style={inputStyle} value={s.igUser} onChange={(e) => change({ igUser: e.target.value })} placeholder="ton pseudo Instagram" disabled={running || !s.doIg} aria-label="Pseudo Instagram" />
-            </div>
+          <SettingsSection title="Instagram">
+            <SettingRow label="Mes enregistrés" hint="Télécharger les publications que tu as enregistrées.">
+              <Toggle label="Télécharger mes enregistrés Instagram" checked={s.doIg} onChange={(doIg) => change({ doIg })} disabled={running} />
+            </SettingRow>
+            <SettingRow label="Pseudo">
+              <input className={input + ' w-64'} value={s.igUser} onChange={(e) => change({ igUser: e.target.value })} placeholder="ton pseudo Instagram" disabled={running || !s.doIg} aria-label="Pseudo Instagram" />
+            </SettingRow>
             <LoginRow site="instagram" disabled={running || !s.doIg} onFile={(f) => { if (s.igCookies !== f) { change({ igCookies: f }); void adoptCookies('instagram', f) } }} />
-          </div>
+          </SettingsSection>
 
-          <div className="mt-5">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={s.doPin} onChange={(e) => change({ doPin: e.target.checked })} disabled={running} /> Pinterest : mes épingles et mes tableaux
-            </label>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="w-28 shrink-0 text-sm" style={{ color: 'var(--fg-muted)' }}>Lien du profil</span>
-              <input className={input} style={inputStyle} value={s.pinUrl} onChange={(e) => change({ pinUrl: e.target.value })} placeholder="https://www.pinterest.com/monpseudo/ (ou un seul tableau)" disabled={running || !s.doPin} aria-label="Lien du profil Pinterest" />
-            </div>
+          <SettingsSection title="Pinterest">
+            <SettingRow label="Mes épingles et mes tableaux">
+              <Toggle label="Télécharger mes épingles Pinterest" checked={s.doPin} onChange={(doPin) => change({ doPin })} disabled={running} />
+            </SettingRow>
+            <SettingRow label="Lien du profil" hint="Ou le lien d'un seul tableau.">
+              <input className={input + ' w-72'} value={s.pinUrl} onChange={(e) => change({ pinUrl: e.target.value })} placeholder="https://www.pinterest.com/monpseudo/" disabled={running || !s.doPin} aria-label="Lien du profil Pinterest" />
+            </SettingRow>
             <LoginRow site="pinterest" disabled={running || !s.doPin} onFile={(f) => { if (s.pinCookies !== f) { change({ pinCookies: f }); void adoptCookies('pinterest', f) } }} />
-          </div>
+          </SettingsSection>
 
-          <AutoDownloadOption />
-
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button className="btn btn-primary" onClick={() => void start()} disabled={running}><Download size={16} /> {running ? 'Téléchargement…' : 'Télécharger les nouveautés'}</button>
-            {!running && <button className="btn" onClick={() => void start(true)} title="Reparcourt tout et retélécharge les fichiers qui manquent"><RotateCcw size={15} /> Tout retélécharger</button>}
-            {running && <button className="btn" onClick={() => void invoke('saver_stop')}><Square size={14} /> Arrêter</button>}
-            {(running || message) && <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>{running ? `${nf.format(counts.new)} nouveaux · ${nf.format(counts.skipped)} déjà présents` : message}</span>}
-          </div>
-          {!running && <TriageButton />}
-          {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
-          {lines.length > 0 && (
-            <div ref={logRef} className="mt-3 max-h-56 overflow-auto rounded-md border p-2 font-mono text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }} aria-label="Journal du téléchargement">
-              {lines.map((l, i) => (
-                <div key={i} className="whitespace-pre-wrap break-all" style={{ color: l.kind === 'log' ? '#d9730d' : l.kind === 'title' ? 'var(--fg)' : 'var(--fg-muted)', fontWeight: l.kind === 'title' ? 600 : 400 }}>{l.text}</div>
-              ))}
-            </div>
-          )}
+          <SettingsSection title="Téléchargement">
+            <SettingRow
+              label="Télécharger les nouveautés"
+              hint={running ? `${nf.format(counts.new)} nouveaux, ${nf.format(counts.skipped)} déjà présents` : message ?? 'Seulement ce qui n\'est pas encore dans la bibliothèque. La bibliothèque se met à jour ensuite.'}
+            >
+              {running
+                ? <button className="btn" onClick={() => void invoke('saver_stop')}><Square size={14} /> Arrêter</button>
+                : <button className="btn btn-primary" onClick={() => void start()}><Download size={15} /> Télécharger</button>}
+            </SettingRow>
+            {!running && (
+              <SettingRow label="Tout retélécharger" hint="Reparcourt tout et retélécharge les fichiers qui manquent.">
+                <button className="btn" onClick={() => void start(true)}><RotateCcw size={15} /> Tout retélécharger</button>
+              </SettingRow>
+            )}
+            {!running && <TriageButton />}
+            <AutoDownloadOption />
+            {error && <p className="pb-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+            {lines.length > 0 && (
+              <div ref={logRef} className="mt-2 max-h-56 overflow-auto rounded-lg p-3 font-mono text-xs" style={{ background: 'var(--bg-side)' }} aria-label="Journal du téléchargement">
+                {lines.map((l, i) => (
+                  <div key={i} className="whitespace-pre-wrap break-all" style={{ color: l.kind === 'log' ? '#d9730d' : l.kind === 'title' ? 'var(--fg)' : 'var(--fg-muted)', fontWeight: l.kind === 'title' ? 600 : 400 }}>{l.text}</div>
+                ))}
+              </div>
+            )}
+          </SettingsSection>
         </>
       )}
     </div>
@@ -260,9 +265,8 @@ function TriageButton() {
   }, [lastResult, phase])
   if (count === 0) return null
   return (
-    <div className="mt-3 flex items-center gap-3 text-sm">
-      <span>{nf.format(count)} nouvelle{count > 1 ? 's' : ''} image{count > 1 ? 's' : ''} à trier.</span>
+    <SettingRow label={`${nf.format(count)} nouvelle${count > 1 ? 's' : ''} image${count > 1 ? 's' : ''} à trier`} hint="Ranger rapidement ce qui vient d'arriver.">
       <button className="btn" onClick={() => useTriage.getState().show()}>Trier les nouveautés</button>
-    </div>
+    </SettingRow>
   )
 }
