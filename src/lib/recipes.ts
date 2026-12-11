@@ -112,9 +112,7 @@ export function normalizeRecipesSchema(schema: Schema): Schema {
 export type RecipeSort = 'name' | 'rating' | 'prep' | 'difficulty' | 'added'
 export const RECIPE_SORTS: { id: RecipeSort; label: string }[] = [
   { id: 'name', label: 'Nom' },
-  { id: 'rating', label: 'Note' },
   { id: 'prep', label: 'Temps de préparation' },
-  { id: 'difficulty', label: 'Difficulté' },
   { id: 'added', label: "Date d'ajout" },
 ]
 

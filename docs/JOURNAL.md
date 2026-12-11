@@ -1575,3 +1575,18 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Dans Ma semaine, le « + » d'une case ouvre toujours la grande fenêtre de choix (propositions puis liste complète), avec le même réglage de repas et l'aperçu des restes.
 - Vu dans l'aperçu : la fenêtre, l'aperçu des restes qui saute un repas déjà prévu, et le message de confirmation.
 - Reste : lot 4 (écran Cuisine : Aujourd'hui et la galerie réunis).
+
+## 2026-12-12 — Cuisine repensée, lot 4 : l'écran Cuisine
+- Les onglets sont maintenant **Cuisine**, **Ma semaine** et **Nutrition**. L'ancien onglet « Aujourd'hui » et la galerie de recettes forment un seul écran, « Cuisine ».
+- De haut en bas, l'écran Cuisine montre :
+  - le titre et la date, avec le bouton « Nouvelle recette » ;
+  - « De saison » sur une seule ligne (les 10 premiers produits, puis « + N autres ») ;
+  - « À cueillir autour de Tournai », qui se déplie (Form se souvient si c'est ouvert) ;
+  - les idées pour aujourd'hui ;
+  - les idées de meal prep, puis « Mes meal preps » avec un bouton « Prévoir » sur chacun (à partir de demain, sans rien écraser) ;
+  - **Mes recettes** : la galerie avec les photos, gardée.
+- Les catégories sont maintenant des pastilles au-dessus de la recherche (« Tout », puis chaque catégorie avec son nombre de recettes, puis « Gérer »). Un clic n'affiche que cette catégorie. L'écran séparé d'une catégorie est supprimé : dans « Gérer », un clic sur une catégorie filtre la galerie.
+- Les étoiles et la difficulté ne sont plus sur les cartes. Les tris « Note » et « Difficulté » sont retirés.
+- Les Notes rapides sont en bas de l'écran et se replient (Form se souvient si elles sont ouvertes).
+- Vu dans l'aperçu avec 4 fausses recettes : écran complet, pastilles et galerie.
+- Reste : lot 5 (Nutrition intégrée à Ma semaine), puis lot 6 (nettoyage).

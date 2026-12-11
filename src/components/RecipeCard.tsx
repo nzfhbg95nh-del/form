@@ -4,8 +4,6 @@ import { coverStyle } from '@/components/PagePickers'
 import { displayUrl } from '@/biblio/lib/libraryUrl.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
 import { firstImageUrl } from '@/lib/content'
-import { parseValues } from '@/lib/database'
-import { RECIPE } from '@/lib/recipes'
 import { dishTitle } from '@/lib/vegTitle'
 import { displayTitle } from '@/lib/lastEdit'
 import type { ObjectRow } from '@/lib/types'
@@ -30,11 +28,6 @@ const TONES: Record<CardBadge['tone'], React.CSSProperties> = {
 /** `badges` et `minutes` : vignettes posées sur la photo (de saison, végé, temps), sans changer la hauteur des cartes. */
 export function RecipeCard({ row, tall = false, badges = [], minutes = null }: { row: ObjectRow; tall?: boolean; badges?: CardBadge[]; minutes?: number | null }) {
   const select = useApp((s) => s.select)
-  const v = parseValues(row.properties)
-  const stars = /^r([1-5])$/.exec(String(v[RECIPE.rating] ?? ''))
-  const diff = { d1: 'Facile', d2: 'Moyen', d3: 'Difficile' }[String(v[RECIPE.difficulty] ?? '') as 'd1']
-  // Pas de temps sur la fiche : il changerait la hauteur des cartes (le temps reste dans la propriété « Préparation » de la recette).
-  const info = [stars ? '★'.repeat(Number(stars[1])) : '', diff ?? ''].filter(Boolean).join(' · ')
   // Les photos rangées dans la bibliothèque n'ont d'adresse qu'une fois le dossier connu : la carte se met à jour à ce moment-là.
   useLibrary((s) => s.root + s.ready)
   const photo = row.cover ? null : displayUrl(firstImageUrl(row.content, `${row.id}:${row.updated_at}`))
@@ -61,7 +54,6 @@ export function RecipeCard({ row, tall = false, badges = [], minutes = null }: {
       {/* Hauteur fixe : toutes les fiches ont la même dimension, qu'elles aient une note ou une difficulté ou non. */}
       <div className="flex h-10 flex-col justify-center px-3">
         <div className="truncate text-sm font-medium" title={dishTitle(row) !== displayTitle(row.title) ? `Version végé de « ${displayTitle(row.title)} »` : undefined}>{dishTitle(row)}</div>
-        {info && <div className="truncate text-xs leading-4 text-[var(--fg-soft)]">{info}</div>}
       </div>
     </button>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, CalendarPlus, Check, ChefHat, Clock, Lightbulb, Sprout } from 'lucide-react'
+import { CalendarPlus, Check, ChevronRight, ChefHat, Clock, Lightbulb, Sprout } from 'lucide-react'
 import { TabRail } from '@/components/TabRail'
 import { AddToWeekDialog } from '@/components/AddToWeek'
 import { ForageBanner } from '@/components/ForageBanner'
@@ -11,7 +11,7 @@ import { newId, parseValues } from '@/lib/database'
 import { todayIdeas } from '@/lib/kitchenIdeas'
 import { dishTitle } from '@/lib/vegTitle'
 import { entriesAt, planBatch, MEAL_PLAN_SETTING, parsePlan, serializePlan, weekKey, type Meal, type MealPlan } from '@/lib/mealPlan'
-import { readSteps, suggestIdeas, type CandidateRecipe } from '@/lib/mealPrep'
+import { MEAL_PREPS_SETTING, parseSavedPreps, readSteps, type SavedPrep, suggestIdeas, type CandidateRecipe } from '@/lib/mealPrep'
 import { RECIPE } from '@/lib/recipes'
 import { inSeasonNames, monthName } from '@/lib/seasons'
 import { shoppingLines } from '@/lib/shoppingList'
@@ -33,7 +33,6 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
   useLibrary((s) => s.root + s.ready) // les photos rangées dans la bibliothèque s'affichent une fois son dossier connu
   const today = useMemo(() => new Date(), [])
   const month = today.getMonth() + 1
-  const date = today.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const season = inSeasonNames(month)
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
 
@@ -58,16 +57,22 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
   const todayMeals = plan ? (['midi', 'soir'] as Meal[]).map((m) => ({ meal: m, entries: entriesAt(plan, week, dayIndex(today), m) })) : []
 
   const [prepDays, setPrepDays] = useState<3 | 5>(3)
+  const [allSeason, setAllSeason] = useState(false)
+  const [forage, setForage] = useState(() => localStorage.getItem('form-kitchen-forage') === '1')
+  useEffect(() => { try { localStorage.setItem('form-kitchen-forage', forage ? '1' : '0') } catch { /* sans importance */ } }, [forage])
+  // Les meal preps enregistrés (composés dans Ma semaine) : à remettre en un clic, à partir de demain.
+  const [savedPreps, setSavedPreps] = useState<SavedPrep[]>([])
+  useEffect(() => { void (repo?.getSetting(MEAL_PREPS_SETTING) ?? Promise.resolve(null)).then((raw) => setSavedPreps(parseSavedPreps(raw))) }, [repo])
   const prepIdeas = useMemo(() => suggestIdeas(candidates, 3, month, prepDays === 3 ? 2 : 3), [candidates, month, prepDays])
   const [placed, setPlaced] = useState<string | null>(null)
-  const startPrep = (ids: string[]) => {
+  const startPrep = (ids: string[], days: number = prepDays) => {
     if (!plan) return
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
     // Chaque plat est cuisiné une fois, ses repas suivants sont des restes ; un repas déjà prévu n'est pas écrasé.
-    const { plan: next, placed: n } = planBatch(plan, ids, start, prepDays, 1, newId)
+    const { plan: next, placed: n } = planBatch(plan, ids, start, days, 1, newId)
     savePlan(next)
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + prepDays - 1)
-    setPlaced(n === 0 ? `Du ${dayLabel(start)} au ${dayLabel(end)}, tous les repas sont déjà prévus : rien n’a été changé.` : `${n} repas placés du ${dayLabel(start)} au ${dayLabel(end)}${n < prepDays * 2 ? ' (les repas déjà prévus sont gardés)' : ''}.`)
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + days - 1)
+    setPlaced(n === 0 ? `Du ${dayLabel(start)} au ${dayLabel(end)}, tous les repas sont déjà prévus : rien n’a été changé.` : `${n} repas placés du ${dayLabel(start)} au ${dayLabel(end)}${n < days * 2 ? ' (les repas déjà prévus sont gardés)' : ''}.`)
   }
 
   const minutes = (id: string) => { const v = parseValues(byId.get(id)?.properties ?? '{}'); return num(v[RECIPE.prep]) + num(v[RECIPE.cook]) }
@@ -78,22 +83,19 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
   }
 
   return (
-    <div className="max-w-5xl">
-      <h1 className="py-1 text-3xl font-bold leading-[1.3]">Aujourd’hui</h1>
-      <p className="mb-6 flex items-center gap-1.5 text-sm text-[var(--fg-soft)]"><CalendarDays size={14} /> {date}</p>
-
+    <div>
+      {/* La saison en une ligne (le reste se déplie), puis la cueillette repliée. */}
       <section className="mb-8" aria-label="De saison">
-        <h2 className="section-title"><Sprout size={16} style={{ color: 'var(--green)' }} /> De saison en {monthName(month)}</h2>
-        {season.length === 0 ? <p className="text-sm text-[var(--fg-soft)]">Rien de noté pour ce mois.</p> : (
-          <div className="flex flex-wrap gap-1.5">
-            {season.map((n) => <span key={n} className="rounded-full px-2.5 py-0.5 text-sm" style={{ background: 'color-mix(in srgb, var(--green) 12%, transparent)' }}>{n}</span>)}
-          </div>
-        )}
-      </section>
-
-      <section className="mb-8" aria-label="Cueillette">
-        <h2 className="section-title"><Sprout size={16} style={{ color: 'var(--green)' }} /> À cueillir autour de Tournai</h2>
-        <ForageBanner rows={rows} />
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="mr-1 flex items-center gap-1.5 font-medium"><Sprout size={15} style={{ color: 'var(--green)' }} /> De saison en {monthName(month)}</span>
+          {season.length === 0 && <span className="text-[var(--fg-soft)]">rien de noté pour ce mois</span>}
+          {(allSeason ? season : season.slice(0, 10)).map((n) => <span key={n} className="rounded-full px-2.5 py-0.5" style={{ background: 'color-mix(in srgb, var(--green) 12%, transparent)' }}>{n}</span>)}
+          {season.length > 10 && <button className="rounded-full px-2 py-0.5 text-[var(--fg-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]" onClick={() => setAllSeason((v) => !v)}>{allSeason ? 'moins' : `+ ${season.length - 10} autres`}</button>}
+        </div>
+        <button className="mt-2 flex items-center gap-1.5 text-sm text-[var(--fg-soft)] hover:text-[var(--fg)]" aria-expanded={forage} onClick={() => setForage((v) => !v)}>
+          <ChevronRight size={15} className="transition-transform" style={{ transform: forage ? 'rotate(90deg)' : undefined }} /> À cueillir autour de Tournai
+        </button>
+        {forage && <div className="mt-2"><ForageBanner rows={rows} /></div>}
       </section>
 
       <section className="mb-8" aria-label="Idées pour aujourd'hui">
@@ -145,6 +147,25 @@ export function KitchenHome({ rows, onGo }: { rows: ObjectRow[]; onGo: (tab: 'pl
             </div>
           ))}
         </div>
+        {savedPreps.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2 text-sm font-medium">Mes meal preps</div>
+            <div className="flex flex-wrap gap-2">
+              {savedPreps.map((sp) => {
+                const ids = sp.recipeIds.filter((id) => byId.has(id))
+                return (
+                  <div key={sp.id} className="flex items-center gap-3 rounded-lg border border-[var(--border)] py-1.5 pl-3 pr-1.5">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium">{sp.name}</div>
+                      <div className="max-w-[18rem] truncate text-xs text-[var(--fg-soft)]">{ids.map((id) => shortTitle(dishTitle(byId.get(id)!))).join(' + ')}</div>
+                    </div>
+                    <button className="btn btn-sm" disabled={ids.length === 0} onClick={() => startPrep(ids, ids.length >= 3 ? 5 : 3)}>Prévoir</button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
       {adding && plan && byId.get(adding) && (
         <AddToWeekDialog row={byId.get(adding)!} plan={plan} onClose={() => setAdding(null)}

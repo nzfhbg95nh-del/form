@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TabRail } from '@/components/TabRail'
-import { CheckRow, FilterChips, FilterPill, SearchField, SearchFilterBar } from '@/components/SearchFilters'
+import { FilterChips, SearchField, SearchFilterBar } from '@/components/SearchFilters'
 import { SegmentedBar } from '@/components/SettingsUi'
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Check, MoreHorizontal, PenLine, Plus, Smile, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, MoreHorizontal, PenLine, Plus, Smile, Trash2, X } from 'lucide-react'
 import { WeekPlanner, type PlannerTab } from '@/components/WeekPlanner'
 import { KitchenHome } from '@/components/KitchenHome'
 import { Icon } from '@/components/Icon'
@@ -89,30 +89,13 @@ function SortControl({ sortBy, sortDesc, onChange }: { sortBy: RecipeSort; sortD
   )
 }
 
-/** Bouton « Catégorie » : une liste à cocher (avec le nombre de recettes) pour ne garder que certaines catégories. */
-function CategoryFilter({ entries, countOf, selected, onChange, onManage }: { entries: RecipeEntry[]; countOf: (e: RecipeEntry) => number; selected: string[]; onChange: (ids: string[]) => void; onManage: () => void }) {
-  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])
-  return (
-    <FilterPill label="Catégorie" active={selected.length > 0} count={selected.length} width={288}>
-      {entries.map((e) => (
-        <CheckRow key={e.id} checked={selected.includes(e.id)} onChange={() => toggle(e.id)} count={countOf(e)}>
-          <span className="inline-flex items-center gap-2"><Icon value={e.emoji} size={16} />{e.label}</span>
-        </CheckRow>
-      ))}
-      <div className="my-1 border-t border-[var(--border)]" />
-      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]" onClick={onManage}>
-        <PenLine size={14} /> Gérer les catégories…
-      </button>
-    </FilterPill>
-  )
-}
-
 /**
  * Espace de notes rapides sous la liste des catégories : un vrai éditeur de page (listes, cases à cocher, titres, commande « / »),
  * enregistré tout seul dans la base « Recettes » 0,5 s après la dernière frappe (et à la fermeture de la page).
  */
 function QuickNotes({ db }: { db: ObjectRow }) {
   const update = useApp((s) => s.update)
+  const [open, setOpen] = useState(() => localStorage.getItem('form-quick-notes') === '1')
   const timer = useRef<number | undefined>(undefined)
   const pending = useRef<string | null>(null)
   const flush = () => {
@@ -126,9 +109,11 @@ function QuickNotes({ db }: { db: ObjectRow }) {
   // Une modification en attente est enregistrée si on quitte la page avant les 0,5 s.
   useEffect(() => flush, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <section className="mb-6 border-b border-[var(--border)] pb-4" aria-label="Notes rapides">
-      <h2 className="mb-1 text-sm font-medium text-[var(--fg-soft)]">Notes rapides</h2>
-      <div className="quick-notes">
+    <section className="mt-10" aria-label="Notes rapides">
+      <button className="section-title w-full text-left" aria-expanded={open} onClick={() => setOpen((v) => { try { localStorage.setItem('form-quick-notes', v ? '0' : '1') } catch { /* sans importance */ } return !v })}>
+        <ChevronRight size={16} className="transition-transform" style={{ transform: open ? 'rotate(90deg)' : undefined }} /> Notes rapides
+      </button>
+      {open && <div className="quick-notes">
         <PageEditor
           plain
           key={db.id}
@@ -140,7 +125,7 @@ function QuickNotes({ db }: { db: ObjectRow }) {
             timer.current = window.setTimeout(flush, 500)
           }}
         />
-      </div>
+      </div>}
     </section>
   )
 }
@@ -223,10 +208,10 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
  * La page « Recettes » : d'abord la liste des catégories (avec leur emoji), puis, dans une catégorie, la galerie de ses recettes
  * (photo + titre). Un clic sur une carte ouvre la recette. « Sans catégorie » se règle comme les autres lignes.
  */
-type Section = 'accueil' | 'recettes' | PlannerTab
+type Section = 'recettes' | PlannerTab
 // L'onglet ouvert reste le même quand on revient d'une recette (le temps que l'app est ouverte).
 let lastSection: Section = 'recettes'
-const SECTIONS: [Section, string][] = [['recettes', 'Recettes'], ['accueil', 'Aujourd’hui'], ['plan', 'Ma semaine'], ['nutrition', 'Nutrition']]
+const SECTIONS: [Section, string][] = [['recettes', 'Cuisine'], ['plan', 'Ma semaine'], ['nutrition', 'Nutrition']]
 
 /** Les onglets de la cuisine, toujours en haut de la page Recettes. */
 function KitchenTabs({ section, onChange }: { section: Section; onChange: (s: Section) => void }) {
@@ -237,7 +222,6 @@ function KitchenTabs({ section, onChange }: { section: Section; onChange: (s: Se
 
 export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
   const { objects, saveSchema, addRecipe, setCell, trash, repo } = useApp()
-  const [current, setCurrent] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -252,7 +236,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
   const [filters, setFilters] = useState<RecipeFilters>(NO_FILTERS)
   const [managing, setManaging] = useState(false)
   const [section, setSectionState] = useState<Section>(lastSection)
-  const setSection = (s: Section) => { lastSection = s; setSectionState(s); setCurrent(null) }
+  const setSection = (s: Section) => { lastSection = s; setSectionState(s) }
   const tabs = <KitchenTabs section={section} onChange={setSection} />
   const newCategoryInput = useRef<HTMLInputElement>(null)
 
@@ -302,10 +286,8 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo, hasRows])
   const countOf = (e: RecipeEntry) => (e.isNone ? none.length : (byCategory.get(e.id)?.length ?? 0))
-  const listOf = (e: RecipeEntry) => (e.isNone ? none : (byCategory.get(e.id) ?? []))
   // « Sans catégorie » n'apparaît que s'il y a des recettes dedans ; les vraies catégories toujours.
   const entries = useMemo(() => recipeEntries(schema).filter((e) => !e.isNone || none.length > 0), [schema, none.length])
-  const entry = entries.find((e) => e.id === current)
   const sorted = (list: ObjectRow[]) => sortRecipes(list, sortBy, (r) => dishTitle(r), sortDesc)
   const changeSort = (by: RecipeSort, desc: boolean) => { setSortBy(by); setSortDesc(desc) }
   const facts = useRecipeFacts(rows)
@@ -332,10 +314,8 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
       if (!(await askConfirm(`Supprimer la catégorie « ${e.label} » ? Ses recettes ne sont pas supprimées : elles passent dans « Sans catégorie ».`))) return
       save(removeCategory(schema, e.id))
     }
-    setCurrent(null)
   }
 
-  if (section === 'accueil') return <div className="px-6 py-8">{tabs}<KitchenHome rows={rows} onGo={() => setSection('plan')} /></div>
   if (section !== 'recettes') return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="px-6 pt-8">{tabs}</div>
@@ -343,63 +323,17 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
     </div>
   )
 
-  // ── Dans une catégorie (ou dans « Sans catégorie ») : la galerie ──
-  if (current !== null && entry) {
-    const list = sorted(listOf(entry))
-    return (
-      <div className="px-6 py-8">
-        {tabs}
-        <button className={button + ' mb-4 flex items-center gap-1'} onClick={() => setCurrent(null)}><ArrowLeft size={14} /> Recettes</button>
-        <div className="mb-6 flex items-center gap-3">
-          <IconPicker
-            value={entry.emoji}
-            onChange={(v) => v && save(setEntryEmoji(schema, entry.id, v))}
-            trigger={<Icon value={entry.emoji} size={40} />}
-          />
-          <input
-            key={entry.id + entry.label}
-            defaultValue={entry.label}
-            aria-label="Nom de la catégorie"
-            onBlur={(e) => {
-              const name = e.target.value.trim()
-              if (name && name !== entry.label) save(renameEntry(schema, entry.id, name))
-              else e.target.value = entry.label
-            }}
-            className="min-w-0 flex-1 bg-transparent py-1 text-3xl font-bold leading-[1.3] outline-none"
-          />
-          <button
-            className={button}
-            title={entry.isNone ? 'Mettre ces recettes à la corbeille' : 'Supprimer la catégorie (ses recettes ne sont pas supprimées)'}
-            onClick={() => confirmRemove(entry)}
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
-        <div className="mb-3"><SortControl sortBy={sortBy} sortDesc={sortDesc} onChange={changeSort} /></div>
-        <div className="grid items-start gap-x-4 gap-y-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
-          {list.map((row) => card(row))}
-          <button
-            onClick={() => create(entry.isNone ? undefined : entry.id)}
-            className="flex h-[168px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] text-sm text-[var(--fg-soft)] hover:bg-[var(--bg-hover)]"
-          >
-            <Plus size={18} /> Nouvelle recette
-          </button>
-        </div>
-        {list.length === 0 && <p className="mt-4 text-sm text-[var(--fg-soft)]">Pas encore de recette ici.</p>}
-      </div>
-    )
-  }
-
   // ── Accueil des recettes : la liste des catégories ──
   return (
     <div className="px-6 py-8">
       {tabs}
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="flex-1 py-1 text-3xl font-bold leading-[1.3]">Recettes</h1>
+      <div className="mb-1 flex flex-wrap items-center gap-3">
+        <h1 className="flex-1 py-1 text-3xl font-bold leading-[1.3]">Cuisine</h1>
         <button className="btn btn-primary" onClick={() => setChoosing(true)}><Plus size={15} /> Nouvelle recette</button>
       </div>
+      <p className="mb-6 text-sm text-[var(--fg-soft)]">{(() => { const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1) })()}</p>
 
-      <QuickNotes db={db} />
+      <KitchenHome rows={rows} onGo={() => setSection('plan')} />
 
       {managing && (
         <div className="fixed inset-0 z-[45] flex items-start justify-center form-overlay pt-[10vh]" onMouseDown={() => setManaging(false)}>
@@ -445,7 +379,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
                   />
                 </div>
               ) : (
-                <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => { setManaging(false); setCurrent(e.id) }}>
+                <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => { setManaging(false); setSelected([e.id]) }}>
                   {emojiFor === e.id ? (
                     <span onClick={(ev) => ev.stopPropagation()}>
                       <IconPicker
@@ -510,10 +444,20 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
         </div>
       )}
 
-      <section aria-label="Toutes les recettes">
+      <section aria-label="Mes recettes">
         <div className="section-title flex-wrap">
-          <h2>Toutes les recettes</h2>
+          <h2>Mes recettes</h2>
           <span className="text-sm font-normal text-[var(--fg-soft)]">{gallery.length}{gallery.length !== rows.length ? ` / ${rows.length}` : ''}</span>
+        </div>
+        {/* Les catégories en pastilles : un clic n'affiche que celle-là ; « Gérer » pour les renommer, les ranger, en créer. */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Catégorie">
+          <button type="button" role="radio" aria-checked={selected.length === 0} aria-pressed={selected.length === 0} className="btn btn-sm" onClick={() => setSelected([])}>Tout <span className="text-[var(--fg-soft)]">{rows.length}</span></button>
+          {entries.map((e) => (
+            <button key={e.id} type="button" role="radio" aria-checked={selected.length === 1 && selected[0] === e.id} aria-pressed={selected.length === 1 && selected[0] === e.id} className="btn btn-sm" onClick={() => setSelected(selected.length === 1 && selected[0] === e.id ? [] : [e.id])}>
+              <Icon value={e.emoji} size={14} /> {e.label} <span className="text-[var(--fg-soft)]">{countOf(e)}</span>
+            </button>
+          ))}
+          <button type="button" className="btn btn-sm text-[var(--fg-soft)]" onClick={() => setManaging(true)}><PenLine size={13} /> Gérer</button>
         </div>
         <SearchFilterBar
           className="mb-4"
@@ -530,7 +474,6 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
           }
         >
           <SearchField className="w-72 max-w-full" placeholder="Chercher une recette…" label="Chercher une recette" value={query} onChange={setQuery} />
-          <CategoryFilter entries={entries} countOf={countOf} selected={selected} onChange={setSelected} onManage={() => setManaging(true)} />
           <RecipeFilterPills filters={filters} onChange={setFilters} facts={[...facts.values()]} />
           <div className="ml-auto"><SortControl sortBy={sortBy} sortDesc={sortDesc} onChange={changeSort} /></div>
         </SearchFilterBar>
@@ -539,6 +482,8 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
         </div>
         {gallery.length === 0 && <p className="mt-4 text-sm text-[var(--fg-soft)]">{rows.length === 0 ? 'Pas encore de recette.' : 'Aucune recette ne correspond.'}</p>}
       </section>
+
+      <QuickNotes db={db} />
 
       {choosing && (
         <CategoryChooser
