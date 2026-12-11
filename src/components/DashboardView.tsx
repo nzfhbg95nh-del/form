@@ -95,7 +95,7 @@ export function DashboardView() {
 
       {missing.length > 0 && (
         <div className="mb-4 rounded border border-yellow-500/50 bg-yellow-500/10 p-3 text-sm">
-          Pour pouvoir émettre de vraies factures, il manque encore : <strong>{missing.join(', ')}</strong>. <Link onClick={() => openSettings('company', 'identity')}>Ouvrir les réglages</Link>
+          Pour pouvoir émettre de vraies factures, il manque encore : <strong>{missing.join(', ')}</strong>. <Link onClick={() => openSettings('identity')}>Ouvrir les réglages</Link>
         </div>
       )}
 
@@ -109,7 +109,7 @@ export function DashboardView() {
       <Card title={`Plafonds ${year}`} className="mb-4">
         {!confirmed && (
           <div className="mb-3 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">
-            Ces plafonds n'ont pas encore été vérifiés : les alertes sont indicatives. <Link onClick={() => openSettings('company', 'taxes')}>Les vérifier dans Réglages &gt; Mon entreprise</Link>
+            Ces plafonds n'ont pas encore été vérifiés : les alertes sont indicatives. <Link onClick={() => openSettings('taxes')}>Les vérifier dans Réglages &gt; Plafonds</Link>
           </div>
         )}
         <div className="mb-4">
@@ -139,7 +139,7 @@ export function DashboardView() {
       <Card title="Cotisations (estimation)" className="mb-4">
         {!company.ratesConfirmed && (
           <div className="mb-3 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">
-            Le taux de cotisations n'a pas encore été vérifié : les montants sont indicatifs. <Link onClick={() => openSettings('company', 'taxes')}>Le vérifier dans Réglages &gt; Mon entreprise</Link>
+            Le taux de cotisations n'a pas encore été vérifié : les montants sont indicatifs. <Link onClick={() => openSettings('taxes')}>Le vérifier dans Réglages &gt; Plafonds</Link>
           </div>
         )}
         <div className="mb-3 grid grid-cols-1 gap-4 sm:grid-cols-3">

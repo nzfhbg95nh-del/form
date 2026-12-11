@@ -25,7 +25,13 @@ import { applyAccent, loadAccent } from '@/lib/uiPrefs'
 import type { Client, Invoice, InvoiceLine, ObjectPatch, Payment, ObjectRow, Quote, QuoteLine, QuoteStatus, Repo, Service } from '@/lib/types'
 
 /** Les pages des Réglages, et les onglets de « Mon entreprise » (pour ouvrir les Réglages au bon endroit). */
-export type SettingsPageId = 'general' | 'interface' | 'library' | 'company' | 'notion'
+/** Les entrées de la colonne de gauche des Réglages. */
+export type SettingsPageId =
+  | 'preferences' | 'backup' | 'computer'
+  | 'identity' | 'billing' | 'taxes' | 'reminders' | 'cgv'
+  | 'library-folder' | 'library-download' | 'library-ai' | 'library-clean'
+  | 'recipes' | 'notion'
+/** Les parties de « Mon entreprise » (chacune est une entrée des Réglages). */
 export type CompanyPanelId = 'identity' | 'billing' | 'taxes' | 'reminders' | 'cgv'
 
 export type View = 'home' | 'page' | 'trash' | 'settings' | 'clients' | 'services' | 'quotes' | 'invoices' | 'payments' | 'dashboard' | 'library'
@@ -143,8 +149,10 @@ interface AppState {
   view: View
   theme: Theme
   themeMode: ThemeMode
-  /** Où ouvrir les Réglages (page, et onglet de « Mon entreprise ») : posé par openSettings, pris par la page des Réglages. */
-  settingsTarget: { page: SettingsPageId; panel?: CompanyPanelId } | null
+  /** La fenêtre des Réglages est ouverte (par-dessus l'écran en cours). */
+  settingsOpen: boolean
+  /** Où ouvrir les Réglages : posé par openSettings, pris par la fenêtre des Réglages. */
+  settingsTarget: { page: SettingsPageId } | null
   error: string | null
   backupMessage: string | null
   expanded: Record<string, boolean>
@@ -231,8 +239,9 @@ interface AppState {
   purge(id: string): Promise<void>
   toggleTheme(): void
   setThemeMode(mode: ThemeMode): void
-  /** Ouvre les Réglages directement sur la bonne page (et le bon onglet de « Mon entreprise »). */
-  openSettings(page: SettingsPageId, panel?: CompanyPanelId): void
+  /** Ouvre la fenêtre des Réglages, directement sur la bonne entrée si on la donne. */
+  openSettings(page?: SettingsPageId): void
+  closeSettings(): void
   clearSettingsTarget(): void
 }
 
@@ -356,6 +365,7 @@ export const useApp = create<AppState>((set, get) => ({
   view: 'home',
   theme: resolveTheme(initialThemeMode()),
   themeMode: initialThemeMode(),
+  settingsOpen: false,
   settingsTarget: null,
   error: null,
   backupMessage: null,
@@ -583,6 +593,11 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   show(view) {
+    // Les Réglages s'ouvrent dans une fenêtre par-dessus l'écran en cours, comme dans Notion.
+    if (view === 'settings') {
+      get().openSettings()
+      return
+    }
     // Comme dans Notion : l'écran choisi prend la place du contenu de l'onglet actif (jamais d'onglet qui s'ajoute ou disparaît tout seul).
     if (view === 'page') {
       set({ view })
@@ -595,6 +610,10 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   openViewTab(view, libPage) {
+    if (view === 'settings') {
+      get().openSettings()
+      return
+    }
     // Nouvel onglet pour un écran : l'onglet actuel reste tel quel.
     if (libPage) useLibraryNav.getState().go(libPage)
     const tabs = openTab(get().tabs, viewTabId(view, view === 'library' ? libPage : undefined), true)
@@ -1044,9 +1063,12 @@ export const useApp = create<AppState>((set, get) => ({
     set((s) => ({ objects: s.objects.filter((o) => !ids.includes(o.id)) }))
   },
 
-  openSettings(page, panel) {
-    set({ settingsTarget: { page, panel } })
-    get().show('settings')
+  openSettings(page) {
+    set({ settingsOpen: true, settingsTarget: page ? { page } : null })
+  },
+
+  closeSettings() {
+    set({ settingsOpen: false, settingsTarget: null })
   },
 
   clearSettingsTarget() {

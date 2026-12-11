@@ -59,11 +59,8 @@ export function NotionImport() {
   const depth = (key: string | null, d = 0): number => (key && d < 8 ? depth(titleOf(key)?.parentKey ?? null, d + 1) + (titleOf(key) ? 1 : 0) : 0)
 
   return (
-    <div className="mx-auto max-w-3xl px-12 py-10">
-      <h1 className="mb-1 text-3xl font-bold">Import depuis Notion</h1>
-      <p className="mb-5 text-sm text-[var(--fg-muted)]">
-        Récupère tes pages et tes bases Notion dans Form. L'import <strong>ajoute</strong> des pages : il ne modifie ni ne supprime rien de ce que tu as déjà. Tout arrive dans une page « Import Notion », que tu peux ensuite déplacer.
-      </p>
+    <div>
+      <p className="mb-6 text-sm text-[var(--fg-muted)]">Tout arrive dans une page « Import Notion », que tu peux ensuite déplacer.</p>
 
       <h2 className="mb-2 text-lg font-semibold">1. Exporter depuis Notion</h2>
       <ol className="mb-4 ml-5 list-decimal text-sm text-[var(--fg-muted)]">

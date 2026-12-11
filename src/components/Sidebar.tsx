@@ -284,7 +284,7 @@ function useSidebarWidth() {
 export function Sidebar() {
   const { width, startDrag, reset } = useSidebarWidth()
   const {
-    objects, view, show, createPage, createDatabase, createTasks, createMoodboard, createFromTemplate, openViewTab, setSearch, openRecipes, selectedId, theme, toggleTheme, pinned,
+    objects, view, show, createPage, createDatabase, createTasks, createMoodboard, createFromTemplate, openViewTab, setSearch, openRecipes, selectedId, theme, toggleTheme, pinned, settingsOpen, openSettings,
   } = useApp()
   // Bibliothèque : la page ouverte, et si un tableau est ouvert (il compte alors comme « Collections »).
   const libPage = useLibraryNav((s) => s.page)
@@ -461,7 +461,7 @@ export function Sidebar() {
         <Item active={view === 'trash'} onClick={() => show('trash')}>
           <Trash2 size={14} /> Corbeille
         </Item>
-        <Item active={view === 'settings'} onClick={() => show('settings')}>
+        <Item active={settingsOpen} onClick={() => openSettings()}>
           <Settings size={14} /> Réglages
         </Item>
         <Item onClick={toggleTheme}>

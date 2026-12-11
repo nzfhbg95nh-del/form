@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Copy, FolderOpen, History, Save, ShieldCheck } from 'lucide-react'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import { SettingsHeader, SettingsSection } from '@/components/SettingsUi'
+import { SettingsSection } from '@/components/SettingsUi'
 import { SystemCheck } from '@/components/SystemCheck'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { backupDirs, backupFileName, joinPath, restoreBackup, todayISO } from '@/lib/backup'
@@ -32,8 +32,8 @@ function BackupAction({ icon, title, hint, disabled, onClick, primary = false }:
   )
 }
 
-/** Réglages généraux : la version de Form, la sauvegarde de tes données et les notifications. */
-export function GeneralSettings() {
+/** Réglages de Form : la sauvegarde de tes données (`backup`) ou la vérification de cet ordinateur (`computer`). */
+export function GeneralSettings({ part }: { part: 'backup' | 'computer' }) {
   const repo = useApp((s) => s.repo)
   const [dir, setDir] = useState<string | null>(null)
   const [last, setLast] = useState<string | null>(null)
@@ -100,13 +100,14 @@ export function GeneralSettings() {
   const muted = 'text-[var(--fg-muted)]'
 
   return (
-    <div className="mx-auto max-w-3xl px-12 py-10">
-      <SettingsHeader title="Général" />
-
-      <SettingsSection title="Cet ordinateur" description="Ce qui marche et ce qui manque ici (dossiers, disque, vidéos, programmes), avec quoi faire. Utile quand tu installes Form sur un autre ordinateur.">
+    <div>
+      {part === 'computer' && (
+      <SettingsSection title="Vérification" description="Utile quand tu installes Form sur un autre ordinateur.">
         <SystemCheck />
       </SettingsSection>
+      )}
 
+      {part === 'backup' && (
       <SettingsSection
         title="Sauvegarde de mes données"
         description="Une copie de ta base (recettes, pages, devis, factures, réglages) est faite toute seule une fois par jour dans le dossier « sauvegardes » de ta bibliothèque : elle voyage avec elle quand tu la déplaces. Les 30 dernières sont gardées."
@@ -132,6 +133,7 @@ export function GeneralSettings() {
         </div>
         {msg && <p className="mt-3 text-sm">{msg}</p>}
       </SettingsSection>
+      )}
     </div>
   )
 }

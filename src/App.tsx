@@ -31,7 +31,7 @@ const PageView = lazy(() => import('@/components/PageView').then((m) => ({ defau
 const SettingsPage = lazy(() => import('@/components/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const TrashView = lazy(() => import('@/components/TrashView').then((m) => ({ default: m.TrashView })))
 export default function App() {
-  const { init, view, error, backupMessage, repo, objects, selectedId, searchOpen, toast, setSearch, peekId, movingId, sidebarHidden } = useApp()
+  const { init, view, error, backupMessage, repo, objects, selectedId, searchOpen, toast, setSearch, peekId, movingId, sidebarHidden, settingsOpen } = useApp()
   const selected = objects.find((o) => o.id === selectedId && !o.deleted_at)
 
   // Les moodboards ne replient plus la barre latérale tout seuls (choix de Victor) : il la replie lui-même s'il veut plus de place.
@@ -47,6 +47,11 @@ export default function App() {
   useEffect(() => {
     void init()
   }, [init])
+
+  // Un ancien onglet « Réglages » (d'avant la fenêtre) : on ouvre la fenêtre et l'onglet revient à l'accueil.
+  useEffect(() => {
+    if (view === 'settings') { useApp.getState().show('home'); useApp.getState().openSettings() }
+  }, [view])
 
   // Dans une fenêtre étroite, la barre latérale se replie toute seule (elle reprend sa place quand la fenêtre s'élargit) ;
   // ce repli automatique n'est pas retenu pour le prochain lancement.
@@ -202,7 +207,6 @@ export default function App() {
             {view === 'page' && (selected?.type === 'database' ? <DatabaseView key={selected.id} db={selected} /> : selected?.type === 'moodboard' ? <MoodboardView key={`${selected.id}:${boardReloads[selected.id] ?? 0}`} board={selected} /> : <PageView />)}
             {view === 'home' && <HomeView />}
             {view === 'trash' && <TrashView />}
-            {view === 'settings' && <SettingsPage />}
             {view === 'clients' && <ClientsView />}
             {view === 'services' && <ServicesView />}
             {view === 'quotes' && <QuotesView />}
@@ -219,6 +223,7 @@ export default function App() {
       </div>
       {movingId && <MovePicker key={movingId} id={movingId} />}
       <BlockMovePicker />
+      {settingsOpen && <Suspense fallback={null}><SettingsPage /></Suspense>}
       {searchOpen && <SearchPalette />}
       <ConfirmHost />
       {toast && (

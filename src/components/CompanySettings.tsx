@@ -9,21 +9,13 @@ import { REMINDER_FIELDS } from '@/lib/payments'
 import { todayISO } from '@/lib/backup'
 import { useApp } from '@/store/app'
 import { askConfirm } from '@/lib/confirm'
-import { SettingsHeader, SubNav, type SubNavItem } from '@/components/SettingsUi'
+
 
 const field = 'lib-input w-full rounded-xl border px-3 py-2 text-sm outline-none disabled:opacity-70'
 const primary = 'btn btn-primary whitespace-nowrap disabled:opacity-40'
 const secondary = 'btn whitespace-nowrap disabled:opacity-40'
 
 type Panel = 'identity' | 'billing' | 'taxes' | 'reminders' | 'cgv'
-
-const PANELS: SubNavItem<Panel>[] = [
-  { id: 'identity', label: 'Identité et logo' },
-  { id: 'billing', label: 'Factures et TVA' },
-  { id: 'taxes', label: 'Plafonds et cotisations' },
-  { id: 'reminders', label: 'Relances' },
-  { id: 'cgv', label: 'Conditions de vente' },
-]
 
 /** Champ de montant en euros, enregistré en centimes. */
 function MoneyInput({ value, onChange }: { value: number; onChange: (cents: number) => void }) {
@@ -74,11 +66,11 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   )
 }
 
-export function CompanySettings({ initialPanel }: { initialPanel?: Panel }) {
+/** Une partie de « Mon entreprise » (chaque partie est une entrée des Réglages). */
+export function CompanySettings({ panel }: { panel: Panel }) {
   const { company, setCompany, save, dirty, message } = useCompany()
   const logoInput = useRef<HTMLInputElement>(null)
-  const [panel, setPanel] = useState<Panel>(initialPanel ?? 'identity')
-  if (!company) return <div className="px-12 py-10 text-[var(--fg-muted)]">Chargement…</div>
+  if (!company) return <div className="text-sm text-[var(--fg-muted)]">Chargement…</div>
 
   const set = <K extends keyof Company>(key: K, value: Company[K]) => setCompany({ ...company, [key]: value })
   const text = (key: 'legalName' | 'tradeName' | 'statusMention' | 'siret' | 'street' | 'postalCode' | 'city' | 'country' | 'phone' | 'email' | 'iban' | 'bic') => (
@@ -98,9 +90,7 @@ export function CompanySettings({ initialPanel }: { initialPanel?: Panel }) {
   const today = todayISO()
 
   return (
-    <div className="mx-auto max-w-3xl px-12 py-10">
-      <SettingsHeader title="Mon entreprise" subtitle="Ces informations sont reprises automatiquement sur tous tes devis et factures." />
-
+    <div>
       {missing.length > 0 ? (
         <div className="mb-3 rounded border border-yellow-500/50 bg-yellow-500/10 p-3 text-sm">
           <strong>Pour émettre une vraie facture, il manque :</strong> {missing.join(', ')}.
@@ -113,7 +103,6 @@ export function CompanySettings({ initialPanel }: { initialPanel?: Panel }) {
         <div key={w} className="mb-2 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">⚠ {w}</div>
       ))}
 
-      <SubNav items={PANELS} value={panel} onChange={setPanel} />
 
       {panel === 'identity' && (
       <>
@@ -298,7 +287,7 @@ export function CompanySettings({ initialPanel }: { initialPanel?: Panel }) {
       </>
       )}
 
-      <div className="sticky bottom-0 -mx-12 mt-6 flex items-center gap-3 border-t border-[var(--border)] bg-[var(--bg)] px-12 py-3">
+      <div className="sticky bottom-0 -mx-14 mt-8 flex items-center gap-3 border-t border-[var(--border)] bg-[var(--bg)] px-14 py-3">
         <button className={primary} disabled={!dirty} onClick={() => void save(company)}>Enregistrer</button>
         <button className={secondary} disabled={!dirty} onClick={() => window.location.reload()}>Annuler les modifications</button>
         {message && <span className="text-sm text-green-600">{message}</span>}

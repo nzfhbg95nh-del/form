@@ -7,7 +7,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { desktopDir, documentDir } from '@tauri-apps/api/path'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { Download, FolderOpen, RefreshCw, Shapes, Sparkles, Trash2 } from 'lucide-react'
-import { SettingsHeader, SettingsSection, SubNav, type SubNavItem } from '@/components/SettingsUi'
+import { SettingsSection } from '@/components/SettingsUi'
 import { AUTO_FREQUENCIES, parseFrequency, type AutoFrequency } from '@/biblio/lib/autoUpdate.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
 import { formatBytes, formatSeconds } from '@/biblio/lib/vectors.ts'
@@ -174,10 +174,9 @@ const FOLDERS = [
   ['sauvegardes', 'une copie de ta base de données par jour (recettes, pages, devis, factures)'],
 ] as const
 
-export function LibrarySettings() {
+/** Une partie des réglages de la bibliothèque (chaque partie est une entrée des Réglages). */
+export function LibrarySettings({ part }: { part: Part }) {
   const { root, layout, phase, label, done, total, stats, lastResult, error, setRoot, update } = useLibrary()
-  const trashCount = useTrash((s) => s.count)
-  const [part, setPart] = useState<Part>('folder')
   const [trashOpen, setTrashOpen] = useState(false)
   const [dupesOpen, setDupesOpen] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -226,18 +225,9 @@ export function LibrarySettings() {
   if (dupesOpen) return <DuplicatesView onBack={() => setDupesOpen(false)} />
 
   const muted = { color: 'var(--fg-muted)' }
-  const parts: SubNavItem<Part>[] = [
-    { id: 'folder', label: 'Ma bibliothèque', badge: missingFolder || noFolder ? '!' : undefined },
-    { id: 'download', label: 'Téléchargement' },
-    { id: 'recipes', label: 'Recettes' },
-    { id: 'ai', label: 'IA locale' },
-    { id: 'clean', label: 'Nettoyage', badge: trashCount > 0 ? nf.format(trashCount) : undefined },
-  ]
 
   return (
-    <div className="mx-auto max-w-3xl px-12 py-10">
-      <SettingsHeader title="Bibliothèque" subtitle="Tes images, tes vidéos et tes recettes, rangées dans un seul dossier que tu peux déplacer où tu veux." />
-
+    <div>
       {(missingFolder || noFolder) && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border p-4 text-sm" style={{ borderColor: '#d44c47', background: 'color-mix(in srgb, #d44c47 8%, transparent)' }}>
           <span className="min-w-0 flex-1">
@@ -247,8 +237,6 @@ export function LibrarySettings() {
           <button className={'btn' + (candidate ? '' : ' btn-primary')} onClick={() => void choose()}><FolderOpen size={16} /> Choisir le dossier</button>
         </div>
       )}
-
-      <SubNav items={parts} value={part} onChange={setPart} />
 
       <div className="[&>section]:!mt-0">
         {part === 'folder' && (

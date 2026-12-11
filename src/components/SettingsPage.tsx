@@ -1,59 +1,209 @@
-import { useEffect, useState } from 'react'
-import { Building2, Download, Images, Palette, SlidersHorizontal } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  BellRing, Building2, ChefHat, Download, FileInput, FolderOpen, Gauge, Monitor, Receipt, ScrollText, SearchX, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, X,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CompanySettings } from '@/components/CompanySettings'
 import { InterfaceSettings } from '@/components/InterfaceSettings'
 import { LibrarySettings } from '@/biblio/components/LibrarySettings'
 import { NotionImport } from '@/components/NotionImport'
+import { SearchField } from '@/components/SearchFilters'
 import { GeneralSettings } from '@/components/SettingsView'
-import { useApp, type CompanyPanelId, type SettingsPageId } from '@/store/app'
+import { SettingsHeader } from '@/components/SettingsUi'
+import { foldText, searchSettings, SETTINGS_GROUPS, settingsItem, type SettingsEntry } from '@/lib/settingsNav'
+import { useApp, type SettingsPageId } from '@/store/app'
 
-type Id = SettingsPageId
+const ICONS: Record<SettingsPageId, LucideIcon> = {
+  preferences: SlidersHorizontal,
+  backup: ShieldCheck,
+  computer: Monitor,
+  identity: Building2,
+  billing: Receipt,
+  taxes: Gauge,
+  reminders: BellRing,
+  cgv: ScrollText,
+  'library-folder': FolderOpen,
+  'library-download': Download,
+  'library-ai': Sparkles,
+  'library-clean': Trash2,
+  recipes: ChefHat,
+  notion: FileInput,
+}
 
-/** Les pages de réglages. */
-const PAGES: { id: Id; label: string; icon: LucideIcon }[] = [
-  { id: 'general', label: 'Général', icon: SlidersHorizontal },
-  { id: 'interface', label: 'Interface', icon: Palette },
-  { id: 'library', label: 'Bibliothèque', icon: Images },
-  { id: 'company', label: 'Mon entreprise', icon: Building2 },
-  { id: 'notion', label: 'Import Notion', icon: Download },
-]
+/** Le contenu d'une entrée des Réglages. */
+function PageBody({ page }: { page: SettingsPageId }) {
+  switch (page) {
+    case 'preferences': return <InterfaceSettings />
+    case 'backup': return <GeneralSettings part="backup" />
+    case 'computer': return <GeneralSettings part="computer" />
+    case 'identity': case 'billing': case 'taxes': case 'reminders': case 'cgv': return <CompanySettings panel={page} />
+    case 'library-folder': return <LibrarySettings part="folder" />
+    case 'library-download': return <LibrarySettings part="download" />
+    case 'library-ai': return <LibrarySettings part="ai" />
+    case 'library-clean': return <LibrarySettings part="clean" />
+    case 'recipes': return <LibrarySettings part="recipes" />
+    case 'notion': return <NotionImport />
+  }
+}
 
+/** Les parties de « Mon entreprise » (et celles de la bibliothèque) gardent le même composant d'une entrée à l'autre : une saisie pas encore enregistrée n'est pas perdue. */
+const bodyKey = (page: SettingsPageId) =>
+  ['identity', 'billing', 'taxes', 'reminders', 'cgv'].includes(page) ? 'company' : page.startsWith('library-') || page === 'recipes' ? 'library' : page
+
+/** Fait défiler jusqu'au réglage trouvé et le fait clignoter (la page peut mettre un instant à se charger : on réessaie un peu). */
+function revealSetting(container: HTMLElement | null, text: string, tries = 8) {
+  if (!container) return
+  const target = foldText(text)
+  const candidates = container.querySelectorAll<HTMLElement>('[data-setting], h1, h2, h3, label > span')
+  const found = Array.from(candidates).find((el) => foldText(el.dataset.setting ?? el.textContent ?? '').startsWith(target))
+  if (!found) {
+    if (tries > 0) window.setTimeout(() => revealSetting(container, text, tries - 1), 80)
+    return
+  }
+  found.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  found.classList.remove('settings-flash')
+  void found.offsetWidth // relance l'animation si on clique deux fois de suite
+  found.classList.add('settings-flash')
+}
+
+/** Les Réglages, dans une grande fenêtre par-dessus l'appli, comme les paramètres de Notion. */
 export function SettingsPage() {
   const target = useApp((s) => s.settingsTarget)
   const clearTarget = useApp((s) => s.clearSettingsTarget)
-  const [page, setPage] = useState<Id>(target?.page ?? 'general')
-  // Un lien venu d'ailleurs (« Ouvrir les réglages » sur le tableau de bord…) ouvre la bonne page et le bon onglet de « Mon entreprise ».
-  const [panel, setPanel] = useState<CompanyPanelId | undefined>(target?.panel)
+  const close = useApp((s) => s.closeSettings)
+  const [page, setPage] = useState<SettingsPageId>(target?.page ?? 'preferences')
+  const [query, setQuery] = useState('')
+  const content = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+
+  // Un lien venu d'ailleurs (« Ouvrir les réglages » sur le tableau de bord…) ouvre la bonne entrée.
   useEffect(() => {
     if (!target) return
     setPage(target.page)
-    setPanel(target.panel)
+    setQuery('')
     clearTarget()
   }, [target, clearTarget])
+
+  useEffect(() => { panel.current?.focus() }, [])
+
+  // On remonte en haut quand on change de page.
+  useEffect(() => { content.current?.scrollTo({ top: 0 }) }, [page])
+
+  // Échap : efface la recherche, sinon ferme. Pas si une autre fenêtre (confirmation…) ou un menu est ouvert par-dessus.
+  const onKey = useCallback((e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    if (document.querySelectorAll('.form-overlay').length > 1) return
+    if (document.querySelector('[role="menu"], [role="listbox"]')) return
+    if (query) setQuery('')
+    else close()
+  }, [query, close])
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onKey])
+
+  const go = (id: SettingsPageId) => { setPage(id); setQuery('') }
+  const openResult = (e: SettingsEntry) => {
+    go(e.page)
+    const anchor = e.anchor ?? e.label
+    if (anchor !== settingsItem(e.page).title) window.setTimeout(() => revealSetting(content.current, anchor), 60)
+  }
+
+  const results = query.trim() ? searchSettings(query) : null
+  const item = settingsItem(page)
+
   return (
-    <div className="flex min-h-full">
-      <nav aria-label="Réglages" className="sticky top-0 h-screen w-56 shrink-0 self-start overflow-y-auto border-r border-[var(--border)] p-4">
-        <h2 className="mb-3 px-2 text-sm font-semibold text-[var(--fg-muted)]">Réglages</h2>
-        {PAGES.map((it) => (
+    <div className="form-overlay fixed inset-0 z-40 flex items-center justify-center p-4" onMouseDown={close}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Réglages"
+        tabIndex={-1}
+        className="form-dialog settings-window outline-none"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <nav aria-label="Réglages" className="settings-nav">
+          <div className="px-3 pb-2 pt-3">
+            <SearchField value={query} onChange={setQuery} placeholder="Chercher un réglage" className="w-full" />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+            {SETTINGS_GROUPS.map((g) => (
+              <div key={g.title} className="mt-3 first:mt-1">
+                <div className="px-2 pb-1 text-xs font-medium text-[var(--fg-muted)]">{g.title}</div>
+                {g.items.map((it) => {
+                  const Icon = ICONS[it.id]
+                  return (
+                    <button key={it.id} className="settings-nav-item" aria-current={!results && page === it.id ? 'page' : undefined} onClick={() => go(it.id)}>
+                      <Icon size={16} />
+                      <span className="truncate">{it.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+        </nav>
+
+        <div className="relative min-w-0 flex-1">
           <button
-            key={it.id}
-            onClick={() => setPage(it.id)}
-            aria-current={page === it.id ? 'page' : undefined}
-            className={'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ' + (page === it.id ? 'bg-[var(--bg-hover)] font-medium' : 'text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]')}
+            className="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]"
+            onClick={close}
+            aria-label="Fermer les réglages"
+            title="Fermer (Échap)"
           >
-            <it.icon size={16} />
-            {it.label}
+            <X size={16} />
           </button>
-        ))}
-      </nav>
-      <div className="min-w-0 flex-1">
-        {page === 'general' && <GeneralSettings />}
-        {page === 'interface' && <InterfaceSettings />}
-        {page === 'library' && <LibrarySettings />}
-        {page === 'company' && <CompanySettings key={panel ?? 'identity'} initialPanel={panel} />}
-        {page === 'notion' && <NotionImport />}
+          <div ref={content} className="h-full overflow-y-auto">
+            <div className="mx-auto max-w-[760px] px-14 pb-16 pt-12">
+              {results ? (
+                <SearchResults query={query} results={results} onOpen={openResult} />
+              ) : (
+                <>
+                  <SettingsHeader title={item.title} subtitle={item.subtitle} />
+                  <PageBody key={bodyKey(page)} page={page} />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+  )
+}
+
+/** Ce que la recherche a trouvé, rangé par page. */
+function SearchResults({ query, results, onOpen }: { query: string; results: SettingsEntry[]; onOpen: (e: SettingsEntry) => void }) {
+  if (results.length === 0) {
+    return (
+      <div className="flex flex-col items-center pt-24 text-center">
+        <SearchX size={28} className="text-[var(--fg-muted)]" />
+        <p className="mt-3 text-sm font-medium">Aucun réglage pour « {query.trim()} »</p>
+        <p className="mt-1 text-sm text-[var(--fg-muted)]">Essaie un autre mot, par exemple « thème », « IBAN » ou « sauvegarde ».</p>
+      </div>
+    )
+  }
+  return (
+    <>
+      <SettingsHeader title="Résultats" subtitle={`${results.length} réglage${results.length > 1 ? 's' : ''} pour « ${query.trim()} »`} />
+      <ul className="-mx-2">
+        {results.map((r) => {
+          const it = settingsItem(r.page)
+          const Icon = ICONS[r.page]
+          const group = SETTINGS_GROUPS.find((g) => g.items.includes(it))?.title
+          return (
+            <li key={r.page + r.label}>
+              <button className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-[var(--bg-hover)]" onClick={() => onOpen(r)}>
+                <Icon size={16} className="shrink-0 text-[var(--fg-muted)]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{r.label}</span>
+                  <span className="block truncate text-xs text-[var(--fg-muted)]">{group} › {it.label}</span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }

@@ -1477,3 +1477,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Onglet d'une image : en passant sur un autre onglet puis en revenant, on retrouve l'endroit où l'on avait fait défiler (image / images similaires et panneau d'infos).
 - Vue détail : le contour bleu d'un champ cliqué dans une section dépliable (recherche de collection, note) n'est plus rogné.
 - Vue détail, Collections : les intertitres (« Tous les tableaux ») et le texte vide ne sont plus coupés à gauche.
+
+## 2026-12-11 — Réglages façon Notion, lot 1 : la fenêtre
+- Les Réglages s'ouvrent dans une grande fenêtre par-dessus l'appli (croix en haut à droite, Échap ou clic à côté pour fermer), comme les paramètres de Notion.
+- Colonne de gauche grise : recherche « Chercher un réglage » en haut, puis les entrées rangées sous de petits titres : Form (Préférences, Sauvegarde, Cet ordinateur), Mon entreprise (Identité, Factures et TVA, Plafonds, Relances, Conditions de vente), Bibliothèque (Dossier, Téléchargement, IA, Nettoyage), Cuisine (Recettes), Importer (Notion). Les anciens onglets de « Mon entreprise » et de « Bibliothèque » sont devenus des entrées.
+- La recherche trouve les réglages de toutes les pages (sans tenir compte des accents) ; un clic ouvre la page, fait défiler jusqu'au réglage et le fait clignoter.
+- Chaque page : grand titre et une phrase d'explication. Les sections n'ont plus de cadre : un titre souligné d'un trait fin.
+- Pièces prêtes pour les lots suivants : ligne de réglage (nom + explication à gauche, contrôle à droite), interrupteur, menu déroulant.
+- Les liens « Ouvrir les réglages » (tableau de bord, menu) ouvrent la fenêtre sur la bonne entrée. Une saisie pas encore enregistrée dans Mon entreprise n'est pas perdue en passant d'une entrée à l'autre.
+- Reste : lot 2 (Préférences, Sauvegarde, Cet ordinateur en lignes), lot 3 (Bibliothèque, Cuisine), lot 4 (Mon entreprise). Les pastilles « ! » (dossier introuvable) et le nombre d'images à la corbeille, qui étaient sur les anciens onglets, reviendront dans la colonne de gauche.

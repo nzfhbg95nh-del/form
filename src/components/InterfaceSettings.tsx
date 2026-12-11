@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SegmentedBar, SettingsHeader, SettingsSection } from '@/components/SettingsUi'
+import { SegmentedBar, SettingsSection } from '@/components/SettingsUi'
 import {
   ACCENTS, BOARD_BACKGROUNDS, loadAccent, loadBoardPrefs, loadMotion, loadTextScale, MOTIONS, nearestTextSize, saveBoardPrefs, setAccent, setMotion, setTextScale, TEXT_SIZES,
   type BoardOpen, type BoardPattern, type SnapStrength,
@@ -68,9 +68,7 @@ export function InterfaceSettings() {
   const updateBoard = (patch: Partial<typeof board>) => setBoard(saveBoardPrefs(patch))
 
   return (
-    <div className="mx-auto max-w-3xl px-12 py-10">
-      <SettingsHeader title="Interface" subtitle="Quelques réglages rapides pour adapter Form à ton écran et à tes yeux. Ils s'appliquent tout de suite." />
-
+    <div>
       <SettingsSection title="Thème" description="Clair, sombre, ou « Auto » : Form suit le mode de Windows et change tout seul, par exemple le soir.">
         <SegmentedBar items={THEMES} value={themeMode} label="Thème" onChange={setThemeMode} />
       </SettingsSection>
