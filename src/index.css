@@ -240,6 +240,15 @@ main > *, .view-enter { animation: form-fade 0.22s var(--ease-out-soft) backward
 /* Petit bouton (dans une carte, à côté d'un titre). */
 /* Titre de section (Cuisine, Réglages…) : 15 px, gras, un trait fin dessous. */
 .section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 600; }
+/* Petites icônes d'action d'un panneau (fiche image) : sans fond, un fond seulement au survol, comme en haut des pages. */
+.panel-icon { display: inline-flex; height: 32px; width: 32px; align-items: center; justify-content: center; border-radius: 7px; color: var(--fg-soft); transition: background-color 0.12s, color 0.12s; }
+.panel-icon:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
+.panel-icon:disabled { opacity: 0.35; }
+.panel-icon-danger:hover:not(:disabled) { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+/* La note de la fiche image : un texte libre, sans cadre ; un léger fond au survol et pendant la saisie. */
+.panel-note { border-radius: 7px; }
+.panel-note:hover, .panel-note:focus { background: var(--bg-hover); }
+.panel-note::placeholder { color: var(--fg-soft); }
 .btn-sm { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 8px; }
 /* Menus (clic droit, « ⋯ », menu « / » de l'éditeur) : même carte que les fenêtres, en plus petit. Carte blanche aux coins arrondis,
    ombre douce, ouverture en glissant ; lignes aux coins arrondis, survol gris clair comme la piste du curseur, icônes en gris. */

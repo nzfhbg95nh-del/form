@@ -1540,3 +1540,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 ## 2026-12-11 — Cuisine : onglet « Aujourd'hui » (design, lot D)
 - Dans la Cuisine, l'onglet « Saison et cueillette » s'appelle maintenant « Aujourd'hui » : il regroupe le jour (saison, cueillette, idées du jour, idées de meal prep). Sous le titre, il n'y a plus que la date.
 - La refonte design de la fiche image et de la Cuisine (lots A à D) est faite. Reste : Victor teste dans la prochaine bêta (à fabriquer quand il dit « Envoie »).
+
+## 2026-12-12 — Fiche image en lignes de propriétés
+- Le panneau de droite d'une image suit maintenant la mise en page des propriétés d'une page Form : l'icône et le nom en gris à gauche, la valeur à droite. Les lignes sont Types, Collections et Moodboards, et il n'y a plus de sections qui se plient.
+- Un clic sur une ligne ouvre le choix : un champ pour ajouter un type, la petite fenêtre « Ranger dans » pour les collections, un menu pour les moodboards. La petite croix d'une pastille la retire.
+- Les icônes d'action (ouvrir, Explorateur, carte, corbeille) n'ont plus de fond gris. Elles en prennent un seulement au survol, et la corbeille devient rouge au survol.
+- Les couleurs forment une barre un peu plus haute, sans phrase dessous. Un clic copie le code et affiche « #XXXXXX copié ».
+- La note s'écrit directement en bas (« Ajouter une note… »), sans cadre. Le champ grandit avec le texte.
+- La date est à côté de l'auteur, sur une seule ligne grise.
+- Vu dans l'aperçu avec une fausse image : les lignes, le menu des moodboards et le champ « type ». Pas encore vus avec de vraies images : la note, les couleurs et les pastilles.

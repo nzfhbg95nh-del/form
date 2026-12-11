@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener'
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, ImageMinus, ImageOff, Map as MapIcon, Plus, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, ImageMinus, ImageOff, Images, Map as MapIcon, Plus, Tag, Trash2, X } from 'lucide-react'
 import { loadBlockFiles, type BlockFileInfo, type GridBlock } from '@/biblio/lib/blocks.ts'
 import { loadFileColors, type Swatch } from '@/biblio/lib/colors.ts'
 import { ColorStrip } from '@/components/ColorStrip'
@@ -13,7 +13,7 @@ import { layoutMasonry } from '@/biblio/lib/grid.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { Tile } from './AllGrid.tsx'
 import { BlockMenu } from './BlockMenu.tsx'
-import { CollectionPicker } from './CollectionPicker.tsx'
+import { PickerPopover } from './CollectionPicker.tsx'
 import { NameInput } from './NameInput.tsx'
 import { collectionPath, loadBlockCollectionIds, manualCollections } from '@/biblio/lib/collections.ts'
 import { addBlocksToBoard, addedMessage, boardsContaining, createBoard, useFormBoards } from '@/biblio/lib/formBoards.ts'
@@ -196,21 +196,23 @@ function LightboxContent() {
       <aside ref={rightScroll} onScroll={(e) => { scrolled.current.right = e.currentTarget.scrollTop }} className="w-[22rem] shrink-0 overflow-auto overscroll-contain border-l px-6 py-7 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
         <div className="settings-hint mb-1 text-[13px]">{SOURCE_LABEL[block.source]}</div>
         <div className="text-xl font-semibold tracking-tight break-words">{block.source === 'instagram' ? `@${block.owner}` : block.source === 'manual' ? 'Image ajoutée' : block.board}</div>
-        {block.source === 'pinterest' && <div className="settings-hint text-sm">par {block.owner}</div>}
-        {block.publishedAt && <div className="mt-2 text-sm">{formatDate(block.publishedAt)}</div>}
-        {files.length > 1 && <div className="settings-hint mt-1 text-sm">Image {pos + 1} sur {files.length}</div>}
+        <div className="settings-hint mt-1 flex flex-wrap gap-x-3 text-sm">
+          {block.source === 'pinterest' && <span>par {block.owner}</span>}
+          {block.publishedAt && <span>{formatDate(block.publishedAt)}</span>}
+          {files.length > 1 && <span>Image {pos + 1} sur {files.length}</span>}
+        </div>
 
-        {/* Les actions, en icônes sur une ligne ; la corbeille à droite. */}
-        <div className="mt-4 flex gap-2">
-          <button className="btn h-9 w-9 justify-center !p-0" disabled={!block.originUrl} onClick={() => block.originUrl && void openUrl(block.originUrl)} title={block.source === 'instagram' ? 'Ouvrir le profil Instagram' : 'Ouvrir sur Pinterest'} aria-label={block.source === 'instagram' ? 'Ouvrir le profil Instagram' : 'Ouvrir sur Pinterest'}>
-            <ExternalLink size={15} />
+        {/* Les actions, en icônes discrètes (un fond seulement au survol) ; la corbeille à droite. */}
+        <div className="-ml-1.5 mt-3 flex gap-0.5">
+          <button className="panel-icon" disabled={!block.originUrl} onClick={() => block.originUrl && void openUrl(block.originUrl)} title={block.source === 'instagram' ? 'Ouvrir le profil Instagram' : 'Ouvrir sur Pinterest'} aria-label={block.source === 'instagram' ? 'Ouvrir le profil Instagram' : 'Ouvrir sur Pinterest'}>
+            <ExternalLink size={16} />
           </button>
-          <button className="btn h-9 w-9 justify-center !p-0" disabled={!full} onClick={() => full && void revealItemInDir(full)} title="Ouvrir dans l'Explorateur" aria-label="Ouvrir dans l'Explorateur">
-            <FolderOpen size={15} />
+          <button className="panel-icon" disabled={!full} onClick={() => full && void revealItemInDir(full)} title="Ouvrir dans l'Explorateur" aria-label="Ouvrir dans l'Explorateur">
+            <FolderOpen size={16} />
           </button>
           {FEATURES.carte && (
             <button
-              className="btn h-9 w-9 justify-center !p-0"
+              className="panel-icon"
               title="Voir sur la carte"
               aria-label="Voir sur la carte"
               onClick={() => {
@@ -219,14 +221,13 @@ function LightboxContent() {
                 useMapRequest.getState().open(block.id, block.id, { view: app.view, selectedId: app.selectedId, libPage: useLibraryNav.getState().page })
               }}
             >
-              <MapIcon size={15} />
+              <MapIcon size={16} />
             </button>
           )}
           <span className="flex-1" />
           {files.length > 1 && file && (
             <button
-              className="btn h-9 w-9 justify-center !p-0"
-              style={{ color: '#d44c47' }}
+              className="panel-icon panel-icon-danger"
               title={`Mettre cette image à la corbeille (${pos + 1} sur ${files.length}) ; les autres images du carrousel restent`}
               aria-label="Mettre cette image à la corbeille"
               onClick={() => {
@@ -239,12 +240,11 @@ function LightboxContent() {
                 })
               }}
             >
-              <ImageMinus size={15} />
+              <ImageMinus size={16} />
             </button>
           )}
           <button
-            className="btn h-9 w-9 justify-center !p-0"
-            style={{ color: '#d44c47' }}
+            className="panel-icon panel-icon-danger"
             title={files.length > 1 ? 'Mettre tout le carrousel à la corbeille' : 'Mettre à la corbeille'}
             aria-label={files.length > 1 ? 'Mettre tout le carrousel à la corbeille' : 'Mettre à la corbeille'}
             onClick={() => {
@@ -252,19 +252,22 @@ function LightboxContent() {
               void useTrash.getState().trash([block.id]).then(() => open(next && next.id !== block.id ? next.id : null))
             }}
           >
-            <Trash2 size={15} />
+            <Trash2 size={16} />
           </button>
         </div>
 
-        {/* Toutes les sections se déplient de la même façon ; chacune se souvient si on l'a laissée ouverte. */}
-        <div className="mt-6 border-t" style={{ borderColor: 'var(--border)' }}>
-          {file && <ColorPalette key={file.rel} rel={file.rel} />}
+        {file && <ColorPalette key={file.rel} rel={file.rel} />}
+
+        {/* Les propriétés, comme celles d'une page de Form : le nom à gauche, la valeur à droite. */}
+        <div className="mt-5 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
           <BlockTypes key={block.id} blockId={block.id} />
           <BlockCollections blockId={block.id} />
           {FEATURES.moodboards && <BlockMoodboards block={block} />}
-          <BlockNote blockId={block.id} />
         </div>
 
+        <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+          <BlockNote blockId={block.id} />
+        </div>
       </aside>
     </div>
   )
@@ -319,40 +322,45 @@ function SimilarGrid({ block }: { block: GridBlock }) {
   )
 }
 
-/** Une section de la vue détail qui se déplie (titre + petit résumé à droite) ; l'état ouvert / fermé est gardé d'une image à l'autre. */
-function Fold({ id, title, summary, defaultOpen = false, children }: { id: string; title: string; summary?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
-  const key = `form-detail-fold-${id}`
-  const [open, setOpen] = useState(() => {
-    const saved = localStorage.getItem(key)
-    return saved === null ? defaultOpen : saved === '1'
-  })
-  const toggle = () => {
-    setOpen((o) => {
-      try { localStorage.setItem(key, o ? '0' : '1') } catch { /* sans importance */ }
-      return !o
-    })
-  }
+/** Une ligne de propriété, comme dans une page de Form : l'icône et le nom en gris à gauche, la valeur à droite. */
+function PropRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="border-b" style={{ borderColor: 'var(--border)' }}>
-      <button className="flex w-full items-center gap-2 py-3 text-left" onClick={toggle} aria-expanded={open}>
-        <span className="text-sm font-medium">{title}</span>
-        <span className="settings-hint ml-auto min-w-0 truncate text-[13px]">{!open && summary}</span>
-        <ChevronDown size={15} className="settings-hint shrink-0 transition-transform duration-200" style={{ transform: open ? 'rotate(180deg)' : undefined }} />
-      </button>
-      <div className="grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--ease-out-soft)]" style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }} inert={!open}>
-        {/* Un peu de marge autour : le contour bleu d'un champ cliqué ne doit pas être rogné par le bord de la section. */}
-        <div className="-mx-1 min-h-0 overflow-hidden px-1">
-          <div className="pb-4 pt-0.5">{children}</div>
-        </div>
-      </div>
+    <div className="flex items-start gap-2">
+      <div className="settings-hint flex w-[6.5rem] shrink-0 items-center gap-2 py-1.5 text-sm">{icon}{label}</div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }
 
-/** Les collections du bloc : l'origine (tableau Pinterest ou Instagram) et mes collections, où l'on peut le ranger ou le retirer. */
+/** La valeur cliquable d'une ligne : ses pastilles, ou « Vide » ; un clic ouvre le choix. */
+function PropValue({ empty, onClick, label, children }: { empty: boolean; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; label: string; children?: React.ReactNode }) {
+  return (
+    <div role="button" tabIndex={0} aria-label={label} className="flex min-h-[32px] w-full cursor-pointer flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-sm hover:bg-[var(--bg-hover)]"
+      onClick={(e) => onClick(e as unknown as React.MouseEvent<HTMLButtonElement>)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(e as unknown as React.MouseEvent<HTMLButtonElement>) } }}>
+      {empty ? <span className="settings-hint">Vide</span> : children}
+    </div>
+  )
+}
+
+/** Une pastille (type, collection, moodboard) ; la croix la retire sans ouvrir le choix. */
+function Pill({ children, onRemove, removeLabel, title, accent = false }: { children: React.ReactNode; onRemove?: () => void; removeLabel?: string; title?: string; accent?: boolean }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px]" title={title}
+      style={{ background: accent ? 'color-mix(in srgb, var(--accent) 14%, transparent)' : 'var(--slider-track)', color: 'var(--fg)' }}>
+      <span className="truncate">{children}</span>
+      {onRemove && (
+        <button type="button" className="settings-hint -mr-0.5 rounded hover:text-[var(--fg)]" aria-label={removeLabel} onClick={(e) => { e.stopPropagation(); onRemove() }}><X size={12} /></button>
+      )}
+    </span>
+  )
+}
+
+/** Les collections du bloc : l'origine (tableau Pinterest ou Instagram) et mes collections ; un clic ouvre le choix d'une collection. */
 function BlockCollections({ blockId }: { blockId: string }) {
   const { cards, add, removeBlock } = useCollections()
   const [ids, setIds] = useState<string[]>([])
+  const [picker, setPicker] = useState<{ x: number; y: number } | null>(null)
 
   const reload = () => void loadBlockCollectionIds(blockId).then(setIds)
   useEffect(() => {
@@ -370,37 +378,21 @@ function BlockCollections({ blockId }: { blockId: string }) {
   const origin = cards.filter((c) => c.kind !== 'manual' && ids.includes(c.id))
 
   return (
-    <Fold id="collections" title="Collections" summary={inMine.length === 0 ? 'Aucune' : inMine.length === 1 ? inMine[0].name : `${inMine.length} collections`}>
-      {origin.length > 0 && (
-        <div className="settings-hint mb-1.5 text-sm">
-          {origin.map((c) => (c.kind === 'instagram' ? `@${c.name}` : c.name)).join(', ')}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-1.5">
-        {inMine.map((c) => (
-          <button
-            key={c.id}
-            className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs"
-            style={{ background: 'var(--accent)', color: '#fff' }}
-            title="Cliquer pour retirer de cette collection"
-            onClick={() => void removeBlock(c.id, blockId).then(reload)}
-          >
-            {collectionPath(cards, c.id)} <X size={11} />
-          </button>
-        ))}
-      </div>
-      {/* Le choix d'une collection est directement dans la section (pas de seconde fenêtre à ouvrir). */}
-      <div className={inMine.length > 0 || origin.length > 0 ? 'mt-3' : ''}>
-        <CollectionPicker key={ids.join('|')} inline blockIds={[blockId]} onPick={(id) => void add(id, [blockId]).then(reload)} />
-      </div>
-    </Fold>
+    <PropRow icon={<FolderOpen size={15} />} label="Collections">
+      <PropValue empty={inMine.length === 0 && origin.length === 0} label="Ranger dans une collection" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPicker({ x: r.left, y: r.bottom + 4 }) }}>
+        {origin.map((c) => <Pill key={c.id} title="D'où vient cette image">{c.kind === 'instagram' ? `@${c.name}` : c.name}</Pill>)}
+        {inMine.map((c) => <Pill key={c.id} accent removeLabel={`Retirer de ${c.name}`} onRemove={() => void removeBlock(c.id, blockId).then(reload)}>{collectionPath(cards, c.id)}</Pill>)}
+      </PropValue>
+      {picker && <PickerPopover x={picker.x} y={picker.y} blockIds={[blockId]} onClose={() => setPicker(null)} onPick={(id) => { setPicker(null); void add(id, [blockId]).then(reload) }} />}
+    </PropRow>
   )
 }
 
-/** Moodboards de Form : ceux qui contiennent déjà une image de ce bloc, et ajouter ce bloc à un moodboard (existant ou nouveau). */
+/** Moodboards de Form : ceux qui contiennent déjà une image de ce bloc ; un clic ouvre le menu pour l'ajouter à un moodboard (existant ou nouveau). */
 function BlockMoodboards({ block }: { block: GridBlock }) {
   const boards = useFormBoards()
   const [naming, setNaming] = useState(false)
+  const [menu, setMenu] = useState(false)
   const [containing, setContaining] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [tick, setTick] = useState(0)
@@ -427,100 +419,77 @@ function BlockMoodboards({ block }: { block: GridBlock }) {
     setTick((t) => t + 1)
   }
   const inBoards = boards.filter((b) => containing.includes(b.id))
+  const openBoard = (id: string) => {
+    useGrid.getState().open(null)
+    useApp.getState().select(id)
+  }
   return (
-    <Fold id="moodboards" title="Moodboards" summary={inBoards.length === 0 ? 'Aucun' : inBoards.length === 1 ? inBoards[0].name : `${inBoards.length} moodboards`}>
-      {inBoards.length > 0 && (
-        <div className="settings-hint mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-          Dans :
+    <PropRow icon={<Images size={15} />} label="Moodboards">
+      <div className="relative">
+        <PropValue empty={inBoards.length === 0} label="Ajouter à un moodboard" onClick={() => !busy && setMenu((m) => !m)}>
           {inBoards.map((b) => (
-            <button
-              key={b.id}
-              className="rounded border px-1.5 py-0.5 hover:bg-[var(--bg-hover)]"
-              style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
-              onClick={() => {
-                useGrid.getState().open(null)
-                useApp.getState().select(b.id)
-              }}
-            >
-              {b.name}
-            </button>
+            <button key={b.id} type="button" title={`Ouvrir ${b.name}`} onClick={(e) => { e.stopPropagation(); openBoard(b.id) }}><Pill>{b.name}</Pill></button>
           ))}
-        </div>
+        </PropValue>
+        {menu && <BoardMenu boards={boards.filter((b) => !containing.includes(b.id))} onClose={() => setMenu(false)} onPick={(b) => void add(b.id, b.name)} onNew={() => setNaming(true)} />}
+      </div>
+      {naming && (
+        <NameInput className="mt-1" placeholder="Nom du moodboard" confirmLabel="Créer" onCancel={() => setNaming(false)} onSubmit={(name) => void createBoard(name).then((id) => add(id, name.trim() || 'Moodboard')).then(() => setNaming(false))} />
       )}
-      {naming ? (
-        <NameInput placeholder="Nom du moodboard" confirmLabel="Créer" onCancel={() => setNaming(false)} onSubmit={(name) => void createBoard(name).then((id) => add(id, name.trim() || 'Moodboard')).then(() => setNaming(false))} />
-      ) : (
-        <BoardMenu boards={boards} disabled={busy} onPick={(b) => void add(b.id, b.name)} onNew={() => setNaming(true)} />
-      )}
-    </Fold>
+    </PropRow>
   )
 }
 
 /** Le menu « Ajouter à un moodboard » : les moodboards de Form, puis « Nouveau moodboard… » (même dessin que les menus de Form). */
-function BoardMenu({ boards, disabled, onPick, onNew }: { boards: { id: string; name: string }[]; disabled: boolean; onPick: (b: { id: string; name: string }) => void; onNew: () => void }) {
-  const [open, setOpen] = useState(false)
+function BoardMenu({ boards, onPick, onNew, onClose }: { boards: { id: string; name: string }[]; onPick: (b: { id: string; name: string }) => void; onNew: () => void; onClose: () => void }) {
   const [active, setActive] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const count = boards.length + 1
   const choose = (i: number) => {
-    setOpen(false)
+    onClose()
     if (i < boards.length) onPick(boards[i])
     else onNew()
   }
 
   useEffect(() => {
-    if (!open) return
-    setActive(0)
-    const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
+    root.current?.focus()
+    const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) onClose() }
     // Échap ferme le menu sans fermer la vue détail (écouté avant elle).
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
     window.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey, true)
     return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey, true) }
-  }, [open])
+  }, [onClose])
 
   return (
-    <div ref={root} className="relative">
-      <button
-        type="button"
-        className="btn w-full justify-between"
-        disabled={disabled}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (!open) {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) }
-            return
-          }
-          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(count - 1, i + 1)) }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
-          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active) }
-        }}
-      >
-        Ajouter à un moodboard <ChevronDown size={14} className="settings-hint" />
+    <div
+      ref={root}
+      role="menu"
+      aria-label="Ajouter à un moodboard"
+      tabIndex={-1}
+      className="form-menu absolute right-0 top-full z-20 mt-1 max-h-72 w-56 overflow-auto outline-none"
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(count - 1, i + 1)) }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
+        else if (e.key === 'Enter') { e.preventDefault(); choose(active) }
+      }}
+    >
+      {boards.map((b, i) => (
+        <button key={b.id} type="button" role="menuitem" onMouseEnter={() => setActive(i)} onClick={() => choose(i)} className={'flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-sm ' + (i === active ? 'bg-[var(--bg-hover)]' : '')}>
+          <span className="min-w-0 flex-1 truncate">{b.name}</span>
+        </button>
+      ))}
+      {boards.length > 0 && <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />}
+      <button type="button" role="menuitem" onMouseEnter={() => setActive(boards.length)} onClick={() => choose(boards.length)} className={'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ' + (active === boards.length ? 'bg-[var(--bg-hover)]' : '')}>
+        <Plus size={14} className="settings-hint" /> Nouveau moodboard…
       </button>
-      {open && (
-        <div role="menu" className="form-menu mt-1 max-h-72 overflow-auto">
-          {boards.map((b, i) => (
-            <button key={b.id} type="button" role="menuitem" onMouseEnter={() => setActive(i)} onClick={() => choose(i)} className={'flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-sm ' + (i === active ? 'bg-[var(--bg-hover)]' : '')}>
-              <span className="min-w-0 flex-1 truncate">{b.name}</span>
-            </button>
-          ))}
-          {boards.length > 0 && <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />}
-          <button type="button" role="menuitem" onMouseEnter={() => setActive(boards.length)} onClick={() => choose(boards.length)} className={'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ' + (active === boards.length ? 'bg-[var(--bg-hover)]' : '')}>
-            <Plus size={14} className="settings-hint" /> Nouveau moodboard…
-          </button>
-        </div>
-      )}
     </div>
   )
 }
 
-/** Les couleurs dominantes de l'image affichée ; un clic copie le code de la couleur (#RRGGBB). */
+/** Les couleurs dominantes de l'image affichée ; au survol le code apparaît, un clic le copie (#RRGGBB). */
 function ColorPalette({ rel }: { rel: string }) {
   const [swatches, setSwatches] = useState<Swatch[]>([])
-  const [copied, setCopied] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -533,27 +502,13 @@ function ColorPalette({ rel }: { rel: string }) {
   }, [rel])
 
   if (swatches.length === 0) return null
-  const copy = (hex: string) => {
-    const code = `#${hex.toUpperCase()}`
-    void navigator.clipboard.writeText(code).then(() => {
-      setCopied(code)
-      setTimeout(() => setCopied((c) => (c === code ? null : c)), 1500)
-    })
+  const copy = (code: string) => {
+    void navigator.clipboard.writeText(code.toUpperCase()).then(() => useToast.getState().show(`${code.toUpperCase()} copié`))
   }
   return (
-    <Fold
-      id="colors"
-      title="Couleurs"
-      defaultOpen
-      summary={
-        <span className="inline-flex gap-1 align-middle">
-          {swatches.slice(0, 6).map((c, i) => <span key={i} className="inline-block h-3 w-3 rounded-full" style={{ background: `#${c.hex.replace('#', '')}` }} />)}
-        </span>
-      }
-    >
-      <ColorStrip colors={swatches} onPick={(code) => copy(code.slice(1))} />
-      <div className="settings-hint mt-1 h-4 text-xs" aria-live="polite">{copied ? `${copied} copié` : 'Clique sur une couleur pour copier son code'}</div>
-    </Fold>
+    <div className="mt-5">
+      <ColorStrip colors={swatches} height={20} onPick={copy} />
+    </div>
   )
 }
 
@@ -564,12 +519,13 @@ function originHint(t: BlockType): string {
   return t.score === null ? 'Rangé dans « Autres » : cette image n\'est dans aucun de tes tableaux' : `Reconnu par l'IA (confiance ${Math.round(t.score * 100)} %)`
 }
 
-/** Types d'image d'un bloc : ceux de ses tableaux, ceux de l'IA, ceux qu'on ajoute à la main. */
+/** Types d'image d'un bloc : ceux de ses tableaux, ceux de l'IA, ceux qu'on ajoute à la main (un clic sur la ligne ouvre un champ). */
 function BlockTypes({ blockId }: { blockId: string }) {
   const loadTypes = useGrid((s) => s.loadTypes)
   const allTypes = useGrid((s) => s.typeIndex.types)
   const [types, setTypes] = useState<BlockType[]>([])
   const [draft, setDraft] = useState('')
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -593,46 +549,45 @@ function BlockTypes({ blockId }: { blockId: string }) {
   }
 
   return (
-    <Fold id="types" title="Types d'image" defaultOpen summary={types.length === 0 ? 'Aucun' : types.map((t) => t.name).join(', ')}>
-      <div className="flex flex-wrap gap-1.5">
-        {types.length === 0 && <span className="settings-hint text-sm">Aucun type pour l'instant</span>}
+    <PropRow icon={<Tag size={15} />} label="Types">
+      {!(adding && types.length === 0) && <PropValue empty={types.length === 0} label="Ajouter un type" onClick={() => setAdding(true)}>
         {types.map((t) => (
-          <button
-            key={t.id}
-            className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs"
-            style={{ background: t.origin === 'auto' ? 'var(--bg-hover)' : 'var(--accent)', color: t.origin === 'auto' ? 'var(--fg)' : '#fff' }}
-            title={`${originHint(t)} — cliquer pour retirer`}
-            onClick={() => void removeBlockType(blockId, t.id).then(refresh)}
-          >
-            {t.name} {t.origin === 'auto' && <span className="settings-hint font-medium">IA</span>} <X size={11} />
-          </button>
+          <Pill key={t.id} accent={t.origin !== 'auto'} title={originHint(t)} removeLabel={`Retirer ${t.name}`} onRemove={() => void removeBlockType(blockId, t.id).then(refresh)}>
+            {t.name}{t.origin === 'auto' && <span className="settings-hint ml-1 text-[11px] font-medium">IA</span>}
+          </Pill>
         ))}
-      </div>
-      <input
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') void commit(draft)
-        }}
-        list="type-suggestions"
-        placeholder="Ajouter un type, puis Entrée"
-        className="lib-input mt-2 w-full rounded-xl border px-3 py-2 text-sm outline-none"
-        style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
-        aria-label="Ajouter un type"
-      />
+        {!adding && types.length > 0 && <span className="settings-hint flex h-5 w-5 items-center justify-center" aria-hidden><Plus size={14} /></span>}
+      </PropValue>}
+      {adding && (
+        <input
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void commit(draft)
+            if (e.key === 'Escape') { e.stopPropagation(); setDraft(''); setAdding(false) }
+          }}
+          onBlur={() => { if (!draft.trim()) setAdding(false) }}
+          list="type-suggestions"
+          placeholder="Nom du type, puis Entrée"
+          className={'lib-input w-full rounded-lg border px-2.5 py-1 text-sm outline-none' + (types.length > 0 ? ' mt-1' : '')}
+          aria-label="Nouveau type"
+        />
+      )}
       <datalist id="type-suggestions">
         {allTypes.map((t) => <option key={t.id} value={t.name} />)}
       </datalist>
-    </Fold>
+    </PropRow>
   )
 }
 
-/** La note perso d'un bloc, dans une section dépliable (la note s'enregistre toute seule). */
+/** La note perso d'un bloc, écrite directement en bas du panneau (elle s'enregistre toute seule). */
 function BlockNote({ blockId }: { blockId: string }) {
   const [note, setNote] = useState('')
   const [ready, setReady] = useState(false)
   const dirty = useRef(false)
   const latest = useRef('')
+  const area = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -659,23 +614,29 @@ function BlockNote({ blockId }: { blockId: string }) {
     return () => clearTimeout(timer)
   }, [note, blockId])
 
+  // Le champ grandit avec le texte, comme le contenu d'une page.
+  useEffect(() => {
+    const el = area.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [note, ready])
+
   if (!ready) return null
   return (
-    <Fold id="note" title="Note" summary={note.trim() ? note.trim().split('\n')[0] : 'Vide'}>
-        <textarea
-          value={note}
-          onChange={(e) => {
-            dirty.current = true
-            latest.current = e.target.value
-            setNote(e.target.value)
-          }}
-          rows={4}
-          placeholder="Une note perso sur ce bloc…"
-          className="lib-input w-full resize-y rounded-xl border px-3 py-2 text-sm outline-none"
-          style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
-          aria-label="Note"
-        />
-    </Fold>
+    <textarea
+      ref={area}
+      value={note}
+      onChange={(e) => {
+        dirty.current = true
+        latest.current = e.target.value
+        setNote(e.target.value)
+      }}
+      rows={2}
+      placeholder="Ajouter une note…"
+      className="panel-note w-full resize-none overflow-hidden bg-transparent px-1.5 py-1 text-sm leading-relaxed outline-none"
+      aria-label="Note"
+    />
   )
 }
 function Notice({ text }: { text: string }) {
