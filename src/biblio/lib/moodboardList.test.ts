@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coverAssetOf, imagesLabel, listBoards, withCoverAsset } from './moodboardList.ts'
+import { coverAssetOf, findBoards, imagesLabel, listBoards, recentBoards, withCoverAsset } from './moodboardList.ts'
 import { serializeBoard, emptyBoard, makeImage } from '@/lib/moodboard'
 import type { ObjectRow } from '@/lib/types'
 
@@ -57,5 +57,35 @@ describe('image de couverture', () => {
     const b = listBoards([row('a', { properties: '{"coverAsset":"x1"}' }), row('b')])
     expect(b.find((i) => i.id === 'a')?.coverAsset).toBe('x1')
     expect(b.find((i) => i.id === 'b')?.coverAsset).toBeNull()
+  })
+})
+
+describe('findBoards', () => {
+  const cards = listBoards([
+    row('a', { title: 'Écoles suisses', updated_at: '2026-10-01T00:00:00.000Z' }),
+    row('b', { title: 'affiches', updated_at: '2026-10-03T00:00:00.000Z' }),
+    row('c', { title: 'Chambre bleue', updated_at: '2026-10-02T00:00:00.000Z', is_favorite: 1 }),
+  ])
+  it('cherche sans accents ni majuscules', () => {
+    expect(findBoards(cards, 'ecoles', 'recent').map((c) => c.id)).toEqual(['a'])
+  })
+  it('trie par nom ou par date', () => {
+    expect(findBoards(cards, '', 'name').map((c) => c.id)).toEqual(['b', 'c', 'a'])
+    expect(findBoards(cards, '', 'recent').map((c) => c.id)).toEqual(['b', 'c', 'a'])
+  })
+  it('garde la marque de favori', () => {
+    expect(cards.find((c) => c.id === 'c')?.favorite).toBe(true)
+  })
+})
+
+describe('recentBoards', () => {
+  it('rend les derniers moodboards changés, sans ceux de la corbeille', () => {
+    const out = recentBoards([
+      row('a', { updated_at: '2026-10-01T00:00:00.000Z' }),
+      row('b', { updated_at: '2026-10-04T00:00:00.000Z' }),
+      row('x', { updated_at: '2026-10-09T00:00:00.000Z', deleted_at: '2026-10-09T00:00:00.000Z' }),
+      row('c', { updated_at: '2026-10-03T00:00:00.000Z' }),
+    ], 2)
+    expect(out.map((o) => o.id)).toEqual(['b', 'c'])
   })
 })

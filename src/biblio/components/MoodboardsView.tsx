@@ -1,12 +1,12 @@
 ﻿import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EmptyState } from '@/components/States'
-import { FileDown, FileUp, ImageDown, Images, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { FileDown, FileUp, ImageDown, Images, MoreHorizontal, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { exportBoard, exportBoardImages, importBoard } from '@/lib/boardTransfer'
 import { getDb } from '@/biblio/lib/db.ts'
 import { addedMessage, addFilesToBoard, createBoard, setBoardCoverFromFile } from '@/biblio/lib/formBoards.ts'
 import { readDrop } from '@/biblio/lib/dropFiles.ts'
 import { markFreshBoard } from '@/lib/freshBoard'
-import { imagesLabel, listBoards, withCoverAsset, type BoardCard } from '@/biblio/lib/moodboardList.ts'
+import { findBoards, imagesLabel, listBoards, withCoverAsset, type BoardCard, type BoardSort } from '@/biblio/lib/moodboardList.ts'
 import { useToast } from '@/biblio/store/toast.ts'
 import { useApp } from '@/store/app'
 import { NewMoodboardDialog } from './NewMoodboardDialog.tsx'
@@ -142,6 +142,7 @@ function CardMenu({ card, coverSrc }: { card: BoardCard; coverSrc: string | null
           <div className={'absolute bottom-8 right-0 z-20 w-64 rounded-xl border p-1.5 shadow-lg'} style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}>
             {mode === 'menu' && (
               <>
+                <MenuItem icon={<Star size={14} />} onClick={() => { close(); void update(card.id, { is_favorite: card.favorite ? 0 : 1 }) }}>{card.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}</MenuItem>
                 <MenuItem icon={<Pencil size={14} />} onClick={() => setMode('edit')}>Modifier…</MenuItem>
                 <MenuItem icon={<FileDown size={14} />} onClick={() => { close(); void exportBoard(card.id) }}>Exporter en fichier…</MenuItem>
                 <MenuItem icon={<ImageDown size={14} />} onClick={() => { close(); void exportBoardImages(card.id) }}>Exporter les images en dossier…</MenuItem>
@@ -165,6 +166,14 @@ export function MoodboardsView() {
   const importInput = useRef<HTMLInputElement>(null)
   const [thumbs, setThumbs] = useState<Record<string, string[]>>({})
   const boards = useMemo(() => listBoards(objects), [objects])
+  const update = useApp((s) => s.update)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<BoardSort>(() => (localStorage.getItem('form-boards-sort') === 'name' ? 'name' : 'recent'))
+  const changeSort = (next: BoardSort) => { setSort(next); try { localStorage.setItem('form-boards-sort', next) } catch { /* sans importance */ } }
+  const found = useMemo(() => findBoards(boards, query, sort), [boards, query, sort])
+  // Les favoris passent en haut, dans leur propre rangée (sauf pendant une recherche : tout est mélangé).
+  const favorites = query ? [] : found.filter((b) => b.favorite)
+  const others = query ? found : found.filter((b) => !b.favorite)
   // Les aperçus sont relus quand un moodboard change (images ajoutées depuis la bibliothèque ou sur sa toile).
   const key = boards.map((b) => b.id + b.updatedAt + (b.coverAsset ?? '')).join('|')
 
@@ -222,6 +231,34 @@ export function MoodboardsView() {
     if (id) select(id)
   }
 
+  const gridClass = 'grid gap-x-5 gap-y-7'
+  const gridStyle = { gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }
+  const card = (b: BoardCard) => (
+    <div key={b.id} className="group relative">
+      <button className="flex w-full flex-col gap-2 text-left" onClick={() => select(b.id)}>
+        <Mosaic thumbs={thumbs[b.id] ?? []} />
+        <div className="min-w-0 px-0.5">
+          <div className="truncate text-sm font-medium">{b.name}</div>
+          <div className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
+            {imagesLabel(b.images)} · {nf.format(new Date(b.updatedAt))}{b.parentName ? ` · dans « ${b.parentName} »` : ''}
+          </div>
+        </div>
+      </button>
+      {/* L'étoile : en haut à droite de l'image, visible au survol (toujours visible pour un favori). */}
+      <button
+        className={'absolute right-2 top-2 z-10 rounded-md bg-black/55 p-1 text-white transition-opacity focus:opacity-100 ' + (b.favorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')}
+        title={b.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+        aria-label={b.favorite ? `Retirer ${b.name} des favoris` : `Ajouter ${b.name} aux favoris`}
+        aria-pressed={b.favorite}
+        onClick={() => void update(b.id, { is_favorite: b.favorite ? 0 : 1 })}
+      >
+        <Star size={14} className={b.favorite ? 'fill-yellow-400 text-yellow-400' : ''} />
+      </button>
+      {/* Les trois petits points : en bas à droite de l'image (le calque a la même forme que l'aperçu, 4/3). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3]"><CardMenu card={b} coverSrc={b.coverAsset ? (thumbs[b.id]?.[0] ?? null) : null} /></div>
+    </div>
+  )
+
   return (
     <div
       className="relative flex h-full flex-col"
@@ -240,6 +277,19 @@ export function MoodboardsView() {
           <span className="lib-count">{boards.length} moodboard{boards.length > 1 ? 's' : ''}</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
+          {boards.length > 1 && (
+            <>
+              <label className="flex items-center gap-1.5 rounded-lg border px-2 py-1" style={{ borderColor: 'var(--border)' }}>
+                <Search size={13} style={{ color: 'var(--fg-muted)' }} />
+                <input className="w-40 bg-transparent text-sm outline-none" placeholder="Chercher un moodboard" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+                {query && <button onClick={() => setQuery('')} aria-label="Effacer la recherche" style={{ color: 'var(--fg-muted)' }}><X size={12} /></button>}
+              </label>
+              <select className="btn !pr-1" value={sort} onChange={(e) => changeSort(e.target.value as BoardSort)} aria-label="Trier les moodboards">
+                <option value="recent">Récents d'abord</option>
+                <option value="name">Par nom</option>
+              </select>
+            </>
+          )}
           <input ref={importInput} type="file" accept=".formboard,application/json" className="hidden" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = '' }} />
           <button className="btn" title="Importer un moodboard exporté depuis Form (fichier .formboard)" aria-label="Importer un moodboard" onClick={() => importInput.current?.click()}><FileUp size={15} /></button>
           <button className="btn btn-primary" onClick={() => void create()}><Plus size={15} /> Nouveau moodboard</button>
@@ -249,33 +299,36 @@ export function MoodboardsView() {
         {boards.length === 0 ? (
           <EmptyState icon={<Images size={24} />} title="Aucun moodboard pour le moment" hint="Crée-en un, ou glisse ici des images ou un dossier depuis ton ordinateur : ils deviennent un moodboard." action={{ label: 'Nouveau moodboard', onClick: () => void create() }} />
         ) : (
-          <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-            <div>
-              <button
-                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm font-medium transition-colors hover:bg-[var(--bg-hover)]"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                onClick={() => void create()}
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--bg-hover)', color: 'var(--fg)' }}><Plus size={22} /></span>
-                Nouveau moodboard
-                <span className="text-xs font-normal">ou glisse des images ici</span>
-              </button>
-            </div>
-            {boards.map((b) => (
-              <div key={b.id} className="group relative">
-                <button className="flex w-full flex-col gap-2 text-left" onClick={() => select(b.id)}>
-                  <Mosaic thumbs={thumbs[b.id] ?? []} />
-                  <div className="min-w-0 px-0.5">
-                    <div className="truncate text-sm font-medium">{b.name}</div>
-                    <div className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
-                      {imagesLabel(b.images)} · {nf.format(new Date(b.updatedAt))}{b.parentName ? ` · dans « ${b.parentName} »` : ''}
+          <div className="flex flex-col gap-8">
+            {favorites.length > 0 && (
+              <section>
+                <h2 className="section-title mb-3">Favoris</h2>
+                <div className={gridClass} style={gridStyle}>{favorites.map(card)}</div>
+              </section>
+            )}
+            <section>
+              {favorites.length > 0 && <h2 className="section-title mb-3">Tous les moodboards</h2>}
+              {query && found.length === 0 ? (
+                <p className="py-10 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>Aucun moodboard ne s'appelle « {query} ».</p>
+              ) : (
+                <div className={gridClass} style={gridStyle}>
+                  {!query && (
+                    <div>
+                      <button
+                        className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm font-medium transition-colors hover:bg-[var(--bg-hover)]"
+                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                        onClick={() => void create()}
+                      >
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--bg-hover)', color: 'var(--fg)' }}><Plus size={22} /></span>
+                        Nouveau moodboard
+                        <span className="text-xs font-normal">ou glisse des images ici</span>
+                      </button>
                     </div>
-                  </div>
-                </button>
-                {/* Les trois petits points : en bas à droite de l'image (le calque a la même forme que l'aperçu, 4/3). */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3]"><CardMenu card={b} coverSrc={b.coverAsset ? (thumbs[b.id]?.[0] ?? null) : null} /></div>
-              </div>
-            ))}
+                  )}
+                  {others.map(card)}
+                </div>
+              )}
+            </section>
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@ import { useBlockMove } from '@/store/blockMove'
 import {
   Banknote, Briefcase, CheckSquare, ChefHat, ChevronDown, FileSignature, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, FolderOpen, Receipt, ChevronRight, Clock, Database, FileText, MoreHorizontal, Moon, Pin, Plus, Search, Settings, Sun, Trash2, Users, Home, RotateCw } from 'lucide-react'
 import { LibraryStatus } from '@/biblio/components/LibraryStatus'
+import { recentBoards } from '@/biblio/lib/moodboardList'
 import { useGrid } from '@/biblio/store/grid'
 import { useLibraryNav, type LibraryPageId } from '@/biblio/store/nav'
 import { AppMenu } from '@/components/AppMenu'
@@ -228,7 +229,7 @@ function TreeItem({
   )
 }
 
-function ShortcutItem({ page }: { page: ObjectRow }) {
+function ShortcutItem({ page, nested = false }: { page: ObjectRow; nested?: boolean }) {
   const { selectedId, view } = useApp()
   const handlers = useOpenHandlers(page.id)
   return (
@@ -236,7 +237,8 @@ function ShortcutItem({ page }: { page: ObjectRow }) {
       {...handlers}
       className={cn(
         'flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-[var(--bg-hover)]',
-        view === 'page' && selectedId === page.id && 'bg-[var(--bg-hover)] font-medium',
+        nested && 'pl-8 text-[13px] text-[var(--fg-soft)]',
+        view === 'page' && selectedId === page.id && 'bg-[var(--bg-hover)] font-medium text-[var(--fg)]',
       )}
     >
       <PageIcon page={page} />
@@ -303,6 +305,7 @@ export function Sidebar() {
   const recipesDb = objects.find((o) => o.type === 'database' && !o.deleted_at && parseSchema(o.properties).kind === 'recipes')
   const favorites = live.filter((o) => o.is_favorite)
   const pinnedList = pinnedPages(pinned, live)
+  const boards = recentBoards(objects, 5)
   const recents = live.filter((o) => o.type !== 'moodboard').sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 5)
   const openMenu: OpenMenu = (id, x, y) => setMenu({ id, x, y })
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
@@ -390,9 +393,24 @@ export function Sidebar() {
             <Item active={view === 'library' && (libPage === 'collections' || (libPage === 'all' && openedCollection))} onClick={() => { if (openedCollection) setLibFilters({ collection: null }); goLibrary('collections'); show('library') }} onNewTab={newTabMenu('library', 'collections')}>
               <FolderOpen size={14} /> Collections
             </Item>
-            <Item active={view === 'library' && libPage === 'moodboards'} onClick={() => { goLibrary('moodboards'); show('library') }} onNewTab={newTabMenu('library', 'moodboards')}>
-              <Images size={14} /> Moodboards
-            </Item>
+            {/* Moodboards, puis les 5 derniers changés (la petite flèche les replie) */}
+            <div className="group/boards relative">
+              <Item active={view === 'library' && libPage === 'moodboards'} onClick={() => { goLibrary('moodboards'); show('library') }} onNewTab={newTabMenu('library', 'moodboards')}>
+                <Images size={14} /> Moodboards
+              </Item>
+              {boards.length > 0 && (
+                <button
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--fg-muted)] opacity-0 hover:bg-[var(--bg-hover)] hover:text-[var(--fg)] focus:opacity-100 group-hover/boards:opacity-100"
+                  title={collapsed.boards ? 'Montrer les derniers moodboards' : 'Cacher les derniers moodboards'}
+                  aria-label={collapsed.boards ? 'Montrer les derniers moodboards' : 'Cacher les derniers moodboards'}
+                  aria-expanded={!collapsed.boards}
+                  onClick={() => toggleSection('boards')}
+                >
+                  <ChevronRight size={13} className={cn('transition-transform', !collapsed.boards && 'rotate-90')} />
+                </button>
+              )}
+            </div>
+            {!collapsed.boards && boards.map((b) => <ShortcutItem key={b.id} page={b} nested />)}
             <Item active={view === 'library' && libPage === 'map'} onClick={() => { goLibrary('map'); show('library') }} onNewTab={newTabMenu('library', 'map')}>
               <MapIcon size={14} /> Carte
             </Item>

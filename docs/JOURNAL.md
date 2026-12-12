@@ -1693,3 +1693,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Nouveau : « Depuis la bibliothèque » ouvre une fenêtre avec les images de la bibliothèque, une recherche (auteur, tableau), on coche puis « Ajouter ». Les vidéos ne sont pas proposées.
 - Vérifié dans l'aperçu avec de fausses images ; la pose réelle des images de la bibliothèque n'a pas pu être essayée hors de l'app.
 - Reste : lot 3 (moodboards récents dans la barre latérale, recherche, tri, épinglés).
+
+## 2026-12-12 — Moodboards lot 3 : les retrouver facilement
+- Barre latérale : sous « Moodboards », les 5 derniers moodboards changés, en un clic. La petite flèche (au survol) replie cette liste, et le choix est retenu.
+- Page Moodboards :
+  - une recherche par nom, sans tenir compte des accents ;
+  - un tri « Récents d'abord » ou « Par nom » (retenu) ;
+  - une rangée « Favoris » en haut. L'étoile se trouve en haut à droite de chaque carte (au survol) et dans le menu ⋯ « Ajouter aux favoris ». Un moodboard favori apparaît aussi dans « Favoris » de la barre latérale.
+- Tests : recherche, tri et derniers moodboards (1022 tests).
+- Fin de la refonte des moodboards (lots 1 à 3). À tester dans la bêta : le glisser d'un vrai dossier et l'ajout depuis la bibliothèque.
