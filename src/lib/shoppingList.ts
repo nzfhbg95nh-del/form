@@ -94,20 +94,35 @@ const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length 
 export function shoppingLines(blocks: unknown, preferVariant = true): { lines: string[]; servings: number | null; variant: boolean } {
   const { main, variant, servings } = readIngredients(blocks)
   if (!preferVariant || !variant || variant.length === 0) return { lines: main.flatMap((g) => g.lines), servings, variant: false }
-  const out: string[] = []
+  return { lines: variantGroups(main, variant).flatMap((g) => g.lines), servings, variant: true }
+}
+
+/**
+ * Les ingrédients de la version sans viande, en groupes : ses propres lignes d'abord (sans titre), puis chaque groupe
+ * de la recette d'origine qu'elle reprend (« Le tzatziki de la recette, sans changement »), avec son nom.
+ */
+export function variantGroups(main: IngredientGroup[], variant: string[]): IngredientGroup[] {
+  const out: IngredientGroup[] = []
+  const own = (): IngredientGroup => {
+    const last = out[out.length - 1]
+    if (last && last.label === '' ) return last
+    const g = { label: '', lines: [] as string[] }
+    out.push(g)
+    return g
+  }
   for (const line of variant) {
     if (/de la recette/i.test(line)) {
       const ref = words(line.replace(/de la recette.*$/i, '').concat(' ', line))
       const groups = main.filter((g) => {
-        const own = words(g.label + ' ' + g.lines.join(' '))
-        return ref.some((w) => own.some((o) => o.startsWith(w.slice(0, 5)) || w.startsWith(o.slice(0, 5))))
+        const mine = words(g.label + ' ' + g.lines.join(' '))
+        return ref.some((w) => mine.some((o) => o.startsWith(w.slice(0, 5)) || w.startsWith(o.slice(0, 5))))
       })
-      for (const g of groups) out.push(...g.lines)
+      for (const g of groups) out.push({ label: g.label, lines: [...g.lines] })
       continue
     }
-    out.push(line)
+    own().lines.push(line)
   }
-  return { lines: out, servings, variant: true }
+  return out
 }
 
 // ───────────────────────── Comprendre une ligne ─────────────────────────

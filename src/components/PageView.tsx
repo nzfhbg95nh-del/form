@@ -8,6 +8,9 @@ import { FindBar } from '@/components/FindBar'
 import { addOption } from '@/components/DatabaseView'
 import { PropertyEditor } from '@/components/PropertyEditor'
 import { RecipeBar, RecipeProps } from '@/components/RecipeHeader'
+import { RecipeCookView } from '@/components/RecipeCookView'
+import { cookView, isEmptyRecipe } from '@/lib/cookView'
+import { parseContent } from '@/lib/content'
 import { allColumns, cellValue, parseSchema } from '@/lib/database'
 import { PageEditor } from '@/components/PageEditor'
 import { Backlinks, PageOutline } from '@/components/PageOutline'
@@ -115,6 +118,9 @@ export function PageView({ pageId }: { pageId?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page?.id, needsCover])
 
+  // Le mode « En cuisine » des recettes (avant tout retour anticipé : c'est un état React).
+  const [cooking, setCookingState] = useState(() => localStorage.getItem('form-recipe-cooking') === '1')
+
   if (!page) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-[var(--fg-muted)]">
@@ -143,6 +149,9 @@ export function PageView({ pageId }: { pageId?: string }) {
   // Recette : sa photo est sa couverture (bandeau tout en haut) ; la photo qui ouvrait le corps de la page est alors masquée (elle reste dans le contenu).
   // L'icône de poêle à frire, mise par défaut, n'est plus montrée.
   const isRecipe = recipeDbOf(page) !== null
+  // « En cuisine » : la recette à lire (ingrédients à gauche, étapes à droite). Choix gardé d'une recette à l'autre ; une recette vide s'ouvre pour l'écrire.
+  const setCooking = (on: boolean) => { try { localStorage.setItem('form-recipe-cooking', on ? '1' : '0') } catch { /* sans importance */ } setCookingState(on) }
+  const showCook = isRecipe && cooking && !isEmptyRecipe(cookView(parseContent(page.content) ?? [], true))
   const photoInBody = isRecipe && !!page.cover && page.cover === firstImageUrl(page.content, `${page.id}:${page.updated_at}`)
   const shownIcon = isRecipe && page.icon === OLD_RECIPE_ICON ? null : page.icon
 
@@ -354,7 +363,7 @@ export function PageView({ pageId }: { pageId?: string }) {
           if (!db) return null
           const schema = parseSchema(db.properties)
           // Une recette : une ligne de pastilles sous le titre, puis la barre « Pour N personnes » et « Ajouter à ma semaine ».
-          if (isRecipe) return <><RecipeProps page={page} db={db} schema={schema} /><RecipeBar key={page.id} page={page} editorRef={editorRef} /></>
+          if (isRecipe) return <><RecipeProps page={page} db={db} schema={schema} /><RecipeBar key={page.id} page={page} editorRef={editorRef} cooking={showCook} onCooking={setCooking} /></>
           return (
             <div className="mt-4 border-b border-[var(--border)] pb-3">
               {allColumns(schema).filter((c) => c.id !== 'title').map((c) => (
@@ -386,8 +395,10 @@ export function PageView({ pageId }: { pageId?: string }) {
             </div>
           )
         })()}
-        {isRecipe && <RecipeVegBanner page={page} />}
-        <div className={'-mx-[var(--page-pad)]' + (isRecipe ? ' recipe-page' : '')}>
+        {isRecipe && !showCook && <RecipeVegBanner page={page} />}
+        {showCook && <RecipeCookView key={page.id} page={page} editorRef={editorRef} />}
+        {/* En cuisine, l'éditeur reste là mais caché : il garde le nombre de personnes et les quantités. */}
+        <div className={'-mx-[var(--page-pad)]' + (isRecipe ? ' recipe-page' : '') + (showCook ? ' hidden' : '')}>
           <PageEditor key={page.id} editable={!ui.locked} pageId={page.id} initial={page.content} editorRef={editorRef} onChange={(json) => saveLater({ content: json })} />
         </div>
         {isRecipe && <RecipeNutritionPanel page={page} />}

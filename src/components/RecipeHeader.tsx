@@ -4,6 +4,7 @@ import { Check, Clock, ExternalLink, Globe, Leaf, Link2, Minus, Plus, Tag, Users
 import type { BlockNoteEditor } from '@blocknote/core'
 import { PropertyEditor } from '@/components/PropertyEditor'
 import { PlanRecipeButton } from '@/components/AddToWeek'
+import { TabRail } from '@/components/TabRail'
 import { Icon } from '@/components/Icon'
 import { addOption } from '@/components/DatabaseView'
 import { changePortions, currentPortions } from '@/components/RecipeBlocks'
@@ -173,7 +174,7 @@ export function RecipeProps({ page, db, schema }: { page: ObjectRow; db: ObjectR
 }
 
 /** La barre d'une recette : pour combien de personnes (les quantités suivent), et « Ajouter à ma semaine ». */
-export function RecipeBar({ page, editorRef }: { page: ObjectRow; editorRef: React.MutableRefObject<Ed | null> }) {
+export function RecipeBar({ page, editorRef, cooking, onCooking }: { page: ObjectRow; editorRef: React.MutableRefObject<Ed | null>; cooking: boolean; onCooking: (on: boolean) => void }) {
   const setCell = useApp((s) => s.setCell)
   const raw = Number(parseValues(page.properties)[RECIPE.servings])
   const base = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null
@@ -203,7 +204,10 @@ export function RecipeBar({ page, editorRef }: { page: ObjectRow; editorRef: Rea
           Recette écrite pour {people}
         </button>
       )}
-      <div className="ml-auto"><PlanRecipeButton row={page} /></div>
+      <div className="ml-auto flex items-center gap-2">
+        <TabRail kind="radio" small label="Affichage de la recette" items={[{ id: 'cook', label: 'En cuisine' }, { id: 'edit', label: 'Modifier' }]} value={cooking ? 'cook' : 'edit'} onChange={(v) => onCooking(v === 'cook')} />
+        <PlanRecipeButton row={page} />
+      </div>
     </div>
   )
 }

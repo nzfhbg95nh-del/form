@@ -1614,3 +1614,16 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - La couverture est moins haute.
 - Vu dans l'aperçu avec une fausse recette au poulet qui a une version végé : pastilles, choix d'une cuisine, passage de 4 à 5 personnes avec les quantités recalculées.
 - Reste : lot 2 (lire en cuisinant, avec un interrupteur Originale / Végé), puis lot 3 (bas de page et recettes vides).
+
+## 2026-12-12 — Page recette, lot 2 : lire en cuisinant
+- Dans la barre d'une recette, un choix **En cuisine / Modifier**. Form s'en souvient d'une recette à l'autre. Une recette encore vide s'ouvre toujours en « Modifier ».
+- En cuisine :
+  - les ingrédients sont à gauche, avec leurs groupes (« Raïta »…), à cocher au fur et à mesure. Cette colonne reste visible quand on fait défiler la page ;
+  - les étapes sont numérotées à droite. Un clic barre une étape faite, et la suivante est mise en avant.
+- Version végé : un interrupteur **Végé / Originale**, avec Végé par défaut.
+  - En végé, la liste d'ingrédients est celle de la version sans viande. Elle reprend les groupes cités (« la raïta de la recette »).
+  - La phrase de remplacement s'affiche à côté de l'interrupteur, et un encadré vert « Ce qui change » se place au-dessus des étapes.
+- Ce qui est coché reste coché tant que l'app est ouverte. L'éditeur reste chargé, caché, pour que le nombre de personnes continue de recalculer les quantités.
+- Nouvelle logique testée : src/lib/cookView.ts (5 tests). La fusion des ingrédients végé est maintenant partagée avec les courses (`variantGroups`).
+- Vu dans l'aperçu avec une fausse recette au poulet et sa version végé : deux colonnes, cases, étapes, Végé et Originale, aller-retour avec Modifier.
+- Reste : lot 3 (bas de page et recettes vides).
