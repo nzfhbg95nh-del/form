@@ -166,7 +166,7 @@ function ViewSettings({ schema, view, onChange, onClose }: { schema: Schema; vie
       )}
       {schema.views.length > 1 && (
         <button
-          className={btn + ' text-red-500'}
+          className={btn + ' text-danger'}
           onClick={async () => {
             if (await askConfirm(`Supprimer la vue « ${view.name} » ? Les lignes ne sont pas supprimées.`)) {
               onChange({ ...schema, views: schema.views.filter((v) => v.id !== view.id) })
@@ -231,7 +231,7 @@ function ColumnMenu({ col, schema, objects, onChange }: { col: Column; schema: S
                     </div>
                   ))}
                 <button
-                  className={btn + ' mt-2 text-red-500'}
+                  className={btn + ' mt-2 text-danger'}
                   onClick={async () => {
                     if (await askConfirm(`Supprimer la propriété « ${col.name} » et ses valeurs ?`)) {
                       onChange({

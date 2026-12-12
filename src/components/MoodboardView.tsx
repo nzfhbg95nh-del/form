@@ -181,7 +181,7 @@ function MenuBtn({ label, onClick, danger, hint }: { label: string; onClick: () 
   return (
     <button
       onClick={() => { close(); onClick() }}
-      className={'flex w-full items-center justify-between gap-6 rounded px-2 py-1 text-left text-sm hover:bg-[var(--bg-hover)] ' + (danger ? 'text-red-500' : '')}
+      className={'flex w-full items-center justify-between gap-6 rounded px-2 py-1 text-left text-sm hover:bg-[var(--bg-hover)] ' + (danger ? 'text-danger' : '')}
     >
       <span>{label}</span>
       {hint && <span className="text-xs text-[var(--fg-muted)]">{hint}</span>}

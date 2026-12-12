@@ -280,7 +280,7 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose, actions =
             style={{ background: paint.stroke ?? '#fff', border: `${active === 'stroke' ? 2 : 1}px solid ${active === 'stroke' ? 'var(--accent)' : 'var(--border)'}`, zIndex: active === 'stroke' ? 2 : 1, width: single ? 20 : 32, height: single ? 20 : 32 }}
           >
             <span className="absolute" style={{ inset: single ? 5 : 9, background: PANEL, border: '1px solid var(--border)' }} />
-            {paint.stroke === null && <span aria-hidden className="absolute inset-0 overflow-hidden"><span className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-red-600" /></span>}
+            {paint.stroke === null && <span aria-hidden className="absolute inset-0 overflow-hidden"><span className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-danger" /></span>}
           </button>
           <button
             title="Remplissage"
@@ -289,7 +289,7 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose, actions =
             className="absolute left-0 top-0"
             style={{ background: paint.fill ?? '#fff', border: `${active === 'fill' ? 2 : 1}px solid ${active === 'fill' ? 'var(--accent)' : 'var(--border)'}`, zIndex: active === 'fill' ? 2 : 1, width: single ? 20 : 32, height: single ? 20 : 32 }}
           >
-            {paint.fill === null && <span aria-hidden className="absolute inset-0 overflow-hidden"><span className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-red-600" /></span>}
+            {paint.fill === null && <span aria-hidden className="absolute inset-0 overflow-hidden"><span className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-danger" /></span>}
           </button>
           {!single && <button title="Permuter le remplissage et le contour (Maj+X)" aria-label="Permuter" onClick={swap} className="absolute -right-1 -top-1 text-sm leading-none hover:text-white">↷</button>}
           {!single && <button title="Remplissage et contour par défaut (D)" aria-label="Par défaut" onClick={() => onPaint(DEFAULT_PAINT)} className="absolute -bottom-1 -left-1 h-3 w-3 border border-[var(--border)] bg-white text-[0px]" style={{ outline: '2px solid #000', outlineOffset: -4 }}>d</button>}
@@ -312,7 +312,7 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose, actions =
             onClick={() => onPaint(active === 'fill' ? { ...paint, fill: null } : { ...paint, stroke: null })}
             className="relative h-4 w-4 overflow-hidden border border-[var(--border)] bg-white"
           >
-            <span aria-hidden className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-red-600" />
+            <span aria-hidden className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-danger" />
           </button>
         </div>
         {/* Les couleurs à cliquer : les dernières choisies, puis celles des images. Elles vont au remplissage ou au contour (celui qui est devant). */}

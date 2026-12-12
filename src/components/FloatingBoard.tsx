@@ -71,7 +71,7 @@ export function FloatingBoard({ id }: { id: string }) {
     try { localStorage.setItem(opacityKey(id), String(v)) } catch { /* sans importance */ }
   }
 
-  if (error) return <div className="p-4 text-sm text-red-500">{error}</div>
+  if (error) return <div className="p-4 text-sm text-danger">{error}</div>
   if (!ready) return <div className="p-4 text-sm text-[var(--fg-muted)]">Chargement…</div>
   if (!board) return <div className="p-4 text-sm text-[var(--fg-muted)]">Ce moodboard n’existe plus.</div>
 

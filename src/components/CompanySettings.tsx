@@ -24,7 +24,7 @@ function MoneyInput({ value, onChange }: { value: number; onChange: (cents: numb
   const ok = parseEuros(text) !== null
   return (
     <input
-      className={field + ' text-right' + (ok ? '' : ' border-red-500')}
+      className={field + ' text-right' + (ok ? '' : ' border-danger')}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => { const c = parseEuros(text); if (c !== null) onChange(c); else setText(centsToInput(value)) }}
@@ -283,7 +283,7 @@ export function CompanySettings({ panel }: { panel: Panel }) {
       {(dirty || message) && (
         <div className="sticky bottom-0 -mx-14 mt-8 flex items-center gap-3 border-t border-[var(--border)] bg-[var(--bg)] px-14 py-3">
           {dirty && <span className="mr-auto text-sm text-[var(--fg-muted)]">Modifications non enregistrées</span>}
-          {message && !dirty && <span className="mr-auto text-sm text-green-600" role="status">{message}</span>}
+          {message && !dirty && <span className="mr-auto text-sm text-ok" role="status">{message}</span>}
           {dirty && <button className={secondary} onClick={reset}>Annuler</button>}
           {dirty && <button className={primary} onClick={() => void save(company)}>Enregistrer</button>}
         </div>

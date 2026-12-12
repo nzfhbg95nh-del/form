@@ -101,7 +101,7 @@ export function EmbedBlock({ props, update }: { props: EmbedProps; update: (p: P
             update({ url: u, src: info.src, provider: info.provider, height: info.height })
           }}
         />
-        {error && <div contentEditable={false} className="mt-1 px-1 text-xs text-red-500">{error}</div>}
+        {error && <div contentEditable={false} className="mt-1 px-1 text-xs text-danger">{error}</div>}
       </>
     )
   }

@@ -7,6 +7,8 @@ export interface RailItem<T extends string> {
   title?: string
   /** Petite pastille (un nombre, « ! »…) à droite du nom. */
   badge?: string
+  /** « danger » : le nombre en rouge (des impayés…). */
+  badgeTone?: 'danger'
 }
 
 /**
@@ -74,7 +76,7 @@ export function TabRail<T extends string>({ items, value, onChange, label, kind 
             className={'relative z-[1] flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] transition-colors duration-150 ' + (small ? 'h-[26px] px-2.5 text-[12.5px] ' : 'h-[28px] px-3 text-[13px] ') + (block ? 'flex-1 ' : '') + (active ? 'font-medium text-[var(--fg)]' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]')}
           >
             {it.label}
-            {it.badge && <span className="rounded-full bg-[var(--bg-hover)] px-1.5 text-[11px] leading-5 tabular-nums">{it.badge}</span>}
+            {it.badge && <span className={'rounded-full bg-[var(--bg-hover)] px-1.5 text-[11px] leading-5 tabular-nums' + (it.badgeTone === 'danger' ? ' font-medium text-danger' : '')}>{it.badge}</span>}
           </button>
         )
       })}

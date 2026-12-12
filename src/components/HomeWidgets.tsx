@@ -228,7 +228,7 @@ export function LateInvoicesWidget() {
             <span className="w-28 shrink-0 font-medium">{r.invoice.number}</span>
             <span className="min-w-0 flex-1 truncate text-[var(--fg-muted)]">{client ? clientDisplayName(client) : '—'}</span>
             <span className="tabular-nums">{formatEuros(r.remaining)}</span>
-            <span className="w-28 shrink-0 text-right text-xs text-red-500">{r.daysLate} jour{r.daysLate > 1 ? 's' : ''} de retard</span>
+            <span className="w-28 shrink-0 text-right text-xs text-danger">{r.daysLate} jour{r.daysLate > 1 ? 's' : ''} de retard</span>
           </button>
         )
       })}

@@ -94,9 +94,7 @@ export function TrashView({ onBack }: { onBack?: () => void }) {
         </>
       )}
       <p className="mt-1 text-sm" style={muted}>
-        Les images mises à la corbeille ont disparu de la bibliothèque, mais leurs fichiers sont toujours sur ton disque. « Restaurer » les remet là où elles étaient
-        (mêmes tableaux, même carrousel). Double-clic sur une image pour la voir en grand. « Supprimer définitivement » envoie les fichiers dans la Corbeille Windows
-        (tu peux encore les y récupérer), et Form ne les réimporte plus.
+        Les fichiers restent sur ton disque. « Restaurer » remet l'image à sa place ; « Supprimer définitivement » l'envoie dans la Corbeille Windows.
       </p>
 
       {items === null ? null : items.length === 0 ? (

@@ -54,7 +54,7 @@ export function VideoBlock({ props, update }: { props: VideoProps; update: (p: P
           />
           <button type="button" className="btn !px-2.5 !py-1 !text-xs" disabled={!link.trim()} onClick={submitLink}>Valider</button>
         </div>
-        {problem && <div className="px-1 text-xs text-red-500">{problem}</div>}
+        {problem && <div className="px-1 text-xs text-danger">{problem}</div>}
       </div>
     )
   }

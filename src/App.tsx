@@ -189,7 +189,7 @@ export default function App() {
     }
   }, [])
 
-  if (error) return <div className="p-8 text-red-500">{error}</div>
+  if (error) return <div className="p-8 text-danger">{error}</div>
   if (!repo) return <div className="p-8 text-[var(--fg-muted)]">Chargement…</div>
 
   return (

@@ -73,7 +73,7 @@ export function NotionImport() {
       <h2 className="mb-2 text-lg font-semibold">2. Choisir le fichier</h2>
       <input type="file" accept=".zip" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = '' }} className="mb-3 block text-sm" />
       {busy && !progress && <p className="text-sm text-[var(--fg-muted)]">Lecture du fichier…</p>}
-      {error && <div className="mb-3 rounded border border-red-500/50 bg-red-500/10 p-2 text-sm text-red-500">{error}</div>}
+      {error && <div className="mb-3 rounded border border-danger/50 bg-danger/10 p-2 text-sm text-danger">{error}</div>}
 
       {plan && (
         <>
@@ -113,7 +113,7 @@ export function NotionImport() {
       )}
 
       {result && (
-        <div className="mt-4 rounded border border-green-600/40 bg-green-600/10 p-3 text-sm">
+        <div className="mt-4 rounded border border-ok/40 bg-ok/10 p-3 text-sm">
           <strong>Import terminé.</strong> {result.created} élément{result.created > 1 ? 's' : ''} créé{result.created > 1 ? 's' : ''}
           {result.skipped > 0 && `, ${result.skipped} déjà présent${result.skipped > 1 ? 's' : ''} (ignoré${result.skipped > 1 ? 's' : ''})`}, {result.images} image{result.images > 1 ? 's' : ''}.
           Cherche la page « Import Notion » dans ta barre latérale.

@@ -177,7 +177,7 @@ function FilePicker({ value, onChange }: { value: unknown; onChange: (v: unknown
           }}
         />
       </label>
-      {message && <p className="text-xs text-red-500">{message}</p>}
+      {message && <p className="text-xs text-danger">{message}</p>}
     </div>
   )
 }

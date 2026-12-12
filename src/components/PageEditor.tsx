@@ -116,7 +116,7 @@ const TODO_ORDER = ['todo', 'doing', 'done'] as const
 const TODO_LABEL = { todo: 'À faire', doing: 'En cours', done: 'Fait' }
 
 function TodoBox({ status }: { status: (typeof TODO_ORDER)[number] }) {
-  const color = status === 'doing' ? '#e0a100' : status === 'done' ? '#2383e2' : 'var(--fg-muted)'
+  const color = status === 'doing' ? 'var(--orange)' : status === 'done' ? 'var(--accent)' : 'var(--fg-muted)'
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
       <rect x="1.5" y="1.5" width="15" height="15" rx="3.5" fill={status === 'done' ? color : 'none'} stroke={color} strokeWidth="1.6" />

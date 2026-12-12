@@ -291,10 +291,10 @@ function InvoiceEditor({ id, onBack }: { id: string; onBack: () => void }) {
           <textarea className={field + ' h-16'} disabled={locked} value={invoice.notes} onChange={(e) => patch({ notes: e.target.value })} />
         </Row>
 
-        {error && <div className="mb-3 rounded border border-red-500/50 bg-red-500/10 p-2 text-sm text-red-500">{error}</div>}
+        {error && <div className="mb-3 rounded border border-danger/50 bg-danger/10 p-2 text-sm text-danger">{error}</div>}
         {!locked && warnings.map((w) => <div key={w} className="mb-2 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">⚠ {w}</div>)}
         {!locked && blockers.length > 0 && (
-          <div className="mb-3 rounded border border-yellow-500/50 bg-yellow-500/10 p-3 text-sm">
+          <div className="mb-3 rounded border border-warn/50 bg-warn/10 p-3 text-sm">
             <strong>Pour émettre :</strong>
             <ul className="ml-5 list-disc">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
             <div className="mt-1 text-xs text-[var(--fg-muted)]">Tu peux quand même enregistrer le brouillon et voir le PDF.</div>
@@ -308,7 +308,7 @@ function InvoiceEditor({ id, onBack }: { id: string; onBack: () => void }) {
           <div className="flex-1" />
           {locked && !credit && <button className={secondary} onClick={async () => { if (await askConfirm('Créer un avoir qui annule cette facture ?')) void run(() => store.createCredit(invoice.id)) }}>Créer un avoir</button>}
           {!locked && (
-            <button className={secondary + ' text-red-500'} onClick={async () => { if (await askConfirm('Supprimer ce brouillon ?')) void run(() => store.deleteDraftInvoice(invoice.id)) }}>Supprimer le brouillon</button>
+            <button className={secondary + ' text-danger'} onClick={async () => { if (await askConfirm('Supprimer ce brouillon ?')) void run(() => store.deleteDraftInvoice(invoice.id)) }}>Supprimer le brouillon</button>
           )}
         </div>
 
@@ -350,7 +350,7 @@ function PdfPreview({ data }: { data: InvoicePdfData }) {
 
   return (
     <div className="mt-4 rounded-lg border border-[var(--border)]">
-      {error && <div className="p-3 text-sm text-red-500">Impossible de générer l’aperçu : {error}</div>}
+      {error && <div className="p-3 text-sm text-danger">Impossible de générer l’aperçu : {error}</div>}
       {!url && !error && <div className="p-3 text-sm text-[var(--fg-muted)]">Génération du PDF…</div>}
       {url && <iframe title="Aperçu de la facture" src={url} className="h-[80vh] w-full rounded bg-white" />}
     </div>

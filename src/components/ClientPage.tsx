@@ -8,6 +8,8 @@ import { METHOD_LABELS } from '@/lib/payments'
 import { formatDateFr, STATUS_COLORS, STATUS_LABELS } from '@/lib/quotes'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/store/app'
+import { Figure, FigureStrip, Screen, ScreenHeader } from '@/components/Screen'
+import { TabRail } from '@/components/TabRail'
 import type { Client } from '@/lib/types'
 
 type Filter = 'all' | 'quote' | 'invoice' | 'payment'
@@ -17,16 +19,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'invoice', label: 'Factures' },
   { id: 'payment', label: 'Paiements' },
 ]
-
-function Figure({ label, value, hint, alert }: { label: string; value: string; hint?: string; alert?: boolean }) {
-  return (
-    <div className="min-w-0 px-4 py-2 first:pl-0">
-      <div className="text-xs text-[var(--fg-muted)]">{label}</div>
-      <div className={cn('text-xl font-semibold tabular-nums', alert && 'text-red-500')}>{value}</div>
-      {hint && <div className={cn('truncate text-xs', alert ? 'text-red-500' : 'text-[var(--fg-muted)]')}>{hint}</div>}
-    </div>
-  )
-}
 
 function Pill({ color, children }: { color: string; children: React.ReactNode }) {
   return <span className="shrink-0 rounded px-2 py-0.5 text-xs" style={{ background: color, color: '#37352f' }}>{children}</span>
@@ -61,43 +53,31 @@ export function ClientPage({ client, onBack, onEdit }: { client: Client; onBack:
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <button onClick={onBack} className="mb-4 flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]">
-        <ArrowLeft size={14} /> Clients
-      </button>
+    <Screen>
+      <ScreenHeader
+        back={<button onClick={onBack} className="flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]"><ArrowLeft size={14} /> Clients</button>}
+        title={name}
+        subtitle={[client.kind === 'pro' ? 'Professionnel' : 'Particulier', client.city, s.lastActivity && `dernière activité le ${formatDateFr(s.lastActivity)}`].filter(Boolean).join(', ')}
+        actions={(
+          <>
+            <button className="btn flex items-center gap-1" onClick={() => void createQuote(client.id)}><Plus size={14} /> Devis</button>
+            <button className="btn flex items-center gap-1" onClick={() => void createStandardInvoice(client.id)}><Plus size={14} /> Facture</button>
+          </>
+        )}
+      />
 
-      <div className="mb-6 flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-bold">{name}</h1>
-          <p className="mt-1 text-sm text-[var(--fg-muted)]">
-            {[client.kind === 'pro' ? 'Professionnel' : 'Particulier', client.city, s.lastActivity && `dernière activité le ${formatDateFr(s.lastActivity)}`].filter(Boolean).join(', ')}
-          </p>
-        </div>
-        <button className="btn flex items-center gap-1" onClick={() => void createQuote(client.id)}><Plus size={14} /> Devis</button>
-        <button className="btn flex items-center gap-1" onClick={() => void createStandardInvoice(client.id)}><Plus size={14} /> Facture</button>
-      </div>
-
-      <div className="mb-8 grid grid-cols-2 divide-x divide-[var(--border)] border-y border-[var(--border)] py-2 md:grid-cols-4">
+      <FigureStrip className="mb-8 border-y border-[var(--border)] py-2">
         <Figure label={`Encaissé en ${today.slice(0, 4)}`} value={formatEuros(s.collectedYearCents)} hint={s.collectedCents !== s.collectedYearCents ? `Depuis le début : ${formatEuros(s.collectedCents)}` : undefined} />
         <Figure label="Facturé" value={formatEuros(s.invoicedCents)} hint="Factures émises, avoirs déduits" />
-        <Figure label="Te doit" value={formatEuros(s.dueCents)} alert={s.lateCents > 0} hint={s.lateCents > 0 ? `dont ${formatEuros(s.lateCents)} en retard` : s.dueCents > 0 ? 'Rien en retard' : 'Tout est payé'} />
+        <Figure label="Te doit" value={formatEuros(s.dueCents)} tone={s.lateCents > 0 ? 'danger' : undefined} hint={s.lateCents > 0 ? `dont ${formatEuros(s.lateCents)} en retard` : s.dueCents > 0 ? 'Rien en retard' : 'Tout est payé'} />
         <Figure label="Devis en attente" value={formatEuros(s.pendingQuotesCents)} hint="Envoyés, sans réponse" />
-      </div>
+      </FigureStrip>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_15rem]">
         <section className="min-w-0">
           <div className="section-title">
             Historique
-            <div className="ml-auto flex gap-1">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
-                  className={cn('rounded-full px-2.5 py-0.5 text-xs font-normal', filter === f.id ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-muted)] hover:bg-[var(--bg-hover)]')}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <TabRail className="ml-auto" small label="Filtrer l'historique" value={filter} onChange={setFilter} items={FILTERS} />
           </div>
           {s.history.length === 0 && (
             <p className="py-2 text-sm text-[var(--fg-muted)]">Rien pour l'instant. Commence par un devis avec le bouton « + Devis ».</p>
@@ -110,13 +90,13 @@ export function ClientPage({ client, onBack, onEdit }: { client: Client; onBack:
                   <span className="w-20 shrink-0 text-xs tabular-nums text-[var(--fg-muted)]">{formatDateFr(h.date)}</span>
                   {h.type === 'quote' && <FileSignature size={15} className="shrink-0 text-[var(--fg-muted)]" />}
                   {h.type === 'invoice' && <Receipt size={15} className="shrink-0 text-[var(--fg-muted)]" />}
-                  {h.type === 'payment' && <Banknote size={15} className="shrink-0 text-green-600" />}
+                  {h.type === 'payment' && <Banknote size={15} className="shrink-0 text-ok" />}
                   <span className="min-w-0 flex-1 truncate">
                     {h.type === 'quote' && <><span className="font-medium">Devis {h.number ?? '(brouillon)'}</span>{h.title && <span className="text-[var(--fg-muted)]"> {h.title}</span>}</>}
                     {h.type === 'invoice' && <><span className="font-medium">{KIND_LABELS[h.kind]} {h.number ?? '(brouillon)'}</span>{h.title && <span className="text-[var(--fg-muted)]"> {h.title}</span>}</>}
                     {h.type === 'payment' && <><span className="font-medium">Paiement reçu</span><span className="text-[var(--fg-muted)]"> {METHOD_LABELS[h.method].toLowerCase()}{h.invoiceNumber ? `, facture ${h.invoiceNumber}` : ''}</span></>}
                   </span>
-                  <span className={cn('shrink-0 tabular-nums', h.type === 'payment' && 'text-green-600')}>{h.type === 'payment' ? '+ ' : ''}{formatEuros(h.amountCents)}</span>
+                  <span className={cn('shrink-0 tabular-nums', h.type === 'payment' && 'text-ok')}>{h.type === 'payment' ? '+ ' : ''}{formatEuros(h.amountCents)}</span>
                   <span className="flex w-24 shrink-0 justify-end">
                     {h.type === 'quote' && <Pill color={STATUS_COLORS[h.status]}>{STATUS_LABELS[h.status]}</Pill>}
                     {h.type === 'invoice' && <Pill color={DISPLAY_COLORS[h.status]}>{DISPLAY_LABELS[h.status]}</Pill>}
@@ -149,6 +129,6 @@ export function ClientPage({ client, onBack, onEdit }: { client: Client; onBack:
           )}
         </aside>
       </div>
-    </div>
+    </Screen>
   )
 }

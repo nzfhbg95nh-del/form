@@ -84,7 +84,7 @@ function QuickNote({ id }: { id: string }) {
 }
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
-const KIND_DOT: Record<CalendarKind, string> = { event: '#10b981', row: 'var(--accent)', invoice: '#dc2626', quote: '#8b5cf6', declaration: '#f59e0b' }
+const KIND_DOT: Record<CalendarKind, string> = { event: 'var(--green)', row: 'var(--accent)', invoice: 'var(--red)', quote: 'var(--purple)', declaration: 'var(--orange)' }
 const MODE_KEY = 'form-home-calendar-mode'
 type CalMode = 'month' | 'week' | 'agenda'
 const MODES: { id: CalMode; label: string }[] = [{ id: 'month', label: 'Mois' }, { id: 'week', label: 'Semaine' }, { id: 'agenda', label: 'Agenda' }]
@@ -293,7 +293,7 @@ function WidgetBody({ widget }: { widget: Widget }) {
           {tasks.slice(0, 8).map((t) => (
             <button key={t.id} data-page-id={t.id} onClick={() => select(t.id)} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)]">
               <span className="flex-1 truncate">{t.title}</span>
-              <span className={cn('text-xs', t.overdue ? 'text-red-500' : 'text-[var(--fg-muted)]')}>{t.overdue ? `en retard (${formatDateFr(t.due)})` : 'aujourd’hui'}</span>
+              <span className={cn('text-xs', t.overdue ? 'text-danger' : 'text-[var(--fg-muted)]')}>{t.overdue ? `en retard (${formatDateFr(t.due)})` : 'aujourd’hui'}</span>
             </button>
           ))}
         </div>
@@ -438,7 +438,7 @@ export function HomeView() {
                     <button className="rounded p-1 hover:bg-[var(--bg-hover)]" title={w.half ? 'Pleine largeur' : 'Demi-largeur (à côté d’un autre widget)'} aria-label={w.half ? 'Pleine largeur' : 'Demi-largeur'} onClick={() => save(toggleHalf(widgets, w.id))}>{w.half ? <Maximize2 size={14} /> : <Columns2 size={14} />}</button>
                     <button className="rounded p-1 hover:bg-[var(--bg-hover)] disabled:opacity-30" disabled={i === 0} title="Monter" aria-label="Monter" onClick={() => save(moveWidget(widgets, w.id, -1))}><ArrowUp size={14} /></button>
                     <button className="rounded p-1 hover:bg-[var(--bg-hover)] disabled:opacity-30" disabled={i === widgets.length - 1} title="Descendre" aria-label="Descendre" onClick={() => save(moveWidget(widgets, w.id, 1))}><ArrowDown size={14} /></button>
-                    <button className="rounded p-1 text-red-500 hover:bg-[var(--bg-hover)]" title="Retirer ce widget" aria-label="Retirer ce widget" onClick={() => save(removeWidget(widgets, w.id))}><X size={14} /></button>
+                    <button className="rounded p-1 text-danger hover:bg-[var(--bg-hover)]" title="Retirer ce widget" aria-label="Retirer ce widget" onClick={() => save(removeWidget(widgets, w.id))}><X size={14} /></button>
                   </div>
                 )}
               </div>

@@ -639,7 +639,8 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   openInvoice(id) {
-    set({ openInvoiceId: id, view: 'invoices' })
+    // L'onglet suit : il porte le nom de l'écran ouvert (et non celui d'où l'on vient).
+    set((s) => ({ openInvoiceId: id, view: 'invoices', ...(id ? { tabs: openTab(s.tabs, viewTabId('invoices'), false), selectedId: null } : {}) }))
   },
 
   async addPayment(payment) {
@@ -733,11 +734,11 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   openQuote(id) {
-    set({ openQuoteId: id, view: 'quotes' })
+    set((s) => ({ openQuoteId: id, view: 'quotes', ...(id ? { tabs: openTab(s.tabs, viewTabId('quotes'), false), selectedId: null } : {}) }))
   },
 
   openClient(id) {
-    set({ openClientId: id, view: 'clients' })
+    set((s) => ({ openClientId: id, view: 'clients', ...(id ? { tabs: openTab(s.tabs, viewTabId('clients'), false), selectedId: null } : {}) }))
   },
 
   async createQuote(clientId) {

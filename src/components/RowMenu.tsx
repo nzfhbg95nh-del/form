@@ -50,7 +50,7 @@ export function RowMenu({ actions, label }: { actions: RowAction[]; label: strin
                 disabled={a.disabled}
                 title={a.disabled ? a.hint : undefined}
                 onClick={() => { close(); a.onClick() }}
-                className={'flex w-full flex-col rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] disabled:opacity-50 disabled:hover:bg-transparent ' + (a.danger ? 'text-red-500' : '')}
+                className={'flex w-full flex-col rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] disabled:opacity-50 disabled:hover:bg-transparent ' + (a.danger ? 'text-danger' : '')}
               >
                 {a.label}
                 {a.disabled && a.hint && <span className="text-xs text-[var(--fg-muted)]">{a.hint}</span>}

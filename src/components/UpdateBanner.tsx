@@ -34,7 +34,7 @@ export function UpdateBanner() {
       <span>
         Une nouvelle version de Form est disponible : <strong>{update.version}</strong>.
         {busy && <span className="ml-2 text-[var(--fg-muted)]">Téléchargement{typeof progress === 'number' ? ` ${progress} %` : '…'} (Form va redémarrer)</span>}
-        {error && <span className="ml-2 text-red-500">{error}</span>}
+        {error && <span className="ml-2 text-danger">{error}</span>}
       </span>
       {!busy && (
         <>

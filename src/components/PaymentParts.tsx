@@ -55,17 +55,17 @@ export function PaymentForm({ invoice, remaining, onClose }: { invoice: Invoice;
       <div className="grid grid-cols-2 gap-x-4">
         <Row label="Date de réception"><input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></Row>
         <Row label="Montant reçu (€)">
-          <input className={field + (cents === null || tooMuch ? ' border-red-500' : '')} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input className={field + (cents === null || tooMuch ? ' border-danger' : '')} value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Row>
       </div>
-      {tooMuch && <p className="mb-2 text-xs text-red-500">Le montant dépasse le reste à payer ({formatEuros(remaining)}).</p>}
+      {tooMuch && <p className="mb-2 text-xs text-danger">Le montant dépasse le reste à payer ({formatEuros(remaining)}).</p>}
       <Row label="Moyen de paiement">
         <select className={field} value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
           {(Object.keys(METHOD_LABELS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}</option>)}
         </select>
       </Row>
       <Row label="Note (facultatif)"><input className={field} value={note} onChange={(e) => setNote(e.target.value)} /></Row>
-      {error && <div className="mb-3 text-sm text-red-500">{error}</div>}
+      {error && <div className="mb-3 text-sm text-danger">{error}</div>}
       <div className="flex gap-2">
         <button className={primary} disabled={!valid} onClick={() => void save()}>Enregistrer le paiement</button>
         <button className={secondary} onClick={onClose}>Annuler</button>
@@ -93,7 +93,7 @@ export function InvoicePayments({ invoice, remaining }: { invoice: Invoice; rema
           <span className="w-28 tabular-nums">{formatEuros(p.amount_cents)}</span>
           <span className="w-32">{METHOD_LABELS[p.method]}</span>
           <span className="flex-1 text-[var(--fg-muted)]">{p.note}</span>
-          <button title="Supprimer le paiement" onClick={() => del(p)} className="rounded p-1 text-red-500 hover:bg-[var(--bg-hover)]"><Trash2 size={14} /></button>
+          <button title="Supprimer le paiement" onClick={() => del(p)} className="rounded p-1 text-danger hover:bg-[var(--bg-hover)]"><Trash2 size={14} /></button>
         </div>
       ))}
       <div className="mt-2 flex items-center gap-3 text-sm">

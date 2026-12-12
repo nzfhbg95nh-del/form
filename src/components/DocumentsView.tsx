@@ -4,6 +4,8 @@ import { DocFilterBar } from '@/components/DocFilterBar'
 import { NewDepositButton } from '@/components/InvoicesView'
 import { RowMenu, RowMenuHead, runRowAction, type RowAction } from '@/components/RowMenu'
 import { EmptyState } from '@/components/States'
+import { Screen, ScreenHeader } from '@/components/Screen'
+import { TabRail } from '@/components/TabRail'
 import { todayISO } from '@/lib/backup'
 import { clientDisplayName, formatEuros } from '@/lib/business'
 import { askConfirm } from '@/lib/confirm'
@@ -166,7 +168,7 @@ export function DocumentsView() {
               />
             {accepted && p.totalCents > 0 && (
               <div className="mt-1 flex h-1 w-28 overflow-hidden rounded-full bg-[var(--bg-hover)]" aria-hidden>
-                <div className="h-full bg-green-600/70" style={{ width: `${Math.min(100, (p.paidCents / p.totalCents) * 100)}%` }} />
+                <div className="h-full bg-ok/70" style={{ width: `${Math.min(100, (p.paidCents / p.totalCents) * 100)}%` }} />
                 <div className="h-full bg-[var(--accent)] opacity-50" style={{ width: `${Math.min(100, (Math.max(0, p.billedCents - p.paidCents) / p.totalCents) * 100)}%` }} />
               </div>
             )}
@@ -186,26 +188,22 @@ export function DocumentsView() {
   const empty = quotes.length === 0 && invoices.length === 0
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="text-3xl font-bold">Devis et factures</h1>
-        <div className="flex-1" />
-        <button className="btn btn-primary flex items-center gap-1 whitespace-nowrap" onClick={() => void createQuote()}><Plus size={14} /> Devis</button>
-        <button className="btn flex items-center gap-1 whitespace-nowrap" onClick={() => void createStandardInvoice()}><Plus size={14} /> Facture</button>
-        <NewDepositButton />
-      </div>
+    <Screen>
+      <ScreenHeader
+        title="Devis et factures"
+        actions={(
+          <>
+            <button className="btn btn-primary flex items-center gap-1 whitespace-nowrap" onClick={() => void createQuote()}><Plus size={14} /> Devis</button>
+            <button className="btn flex items-center gap-1 whitespace-nowrap" onClick={() => void createStandardInvoice()}><Plus size={14} /> Facture</button>
+            <NewDepositButton />
+          </>
+        )}
+      />
 
-      <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="Afficher">
-        {PILLS.map((p) => (
-          <button
-            key={p} role="tab" aria-selected={pill === p} onClick={() => setPill(p)}
-            className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-sm', pill === p ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]')}
-          >
-            {PILL_LABELS[p]}
-            {counts[p] > 0 && <span className={cn('text-xs tabular-nums', pill === p ? 'opacity-70' : '', p === 'unpaid' && pill !== p && 'text-red-500')}>{counts[p]}</span>}
-          </button>
-        ))}
-      </div>
+      <TabRail
+        className="mb-3" label="Afficher" value={pill} onChange={setPill}
+        items={PILLS.map((p) => ({ id: p, label: PILL_LABELS[p], badge: counts[p] > 0 ? String(counts[p]) : undefined, badgeTone: p === 'unpaid' ? 'danger' as const : undefined }))}
+      />
 
       <DocFilterBar
         filters={filters} onChange={setFilters} docs={allFacts} shown={shownCount} noun="documents"
@@ -245,6 +243,6 @@ export function DocumentsView() {
             : 'Rien ne correspond à ces filtres.'}
         </p>
       )}
-    </div>
+    </Screen>
   )
 }

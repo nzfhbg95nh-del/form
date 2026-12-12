@@ -118,7 +118,7 @@ export function IconPicker({ value, onChange, trigger, startOpen = false, onClos
           <div className="flex items-center gap-2 border-b border-[var(--border)] p-2">
             <TabRail small label="Type d’icône" items={[{ id: 'emoji' as PickerTab, label: 'Émoji' }, { id: 'upload' as PickerTab, label: 'Charger' }]} value={tab} onChange={setTab} />
             <div className="flex-1" />
-            {value && <button className="rounded px-2 py-1 text-xs text-red-500 hover:bg-[var(--bg-hover)]" onClick={() => choose(null)}>Supprimer</button>}
+            {value && <button className="rounded px-2 py-1 text-xs text-danger hover:bg-[var(--bg-hover)]" onClick={() => choose(null)}>Supprimer</button>}
           </div>
 
           {tab === 'emoji' && (
@@ -237,7 +237,7 @@ export function CoverPicker({ value, onChange }: { value: string | null; onChang
           <button className={btn + ' mt-2'} onClick={() => file.current?.click()}>Importer une image…</button>
           <button className={btn + ' mt-1'} onClick={() => setLibOpen(true)}>Depuis ma bibliothèque…</button>
           {value && (
-            <button className={btn + ' text-red-500'} onClick={() => { onChange(null); setOpen(false) }}>
+            <button className={btn + ' text-danger'} onClick={() => { onChange(null); setOpen(false) }}>
               Retirer la couverture
             </button>
           )}

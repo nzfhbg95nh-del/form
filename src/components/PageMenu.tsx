@@ -14,7 +14,7 @@ export function PageMenu({ id, x, y, onClose, closeTab }: { id: string; x: numbe
   const item = (icon: React.ReactNode, label: string, action: () => void, hint?: string, danger = false) => (
     <button
       onClick={() => { onClose(); action() }}
-      className={'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] ' + (danger ? 'text-red-500' : '')}
+      className={'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] ' + (danger ? 'text-danger' : '')}
     >
       {icon}
       <span className="flex-1">{label}</span>

@@ -16,6 +16,7 @@ import { RowMenu, RowMenuHead, rowToast, runRowAction } from '@/components/RowMe
 import { useApp } from '@/store/app'
 import type { Client, Service } from '@/lib/types'
 import { askConfirm } from '@/lib/confirm'
+import { Screen, ScreenHeader } from '@/components/Screen'
 
 const field = 'lib-input w-full rounded-xl border px-3 py-2 text-sm outline-none disabled:opacity-70'
 const primary = 'btn btn-primary whitespace-nowrap disabled:opacity-40'
@@ -35,8 +36,9 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   return <Dialog title={title} onClose={onClose} width={640} top>{children}</Dialog>
 }
 
-function Toolbar({ title, query, setQuery, showArchived, setShowArchived, onNew, newLabel }: {
+function Toolbar({ title, count, query, setQuery, showArchived, setShowArchived, onNew, newLabel }: {
   title: string
+  count?: number
   query: string
   setQuery: (q: string) => void
   showArchived?: boolean
@@ -46,11 +48,10 @@ function Toolbar({ title, query, setQuery, showArchived, setShowArchived, onNew,
 }) {
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold">{title}</h1>
-        <div className="flex-1" />
-        <button className={primary + ' flex items-center gap-1'} onClick={onNew} title={newLabel} aria-label={newLabel}><Plus size={14} /></button>
-      </div>
+      <ScreenHeader
+        title={title} count={count || undefined}
+        actions={<button className={primary + ' flex items-center gap-1'} onClick={onNew}><Plus size={14} /> {newLabel}</button>}
+      />
       <SearchFilterBar className="mb-3">
         <SearchField className="w-72 max-w-full" placeholder="Rechercher…" label={`Rechercher dans ${title.toLowerCase()}`} value={query} onChange={setQuery} />
         {setShowArchived && <ToggleFilter label="Archivés" icon={<Archive size={14} />} pressed={!!showArchived} onClick={() => setShowArchived(!showArchived)} />}
@@ -108,8 +109,8 @@ function ClientForm({ initial, isNew, onClose }: { initial: Client; isNew: boole
         <textarea className={field + ' h-20'} value={c.notes} onChange={(e) => set('notes', e.target.value)} />
       </Row>
 
-      {problem && <div className="mb-2 rounded border border-red-500/50 p-2 text-sm text-red-500">{problem}</div>}
-      {errors.map((e) => <div key={e} className="mb-2 text-sm text-red-500">{e}</div>)}
+      {problem && <div className="mb-2 rounded border border-danger/50 p-2 text-sm text-danger">{problem}</div>}
+      {errors.map((e) => <div key={e} className="mb-2 text-sm text-danger">{e}</div>)}
       {warnings.map((w) => <div key={w} className="mb-2 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">⚠ {w}</div>)}
 
       <div className="mt-4 flex items-center gap-2">
@@ -118,7 +119,7 @@ function ClientForm({ initial, isNew, onClose }: { initial: Client; isNew: boole
         <div className="flex-1" />
         {!isNew && (
           <button
-            className={secondary + ' text-red-500'}
+            className={secondary + ' text-danger'}
             onClick={async () => {
               if (!(await askConfirm(`Supprimer le client « ${clientDisplayName(initial)} » ?`))) return
               void deleteClient(c.id).then((problem) => {
@@ -162,8 +163,8 @@ export function ClientsView() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <Toolbar title="Clients" query={query} setQuery={setQuery} newLabel="Nouveau client" onNew={() => setEditing({ kind: 'client', id: null })} />
+    <Screen>
+      <Toolbar title="Clients" count={clients.length} query={query} setQuery={setQuery} newLabel="Nouveau client" onNew={() => setEditing({ kind: 'client', id: null })} />
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">
@@ -186,7 +187,7 @@ export function ClientsView() {
                 </td>
                 <td className="pr-3 text-[var(--fg-muted)]">{c.city}</td>
                 <td className="pr-3 text-right tabular-nums">{sum && sum.collectedYearCents > 0 ? formatEuros(sum.collectedYearCents) : <span className="text-[var(--fg-muted)]">—</span>}</td>
-                <td className={cn('pr-3 text-right tabular-nums', sum && sum.lateCents > 0 && 'font-medium text-red-500')}>
+                <td className={cn('pr-3 text-right tabular-nums', sum && sum.lateCents > 0 && 'font-medium text-danger')}>
                   {sum && sum.dueCents > 0 ? formatEuros(sum.dueCents) : <span className="text-[var(--fg-muted)]">—</span>}
                 </td>
                 <td className="pr-3 text-right text-[var(--fg-muted)]">{sum?.lastActivity ? formatDateFr(sum.lastActivity) : '—'}</td>
@@ -213,7 +214,7 @@ export function ClientsView() {
         ? <EmptyState icon={<Users size={24} />} title="Aucun client pour le moment" hint="Ajoute tes clients pour les retrouver dans tes devis et tes factures." action={{ label: 'Nouveau client', onClick: () => setEditing({ kind: 'client', id: null }) }} />
         : <p className="py-4 text-sm text-[var(--fg-muted)]">Aucun client ne correspond.</p>)}
       {form}
-    </div>
+    </Screen>
   )
 }
 
@@ -240,7 +241,7 @@ function ServiceForm({ initial, isNew, onClose }: { initial: Service; isNew: boo
       <div className="grid grid-cols-2 gap-x-4">
         <Row label="Prix unitaire HT (€)" hint={price !== '' && cents === null ? undefined : 'Pas de TVA : tu es en franchise.'}>
           <input className={field} value={price} placeholder="450,00" onChange={(e) => setPrice(e.target.value)} />
-          {price !== '' && cents === null && <span className="mt-1 block text-xs text-red-500">Montant invalide (exemple : 450 ou 450,50).</span>}
+          {price !== '' && cents === null && <span className="mt-1 block text-xs text-danger">Montant invalide (exemple : 450 ou 450,50).</span>}
         </Row>
         <Row label="Unité">
           <select className={field} value={s.unit} onChange={(e) => setS({ ...s, unit: e.target.value })}>
@@ -254,7 +255,7 @@ function ServiceForm({ initial, isNew, onClose }: { initial: Service; isNew: boo
         <div className="flex-1" />
         {!isNew && (
           <button
-            className={secondary + ' text-red-500'}
+            className={secondary + ' text-danger'}
             title="Les devis et factures déjà faits gardent leurs lignes."
             onClick={async () => {
               if (await askConfirm(`Supprimer le tarif « ${s.label || 'sans libellé'} » ? Les devis et factures déjà faits ne changent pas.`)) {
@@ -290,7 +291,7 @@ export function ServicesView({ embedded = false }: { embedded?: boolean }) {
             <button className="btn btn-primary flex items-center gap-1 whitespace-nowrap" onClick={() => setEditing({ kind: 'service', id: null })}><Plus size={14} /> Nouveau tarif</button>
           </div>
         )
-        : <Toolbar title="Mes tarifs" query={query} setQuery={setQuery} newLabel="Nouveau tarif" onNew={() => setEditing({ kind: 'service', id: null })} />}
+        : <Toolbar title="Mes tarifs" count={services.length} query={query} setQuery={setQuery} newLabel="Nouveau tarif" onNew={() => setEditing({ kind: 'service', id: null })} />}
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">

@@ -2,6 +2,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Style « Actuel amélioré » : mêmes couleurs, formes un peu plus douces, hiérarchie plus nette, mouvements courts. */
+/* Couleurs d'état, les mêmes partout et qui suivent le thème : text-danger, bg-warn/10, border-ok/40… */
+@theme inline {
+  --color-danger: var(--red);
+  --color-warn: var(--orange);
+  --color-ok: var(--green);
+}
+
 @theme {
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
@@ -447,3 +454,8 @@ html.form-block-dragging .form-similar-drop:hover { transform: scale(1.15); back
 
 /* Page recette : le bloc « Pour N personnes » est remplacé par la barre sous le titre (le bloc reste dans la page, il garde le nombre choisi). */
 .recipe-page .bn-block-outer:has(> .bn-block > .node-portions) { display: none; }
+
+/* Ligne de chiffres (FigureStrip) : un fin trait entre les chiffres, jamais en début de ligne, même quand elle passe sur deux lignes. */
+.figure-strip > * { padding-left: 1rem; padding-right: 1rem; border-left: 1px solid var(--border); }
+@media (max-width: 767px) { .figure-strip > *:nth-child(2n + 1) { border-left: 0; padding-left: 0; } }
+@media (min-width: 768px) { .figure-strip > *:first-child { border-left: 0; padding-left: 0; } }

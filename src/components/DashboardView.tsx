@@ -13,11 +13,12 @@ import { formatDateFr } from '@/lib/quotes'
 import { findDueTasks } from '@/lib/reminders'
 import { businessTodos, type TodoItem } from '@/lib/todo'
 import { askConfirm } from '@/lib/confirm'
+import { Figure, FigureStrip, Notice, Screen, ScreenHeader } from '@/components/Screen'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/store/app'
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.']
-const COLORS: Record<Level, string> = { ok: 'var(--accent)', near: '#e0a100', over: '#dc2626' }
+const COLORS: Record<Level, string> = { ok: 'var(--accent)', near: 'var(--orange)', over: 'var(--red)' }
 const URSSAF_URL = 'https://autoentrepreneur.urssaf.fr'
 const TODO_LIMIT = 8
 
@@ -61,17 +62,6 @@ function Fold({ id, title, summary, alert, children }: { id: string; title: stri
       </button>
       {open && <div className="pb-5 pl-6">{children}</div>}
     </section>
-  )
-}
-
-function Figure({ label, value, hint, onClick }: { label: string; value: string; hint?: string; onClick?: () => void }) {
-  const Tag = onClick ? 'button' : 'div'
-  return (
-    <Tag onClick={onClick} className={cn('min-w-0 px-4 py-3 text-left first:pl-0', onClick && 'rounded hover:bg-[var(--bg-hover)]')}>
-      <div className="text-xs text-[var(--fg-muted)]">{label}</div>
-      <div className="text-xl font-semibold tabular-nums">{value}</div>
-      {hint && <div className="truncate text-xs text-[var(--fg-muted)]">{hint}</div>}
-    </Tag>
   )
 }
 
@@ -121,14 +111,13 @@ export function DashboardView() {
   const setAside = data.plan.current.contributionCents + data.plan.current.incomeTaxCents
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <h1 className="mb-1 text-3xl font-bold">Vue d'ensemble</h1>
-      <p className="mb-6 text-sm text-[var(--fg-muted)] first-letter:uppercase">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+    <Screen>
+      <ScreenHeader title="Vue d'ensemble" subtitle={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} />
 
       {missing.length > 0 && (
-        <div className="mb-5 rounded border border-yellow-500/50 bg-yellow-500/10 p-3 text-sm">
-          Pour pouvoir émettre de vraies factures, il manque encore : <strong>{missing.join(', ')}</strong>. <Link onClick={() => openSettings('identity')}>Ouvrir les réglages</Link>
-        </div>
+        <Notice tone="warn" action={{ label: 'Ouvrir les réglages', onClick: () => openSettings('identity') }}>
+          Pour pouvoir émettre de vraies factures, il manque encore : <strong>{missing.join(', ')}</strong>.
+        </Notice>
       )}
 
       <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-3">
@@ -177,7 +166,7 @@ export function DashboardView() {
           {data.tasks.slice(0, 8).map((t) => (
             <button key={t.id} data-page-id={t.id} onClick={() => select(t.id)} className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-sm hover:bg-[var(--bg-hover)]">
               <span className="flex-1 truncate">{t.title}</span>
-              <span className={cn('shrink-0 text-xs', t.overdue ? 'text-red-500' : 'text-[var(--fg-muted)]')}>{t.overdue ? `en retard (${formatDateFr(t.due)})` : "aujourd'hui"}</span>
+              <span className={cn('shrink-0 text-xs', t.overdue ? 'text-danger' : 'text-[var(--fg-muted)]')}>{t.overdue ? `en retard (${formatDateFr(t.due)})` : "aujourd'hui"}</span>
             </button>
           ))}
           {data.tasks.length > 8 && <p className="mt-1 text-xs text-[var(--fg-muted)]">… et {data.tasks.length - 8} autres</p>}
@@ -185,18 +174,18 @@ export function DashboardView() {
       </div>
 
       <h2 className="section-title">Les chiffres</h2>
-      <div className="mb-6 grid grid-cols-2 divide-x divide-[var(--border)] md:grid-cols-4">
+      <FigureStrip className="mb-6">
         <Figure label={`Encaissé en ${new Date(year, month - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}`} value={formatEuros(data.collectedMonth)} />
         <Figure label={`Encaissé en ${year}`} value={formatEuros(data.collectedYear)} hint={`Facturé : ${formatEuros(data.invoicedYear)}`} />
         <Figure
           label="À encaisser" value={formatEuros(totalDue)} onClick={() => show('payments')}
-          hint={lateTotal > 0 ? `dont ${formatEuros(lateTotal)} en retard` : 'Aucun retard'}
+          hint={lateTotal > 0 ? `dont ${formatEuros(lateTotal)} en retard` : 'Aucun retard'} tone={lateTotal > 0 ? 'danger' : undefined}
         />
         <Figure
           label="Devis en attente" value={formatEuros(data.quotes.waitingCents)} onClick={() => show('documents')}
           hint={`${data.quotes.waiting} devis envoyé${data.quotes.waiting > 1 ? 's' : ''}`}
         />
-      </div>
+      </FigureStrip>
 
       <div className="mb-8">
         <div className="mb-1 text-xs text-[var(--fg-muted)]">Encaissements {year} par mois</div>
@@ -253,7 +242,7 @@ export function DashboardView() {
             Le taux de cotisations n'a pas encore été vérifié : les montants sont indicatifs. <Link onClick={() => openSettings('taxes')}>Le vérifier dans Réglages &gt; Plafonds</Link>
           </p>
         )}
-        <div className="mb-3 grid grid-cols-1 divide-x divide-[var(--border)] sm:grid-cols-3">
+        <FigureStrip className="mb-3 md:grid-cols-3">
           <Figure label={`À mettre de côté sur ${data.plan.current.label}`} value={formatEuros(setAside)} hint={`sur ${formatEuros(data.plan.current.collectedCents)} encaissés`} />
           <Figure
             label={data.plan.toDeclare ? `À déclarer : ${data.plan.toDeclare.label}` : 'Prochaine déclaration'}
@@ -265,12 +254,12 @@ export function DashboardView() {
             }
           />
           <Figure label={`Cumul ${year}`} value={formatEuros(data.plan.year.netCents)} hint={`reste après ${formatEuros(data.plan.year.contributionCents + data.plan.year.incomeTaxCents)} de cotisations`} />
-        </div>
+        </FigureStrip>
         <p className="text-xs text-[var(--fg-muted)]">
           Estimation : {company.contributionRatePercent} % du chiffre d'affaires encaissé{company.liberatoryTax ? ` + ${company.liberatoryRatePercent} % de versement libératoire` : ''}. La déclaration se fait sur autoentrepreneur.urssaf.fr.
         </p>
       </Fold>
-    </div>
+    </Screen>
   )
 }
 
@@ -324,10 +313,10 @@ function TodoRow({ item: t, client, number, draftTitle, plan, onOpen, onChase, o
   }
   return (
     <li className="group flex items-center gap-3 border-b border-[var(--border)] py-2 last:border-b-0">
-      <Icon size={16} className={cn('shrink-0', urgent ? 'text-red-500' : 'text-[var(--fg-muted)]')} />
+      <Icon size={16} className={cn('shrink-0', urgent ? 'text-danger' : 'text-[var(--fg-muted)]')} />
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <div className="truncate text-sm font-medium group-hover:underline">{title}</div>
-        <div className={cn('truncate text-xs', urgent ? 'text-red-500' : 'text-[var(--fg-muted)]')}>{detail}</div>
+        <div className={cn('truncate text-xs', urgent ? 'text-danger' : 'text-[var(--fg-muted)]')}>{detail}</div>
       </button>
       {t.kind !== 'quote_to_bill' && <span className="shrink-0 text-sm tabular-nums">{formatEuros(t.amountCents)}</span>}
       <div className="flex shrink-0 items-center gap-1">

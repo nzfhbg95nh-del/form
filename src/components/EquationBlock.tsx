@@ -34,7 +34,7 @@ export function EquationBlock({ latex, update }: { latex: string; update: (latex
         />
         <div className="mt-2 min-h-8 overflow-x-auto text-center">
           {live?.html && <div dangerouslySetInnerHTML={{ __html: live.html }} />}
-          {live?.error && <div className="text-left text-xs text-red-500">{live.error}</div>}
+          {live?.error && <div className="text-left text-xs text-danger">{live.error}</div>}
         </div>
         <div className="mt-2 flex items-center justify-end gap-2">
           <span className="mr-auto text-xs text-[var(--fg-muted)]">Ctrl+Entrée pour valider</span>
@@ -52,7 +52,7 @@ export function EquationBlock({ latex, update }: { latex: string; update: (latex
       title="Cliquer pour modifier la formule"
       className="w-full overflow-x-auto rounded-xl px-2 py-3 text-center transition-colors hover:bg-[var(--bg-hover)]"
     >
-      {out.html ? <span dangerouslySetInnerHTML={{ __html: out.html }} /> : <span className="text-xs text-red-500">{out.error}</span>}
+      {out.html ? <span dangerouslySetInnerHTML={{ __html: out.html }} /> : <span className="text-xs text-danger">{out.error}</span>}
     </button>
   )
 }
@@ -86,7 +86,7 @@ export function InlineEquation({ latex, update }: { latex: string; update: (late
         />
         {live && (
           <span className="absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 shadow-lg">
-            {live.html ? <span dangerouslySetInnerHTML={{ __html: live.html }} /> : <span className="text-xs text-red-500">{live.error}</span>}
+            {live.html ? <span dangerouslySetInnerHTML={{ __html: live.html }} /> : <span className="text-xs text-danger">{live.error}</span>}
           </span>
         )}
       </span>
@@ -103,7 +103,7 @@ export function InlineEquation({ latex, update }: { latex: string; update: (late
       onKeyDown={(e) => { if (e.key === 'Enter') { setDraft(latex); setEditing(true) } }}
       className="inline-block cursor-pointer rounded px-0.5 hover:bg-[var(--bg-hover)]"
     >
-      {out.html ? <span dangerouslySetInnerHTML={{ __html: out.html }} /> : <span className="text-xs text-red-500">{out.error}</span>}
+      {out.html ? <span dangerouslySetInnerHTML={{ __html: out.html }} /> : <span className="text-xs text-danger">{out.error}</span>}
     </span>
   )
 }

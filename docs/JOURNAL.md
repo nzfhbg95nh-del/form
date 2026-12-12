@@ -1764,3 +1764,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 ## 2026-12-12 — Moodboards : Espace fait apparaître la main tout de suite
 - Avant : après avoir choisi une couleur ou une épaisseur dans la barre d'outils, ce petit champ gardait le focus et Espace était ignoré tant qu'on n'avait pas cliqué sur la toile.
 - Maintenant, seuls les champs où l'on écrit du texte (note, nom du moodboard…) gardent l'Espace ; partout ailleurs, Espace fait apparaître la main immédiatement et rend le focus à la toile.
+
+## 2026-12-12 — Tour complet de l'appli, lot A : fondations du style (style Notion choisi par Victor)
+- Couleurs d'état uniques qui suivent le thème clair / sombre : `text-danger`, `text-warn`, `text-ok` (et `bg-warn/10`, `border-danger/50`…), branchées sur --red / --orange / --green. Une cinquantaine de rouges, jaunes et verts « en dur » remplacés partout. L'étoile des favoris reste jaune.
+- Nouvelles briques communes (src/components/Screen.tsx) : `Screen` (la colonne centrée), `ScreenHeader` (grand titre, nombre discret, phrase, boutons, lien retour), `FigureStrip` + `Figure` (ligne de chiffres, bien alignée aussi sur deux lignes), `Notice` (bandeau info / attention / alerte).
+- Un seul style d'onglets et de filtres : la piste grise à pastille (TabRail), avec un nombre en rouge possible (« Impayées »).
+- Branché sur : Vue d'ensemble, Clients, page client, Mes tarifs, Devis et factures, Encaissements (vrai titre, chiffres, « 0,00 € » plus en rouge quand rien n'est en retard, écran « Rien à encaisser »), Corbeille (onglets, texte d'aide raccourci, écran vide).
+- Correction : ouvrir un client, un devis ou une facture depuis un autre écran change aussi le nom de l'onglet.
+- Reste : lot B (appliquer à l'Accueil, aux Réglages, à la Bibliothèque, aux Moodboards, à la Carte, aux Recettes, aux pages), lot C (corrections), lot D (améliorations).

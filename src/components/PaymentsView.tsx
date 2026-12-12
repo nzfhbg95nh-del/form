@@ -12,6 +12,9 @@ import { useApp } from '@/store/app'
 import { PaymentForm, ReminderModal } from '@/components/PaymentParts'
 import { RowMenu, RowMenuHead, runRowAction } from '@/components/RowMenu'
 import { askConfirm } from '@/lib/confirm'
+import { Figure, FigureStrip, Screen, ScreenHeader } from '@/components/Screen'
+import { EmptyState } from '@/components/States'
+import { CheckCircle2 } from 'lucide-react'
 
 const field = 'lib-input rounded-xl border px-3 py-2 text-sm outline-none'
 const secondary = 'btn whitespace-nowrap disabled:opacity-40'
@@ -19,13 +22,17 @@ const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Aoû
 
 export function PaymentsView() {
   const [tab, setTab] = useState<'due' | 'book'>('due')
+  const { invoices, invoiceLines, payments } = useApp()
+  const dueCount = useMemo(() => receivables(invoices, invoiceLines, payments, todayISO()).length, [invoices, invoiceLines, payments])
   return (
-    <div>
-      <div className="px-12 pt-6">
-        <TabRail label="Encaissements" items={[{ id: 'due' as const, label: 'À encaisser' }, { id: 'book' as const, label: 'Livre des recettes' }]} value={tab} onChange={setTab} />
-      </div>
+    <Screen>
+      <ScreenHeader title="Encaissements" />
+      <TabRail
+        className="mb-6" label="Encaissements" value={tab} onChange={setTab}
+        items={[{ id: 'due' as const, label: 'À encaisser', badge: dueCount > 0 ? String(dueCount) : undefined }, { id: 'book' as const, label: 'Livre des recettes' }]}
+      />
       {tab === 'due' ? <ToCollect /> : <RecipeBook />}
-    </div>
+    </Screen>
   )
 }
 
@@ -40,13 +47,13 @@ function ToCollect() {
   const toRemind = toChase(list, company.reminderAfterDays).length
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <h1 className="mb-4 text-3xl font-bold">À encaisser</h1>
-      <div className="mb-4 flex gap-6 text-sm">
-        <div><div className="text-xs text-[var(--fg-muted)]">Total à encaisser</div><div className="text-xl font-semibold tabular-nums">{formatEuros(total)}</div></div>
-        <div><div className="text-xs text-[var(--fg-muted)]">Dont en retard</div><div className="text-xl font-semibold tabular-nums text-red-500">{formatEuros(late)}</div></div>
-        <div><div className="text-xs text-[var(--fg-muted)]">À relancer (+{company.reminderAfterDays} j)</div><div className="text-xl font-semibold">{toRemind}</div></div>
-      </div>
+    <div>
+      <FigureStrip className="mb-6 md:grid-cols-3">
+        <Figure label="Total à encaisser" value={formatEuros(total)} />
+        <Figure label="Dont en retard" value={formatEuros(late)} tone={late > 0 ? 'danger' : undefined} />
+        <Figure label={`À relancer (retard de ${company.reminderAfterDays} j ou plus)`} value={toRemind} tone={toRemind > 0 ? 'warn' : undefined} />
+      </FigureStrip>
+      {list.length > 0 && (
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">
@@ -68,10 +75,10 @@ function ToCollect() {
                 <td className="pr-3">{client ? clientDisplayName(client) : '—'}</td>
                 <td className="pr-3">{formatDateFr(r.invoice.due_date)}</td>
                 <td className="pr-3 text-right tabular-nums">{formatEuros(r.remaining)}</td>
-                <td className={cn('pl-3', r.daysLate > 0 && 'text-red-500')}>{r.daysLate > 0 ? `${r.daysLate} j` : r.daysLate === 0 ? "Aujourd'hui" : `dans ${-r.daysLate} j`}</td>
+                <td className={cn('pl-3', r.daysLate > 0 && 'text-danger')}>{r.daysLate > 0 ? `${r.daysLate} j` : r.daysLate === 0 ? "Aujourd'hui" : `dans ${-r.daysLate} j`}</td>
                 <td className="whitespace-nowrap py-1 text-right">
                   {r.daysLate > 0 && (
-                    <button className={secondary + (needsChase ? ' border-yellow-500' : '') + ' mr-2'} onClick={() => setChasing(r)}>Relancer</button>
+                    <button className={secondary + (needsChase ? ' border-warn' : '') + ' mr-2'} onClick={() => setChasing(r)}>Relancer</button>
                   )}
                   <button className={secondary} onClick={() => setPaying(r)}>Encaisser</button>
                 </td>
@@ -80,7 +87,8 @@ function ToCollect() {
           })}
         </tbody>
       </table>
-      {list.length === 0 && <p className="py-4 text-sm text-[var(--fg-muted)]">Rien à encaisser : toutes tes factures émises sont payées.</p>}
+      )}
+      {list.length === 0 && <EmptyState icon={<CheckCircle2 size={24} />} title="Rien à encaisser" hint="Toutes tes factures émises sont payées." />}
       {paying && <PaymentForm invoice={paying.invoice} remaining={paying.remaining} onClose={() => setPaying(null)} />}
       {chasing && <ReminderModal item={chasing} onClose={() => setChasing(null)} />}
     </div>
@@ -115,15 +123,14 @@ function RecipeBook() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <h1 className="mb-4 text-3xl font-bold">Livre des recettes</h1>
-      <div className="mb-4 flex items-center gap-3">
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <select className={field} value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
         <div className="text-sm">Total encaissé en {year} : <strong className="tabular-nums">{formatEuros(bookTotalCents(rows))}</strong></div>
         <div className="flex-1" />
-        {message && <span className="text-sm text-green-600">{message}</span>}
+        {message && <span className="text-sm text-ok">{message}</span>}
         <button className={secondary} onClick={() => void exportCsv()}>Exporter en CSV</button>
         <button className={secondary} onClick={() => void exportPdf()}>Exporter en PDF</button>
       </div>
