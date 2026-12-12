@@ -14,7 +14,10 @@ import {
 import { extractPalette, mergePalettes, readableOn } from '@/lib/palette'
 import { ColorStrip } from '@/components/ColorStrip'
 import { pixelColor } from '@/lib/imageColor'
-import { ChevronUp, ImageDown, Lock, Ruler } from 'lucide-react'
+import { ArrowLeft, ChevronUp, ImageDown, LibraryBig, Lock, MoreHorizontal, PenTool, Ruler } from 'lucide-react'
+import { imagesLabel } from '@/biblio/lib/moodboardList.ts'
+import { useLibraryNav } from '@/biblio/store/nav'
+import { LibraryPicker } from '@/components/LibraryPicker'
 import { closeFloatingBoard, floatingBoardId, openFloatingBoard } from '@/lib/floating'
 import { isTauri } from '@/lib/repo'
 import { isVideoFileName, videoSource, videoTitle } from '@/lib/video'
@@ -139,6 +142,17 @@ type Tool = string
 const bar = 'btn !px-2.5 !py-1 !text-xs !bg-[color-mix(in_srgb,var(--fg)_7%,var(--bg))] shadow-sm disabled:opacity-40'
 // Barre du haut : des groupes arrondis (un fond commun) dont les boutons sont à plat ; l'état actif prend un fond clair avec relief.
 const group = 'pointer-events-auto flex items-center gap-0.5 rounded-xl bg-[color-mix(in_srgb,var(--fg)_7%,var(--bg))] p-0.5 shadow-sm'
+/** L'aide de la toile (bouton « ? » en bas à gauche). */
+const CANVAS_HELP = [
+  'Glisse des images depuis ton ordinateur, ou colle-les avec Ctrl+V.',
+  'Double-clic : une note. Clic droit ou Maj+A : ajouter.',
+  'Molette : monter / descendre. Ctrl + molette : gauche / droite.',
+  'Alt + molette : zoom. F : tout afficher.',
+  'Clic molette ou Espace + glisser : déplacer la toile.',
+]
+
+/** Une ligne du menu ⋯ de la barre du haut. */
+const menuRow = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)]'
 const item = 'flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs text-[var(--fg)] transition-colors hover:bg-[color-mix(in_srgb,var(--fg)_9%,transparent)] aria-pressed:bg-[var(--bg)] aria-pressed:text-[var(--accent)] aria-pressed:shadow-sm'
 
 // Presse-papiers interne : copier / coller des éléments de la toile.
@@ -186,6 +200,8 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
   const [hist, setHist] = useState(() => newHistory(initial.items))
   const [live, setLive] = useState<BoardItem[] | null>(null)
   const items = live ?? hist.present
+  const imageCount = items.filter((i) => i.kind === 'image').length
+  const backToList = () => { useLibraryNav.getState().go('moodboards'); useApp.getState().show('library') }
   const [view, setView] = useState<View>(initial.view)
   const [bg, setBg] = useState(initial.bg)
   const [pattern, setPattern] = useState<Pattern>(initial.pattern)
@@ -206,6 +222,11 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
   const [assets, setAssets] = useState<Record<string, Asset>>({})
   const [flash, setFlash] = useState<string | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [canvasHelp, setCanvasHelp] = useState(false)
+  const [libPicker, setLibPicker] = useState(false)
+  // Les outils de dessin sont repliés par défaut : on les ouvre avec « Dessin » (le choix est retenu).
+  const [drawOpen, setDrawOpen] = useState(() => { try { return localStorage.getItem('form-board-draw') === 'open' } catch { return false } })
   const [arrangeOpen, setArrangeOpen] = useState(false)
   const [arrangePos, setArrangePos] = useState({ x: 0, y: 0 })
   // Le sous-menu « Disposition » est refermé à chaque fois que le menu se ferme.
@@ -240,6 +261,13 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
   const [importing, setImporting] = useState(false)
   // Outil actif : la flèche (sélection) ou le texte (touche T) ; et le texte en cours de frappe.
   const [tool, setTool] = useState<Tool>('select')
+  // Un raccourci d'outil (P, M…) ouvre aussi la barre de dessin.
+  const drawShown = drawOpen || tool !== 'select'
+  const toggleDraw = (open: boolean) => {
+    setDrawOpen(open)
+    if (!open) setTool('select')
+    try { localStorage.setItem('form-board-draw', open ? 'open' : 'closed') } catch { /* sans importance */ }
+  }
   // Remplissage et contour des prochains tracés (et des tracés choisis), comme le panneau de la barre d'outils d'Illustrator.
   const [paint, setPaint] = useState<PaintStyle>(DEFAULT_PAINT)
   const [draft, setDraft] = useState('')
@@ -1431,12 +1459,23 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
       {marquee && <div style={{ position: 'absolute', left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h, border: '1px solid #4da3ff', background: 'rgba(77,163,255,.12)', pointerEvents: 'none' }} />}
 
       {items.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center" style={{ color: textColor, opacity: 0.55 }}>
-          <div>
-            <div className={compact ? 'text-base font-semibold' : 'mb-2 text-2xl font-semibold'}>Dépose tes images ici</div>
-            {!compact && <div className="text-sm">ou colle-les avec Ctrl+V · double-clic pour une note · clic droit ou Maj+A pour ajouter<br />molette = monter / descendre · Ctrl + molette = gauche / droite · Alt + molette = zoom<br />clic molette ou Espace + glisser = déplacer la toile</div>}
+        compact ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center" style={{ color: textColor, opacity: 0.55 }}>
+            <div className="text-base font-semibold">Dépose tes images ici</div>
           </div>
-        </div>
+        ) : (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
+            <div data-ui className="pointer-events-auto flex w-full max-w-md flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-8 py-10 text-center" style={{ borderColor: isDark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.14)', color: textColor }}>
+              <ImagePlus size={28} style={{ opacity: 0.5 }} />
+              <div className="text-lg font-semibold">Dépose tes images ici</div>
+              <div className="text-sm" style={{ opacity: 0.6 }}>Glisse-les depuis ton ordinateur, colle-les avec Ctrl+V, ou choisis :</div>
+              <div className="mt-1 flex flex-wrap justify-center gap-2">
+                <button className="btn btn-primary" onClick={() => { fileAt.current = null; fileInput.current?.click() }}><ImagePlus size={15} /> Images de l’ordinateur</button>
+                <button className="btn" onClick={() => setLibPicker(true)}><LibraryBig size={15} /> Depuis la bibliothèque</button>
+              </div>
+            </div>
+          </div>
+        )
       )}
 
       {/* Barre d'outils */}
@@ -1447,46 +1486,67 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
         </div>
       ) : (
       <div data-ui className="pointer-events-none absolute left-3 right-3 top-3 flex flex-wrap items-center gap-2">
-        <BoardTitle board={board} />
-        {/* Ajouter : l'action principale */}
-        <button
-          className={bar + ' pointer-events-auto !border-[var(--accent)] !bg-[var(--accent)] !text-white hover:!opacity-90'}
-          title="Ajouter une image, un texte, une forme, un lien… (clic droit ou Maj+A sur la toile)"
-          onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const c = containerRef.current!.getBoundingClientRect(); setMenu({ x: r.left - c.left, y: r.bottom - c.top + 4, world: viewCenter(), mode: 'full', add: true }) }}
-          aria-label="Ajouter"
-        ><Plus size={14} /></button>
-
-        {/* Mise en page : ranger et aligner ce qui est choisi */}
+        {/* Où l'on est : retour à la liste, le nom (modifiable) et le nombre d'images */}
         <div className={group}>
-          <button className={item} title="Organiser la sélection" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const c = containerRef.current!.getBoundingClientRect(); setMenu({ x: r.left - c.left, y: r.bottom - c.top + 4, world: viewCenter(), mode: 'organize' }) }} aria-label="Organiser"><LayoutGrid size={14} /></button>
+          <button className={item} title="Revenir à la liste des moodboards" aria-label="Revenir aux moodboards" onClick={backToList}><ArrowLeft size={14} /></button>
+          <BoardTitle board={board} />
+          <span className="whitespace-nowrap pr-2 text-xs text-[var(--fg-muted)]">{imagesLabel(imageCount)}</span>
+        </div>
+
+        {/* Remplir le moodboard */}
+        <div className={group}>
+          <button
+            className={item + ' !bg-[var(--accent)] !text-white hover:!opacity-90'}
+            title="Ajouter un texte, une forme, un lien, une vidéo… (clic droit ou Maj+A sur la toile)"
+            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const c = containerRef.current!.getBoundingClientRect(); setMenu({ x: r.left - c.left, y: r.bottom - c.top + 4, world: viewCenter(), mode: 'full', add: true }) }}
+          ><Plus size={14} /> Ajouter</button>
+          <button className={item} title="Ajouter des images de ton ordinateur" onClick={() => { fileAt.current = null; fileInput.current?.click() }}><ImagePlus size={14} /> Images</button>
+          <button className={item} title="Choisir des images dans ta bibliothèque" onClick={() => setLibPicker(true)}><LibraryBig size={14} /> Bibliothèque</button>
+        </div>
+
+        {/* Ranger, aligner, dessiner */}
+        <div className={group}>
+          <button className={item} title="Organiser la sélection" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const c = containerRef.current!.getBoundingClientRect(); setMenu({ x: r.left - c.left, y: r.bottom - c.top + 4, world: viewCenter(), mode: 'organize' }) }}><LayoutGrid size={14} /> Organiser</button>
           <button className={item} aria-pressed={alignOpen} title="Panneau Aligner : aligner et répartir la sélection" onClick={() => setAlignOpen(!alignOpen)} aria-label="Aligner"><AlignStartVertical size={14} /></button>
           <button className={item} aria-pressed={infoOpen} title="Mesures : position, taille, rotation et opacité de l'élément choisi" onClick={() => setInfoOpen(!infoOpen)} aria-label="Mesures"><Ruler size={14} /></button>
+          <button className={item} aria-pressed={drawShown} title="Outils de dessin : plume, formes, texte, pinceau…" onClick={() => toggleDraw(!drawShown)}><PenTool size={14} /> Dessin</button>
         </div>
 
-        {/* Couleurs : la palette et le fond */}
-        <div className={group}>
-          <button className={item} aria-pressed={paletteOpen} title="Palette de couleurs" onClick={() => setPaletteOpen(!paletteOpen)} aria-label="Palette"><PaletteIcon size={14} /></button>
-          <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden />
-          {BACKGROUNDS.map((b) => (
-            <button key={b} title={b === '#ffffff' ? 'Fond blanc' : 'Fond noir'} aria-label={b === '#ffffff' ? 'Fond blanc' : 'Fond noir'} aria-pressed={isDark === (b !== '#ffffff')} onClick={() => setBg(b)} className="mx-0.5 h-5 w-5 rounded-full" style={{ ...swatch(b), border: isDark === (b !== '#ffffff') ? '2px solid var(--accent)' : '1px solid var(--border)' }} />
-          ))}
-        </div>
-
-        {/* Vue : cadrer et choisir le fond de la toile */}
-        <div className={group}>
-          <button className={item} title="Tout afficher (F)" onClick={() => fitTo(items)} aria-label="Ajuster"><Expand size={14} /></button>
-          <button className={item} title="Fond de la toile : petits points, quadrillage ou uni" onClick={() => setPattern(PATTERNS[(PATTERNS.findIndex((p) => p.id === effectivePattern) + 1) % PATTERNS.length].id)}>{PATTERNS.find((p) => p.id === effectivePattern)?.label}</button>
-        </div>
-
-        {/* Fenêtre : à droite. Épingler = reste devant les autres fenêtres ; Fenêtre flottante = le moodboard s'ouvre dans une petite fenêtre à part et la page se ferme derrière. */}
         <div className={group + ' ml-auto'}>
-          <button className={item} title={onTop ? 'Ne plus rester devant les autres fenêtres' : 'Rester devant les autres fenêtres (la fenêtre de Form reste au premier plan)'} aria-pressed={onTop} onClick={() => void toggleOnTop()}>{onTop ? <PinOff size={14} /> : <Pin size={14} />}</button>
-          <button className={item} title="Exporter ce moodboard dans un fichier (.formboard), pour le rouvrir dans Form sur un autre ordinateur" onClick={() => void exportBoard(board.id, serializeBoard(latest.current))} aria-label="Exporter"><FileDown size={14} /></button>
-          <button className={item} title="Exporter toutes les images de ce moodboard dans un dossier (001.jpg, 002.png…)" onClick={() => void exportBoardImages(board.id, serializeBoard(latest.current))} aria-label="Images"><ImageDown size={14} /></button>
-          <button className={item} title="Fenêtre flottante : ouvre ce moodboard dans une petite fenêtre à part, toujours devant (comme PureRef) ; la page se ferme derrière" onClick={() => void openFloatingBoard(board.id, board.title).then((ok) => { if (!ok) say('La fenêtre flottante n’existe que dans l’application Windows.'); else useApp.getState().goBack() })} aria-label="Fenêtre flottante"><PictureInPicture2 size={14} /></button>
+          <button className={item} aria-pressed={paletteOpen} title="Les couleurs de tes images" onClick={() => setPaletteOpen(!paletteOpen)}><PaletteIcon size={14} /> Palette</button>
+          <button className={item} title="Tout afficher (F)" onClick={() => fitTo(items)} aria-label="Tout afficher"><Expand size={14} /></button>
+          <div className="relative">
+            <button className={item} aria-pressed={moreOpen} title="Fond, export, fenêtre…" aria-label="Plus d'options" onClick={() => setMoreOpen(!moreOpen)}><MoreHorizontal size={14} /></button>
+            {moreOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onMouseDown={() => setMoreOpen(false)} />
+                <div className="form-menu absolute right-0 top-9 z-50 w-72 p-1.5 text-sm" onMouseDown={(e) => e.stopPropagation()}>
+                  <div className="flex items-center gap-2 px-2 py-1.5">
+                    <span className="flex-1">Fond</span>
+                    {BACKGROUNDS.map((b) => (
+                      <button key={b} title={b === '#ffffff' ? 'Fond blanc' : 'Fond noir'} aria-label={b === '#ffffff' ? 'Fond blanc' : 'Fond noir'} aria-pressed={isDark === (b !== '#ffffff')} onClick={() => setBg(b)} className="h-5 w-5 rounded-full" style={{ ...swatch(b), border: isDark === (b !== '#ffffff') ? '2px solid var(--accent)' : '1px solid var(--border)' }} />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1 px-2 py-1.5">
+                    <span className="flex-1">Motif</span>
+                    {PATTERNS.map((p) => (
+                      <button key={p.id} aria-pressed={effectivePattern === p.id} onClick={() => setPattern(p.id)} className="rounded-md px-2 py-0.5 text-xs hover:bg-[var(--bg-hover)] aria-pressed:bg-[var(--bg-hover)] aria-pressed:font-medium">{p.label}</button>
+                    ))}
+                  </div>
+                  <div className="my-1 h-px bg-[var(--border)]" />
+                  <button className={menuRow} onClick={() => { setMoreOpen(false); void toggleOnTop() }}>{onTop ? <PinOff size={14} /> : <Pin size={14} />} {onTop ? 'Ne plus rester devant les autres fenêtres' : 'Rester devant les autres fenêtres'}</button>
+                  <button className={menuRow} title="Ouvre ce moodboard dans une petite fenêtre à part, toujours devant (comme PureRef) ; la page se ferme derrière" onClick={() => { setMoreOpen(false); void openFloatingBoard(board.id, board.title).then((ok) => { if (!ok) say('La fenêtre flottante n’existe que dans l’application Windows.'); else useApp.getState().goBack() }) }}><PictureInPicture2 size={14} /> Ouvrir en fenêtre flottante</button>
+                  <div className="my-1 h-px bg-[var(--border)]" />
+                  <button className={menuRow} title="Un fichier .formboard, pour le rouvrir dans Form sur un autre ordinateur" onClick={() => { setMoreOpen(false); void exportBoard(board.id, serializeBoard(latest.current)) }}><FileDown size={14} /> Exporter en fichier…</button>
+                  <button className={menuRow} title="Toutes les images dans un dossier (001.jpg, 002.png…)" onClick={() => { setMoreOpen(false); void exportBoardImages(board.id, serializeBoard(latest.current)) }}><ImageDown size={14} /> Exporter les images en dossier…</button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
       )}
+      {libPicker && <LibraryPicker onClose={() => setLibPicker(false)} onPick={(files, skipped) => { if (skipped > 0) say(`Laissé de côté : ${skipped} vidéo${skipped > 1 ? 's' : ''} ou fichier${skipped > 1 ? 's' : ''} illisible${skipped > 1 ? 's' : ''}.`); void addFiles(files, viewCenter()) }} />}
       <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const at = fileAt.current ?? viewCenter(); fileAt.current = null; void addFiles(Array.from(e.target.files ?? []), at); e.target.value = '' }} />
 
       {linkInput !== null && (
@@ -1686,7 +1746,7 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
         )
       })()}
 
-      {!compact && <VectorToolbar tool={tool} onTool={setTool} paint={paint} onPaint={changePaint} />}
+      {!compact && drawShown && <VectorToolbar tool={tool} onTool={setTool} paint={paint} onPaint={changePaint} onClose={() => toggleDraw(false)} />}
 
       {/* Zoom et message */}
       {!compact && (
@@ -1699,20 +1759,25 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
         <span>{items.length} élément{items.length > 1 ? 's' : ''}{hasSel ? ` · ${selection.size} sélectionné${selection.size > 1 ? 's' : ''}` : ''}</span>
       </div>
       )}
-      {/* L'aide de l'outil, comme la barre d'état de VectorCraft */}
-      {!compact && !showTextPanel && TOOL_HINTS[tool === 'select' ? 'selection' : tool === 'text' ? 'type' : tool] && (
-        hintOpen ? (
-          <div data-ui className="absolute bottom-16 left-3 flex w-64 flex-col gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]/90 px-3 py-2 text-[11px] leading-snug text-[var(--fg-muted)] shadow-sm">
+      {/* L'aide : celle de l'outil quand le dessin est ouvert (comme la barre d'état de VectorCraft), sinon les gestes de la toile. */}
+      {!compact && !showTextPanel && (() => {
+        const hint = TOOL_HINTS[tool === 'select' ? 'selection' : tool === 'text' ? 'type' : tool]
+        const lines = drawShown ? (hint ? hintLines(hint) : null) : CANVAS_HELP
+        if (!lines) return null
+        const open = drawShown ? hintOpen : canvasHelp
+        const setOpen = drawShown ? toggleHint : setCanvasHelp
+        return open ? (
+          <div data-ui className="absolute bottom-16 left-3 flex w-72 flex-col gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]/95 px-3 py-2 text-[11px] leading-snug text-[var(--fg-muted)] shadow-sm">
             <div className="mb-0.5 flex items-center justify-between">
-              <span className="lib-count">Aide</span>
-              <button className="rounded-md p-0.5 hover:bg-[var(--bg-hover)]" title="Réduire l'aide" aria-label="Réduire l'aide" onClick={() => toggleHint(false)}><ChevronDown size={14} /></button>
+              <span className="lib-count">{drawShown ? 'Aide de l’outil' : 'Se déplacer et ajouter'}</span>
+              <button className="rounded-md p-0.5 hover:bg-[var(--bg-hover)]" title="Réduire l'aide" aria-label="Réduire l'aide" onClick={() => setOpen(false)}><ChevronDown size={14} /></button>
             </div>
-            {hintLines(TOOL_HINTS[tool === 'select' ? 'selection' : tool === 'text' ? 'type' : tool]).map((line, i) => <div key={i}>{line}</div>)}
+            {lines.map((line, i) => <div key={i}>{line}</div>)}
           </div>
         ) : (
-          <button data-ui className="absolute bottom-16 left-3 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)]/90 text-[var(--fg-muted)] shadow-sm hover:text-[var(--fg)]" title="Afficher l'aide des outils" aria-label="Afficher l'aide des outils" onClick={() => toggleHint(true)}><CircleHelp size={15} /></button>
+          <button data-ui className="absolute bottom-16 left-3 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)]/90 text-[var(--fg-muted)] shadow-sm hover:text-[var(--fg)]" title="Afficher l'aide" aria-label="Afficher l'aide" onClick={() => setOpen(true)}><CircleHelp size={15} /></button>
         )
-      )}
+      })()}
       {isFloatingElsewhere && (
         <div data-ui className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[var(--bg)]/95 p-6 text-center">
           <PictureInPicture2 size={28} className="text-[var(--fg-muted)]" />

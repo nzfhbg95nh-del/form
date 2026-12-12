@@ -63,7 +63,7 @@ const ACTIVE = 'var(--bg)'
  * choisi du groupe (petit triangle dans le coin) ; un appui long (ou un clic droit) ouvre la liste des outils du groupe, avec leur raccourci.
  * En bas : remplissage et contour, couleur / dégradé / aucun.
  */
-export function VectorToolbar({ tool, onTool, paint, onPaint }: { tool: string; onTool: (t: string) => void; paint: PaintStyle; onPaint: (p: PaintStyle) => void }) {
+export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool: string; onTool: (t: string) => void; paint: PaintStyle; onPaint: (p: PaintStyle) => void; /** Présent : ✕ referme la barre (le moodboard la replie). */ onClose?: () => void }) {
   const [chosen, setChosen] = useState<Record<number, string>>({})
   // La liste d'un groupe : sa position à l'écran (la barre défile, la liste ne doit pas être coupée par elle).
   const [open, setOpen] = useState<{ i: number; x: number; y: number } | null>(null)
@@ -133,7 +133,7 @@ export function VectorToolbar({ tool, onTool, paint, onPaint }: { tool: string; 
       {/* En-tête : replier (deux colonnes ↔ une colonne), masquer, poignée */}
       <div className="flex items-center justify-between px-1.5 pt-1 text-[11px] text-[var(--fg-muted)]">
         <button title={single ? 'Deux colonnes' : 'Une colonne'} aria-label={single ? 'Deux colonnes' : 'Une colonne'} onClick={() => setSingle(!single)} className="rounded px-0.5 hover:bg-[var(--bg-hover)]">{single ? '»' : '«'}</button>
-        {!single && <button title="Masquer la barre d'outils" aria-label="Masquer la barre d'outils" onClick={() => setHidden(true)} className="rounded px-0.5 hover:bg-[var(--bg-hover)]">✕</button>}
+        {!single && <button title="Masquer la barre d'outils" aria-label="Masquer la barre d'outils" onClick={() => (onClose ? onClose() : setHidden(true))} className="rounded px-0.5 hover:bg-[var(--bg-hover)]">✕</button>}
       </div>
       {/* La poignée : tirer ces petits points déplace la barre */}
       <div role="separator" aria-label="Déplacer la barre d'outils" title="Tire pour déplacer la barre d'outils" onPointerDown={startMove} className="group mx-auto flex h-4 w-[calc(100%-14px)] cursor-grab touch-none items-center justify-center active:cursor-grabbing">

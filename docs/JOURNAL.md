@@ -1681,3 +1681,15 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Glisser des images ou un dossier sur la page Moodboards crée un moodboard avec ces images. Un dossier donne son nom au moodboard (sous-dossiers compris).
 - La fenêtre « Modifier… » (nom et couverture) reste dans le menu ⋯ des cartes.
 - Reste : lot 2 (barre du haut, outils de dessin repliés, moodboard vide, ajout depuis la bibliothèque), lot 3 (moodboards récents dans la barre latérale, recherche, tri, épinglés).
+
+## 2026-12-12 — Moodboards lot 2 : l'intérieur d'un moodboard
+- Nouvelle barre du haut, en mots plutôt qu'en petites icônes :
+  - à gauche : ← (retour à la liste des moodboards), le nom (modifiable), le nombre d'images ;
+  - puis « Ajouter » (texte, forme, lien…), « Images » (de l'ordinateur) et « Bibliothèque » ;
+  - puis « Organiser », Aligner, Mesures et « Dessin » ;
+  - à droite : « Palette », Tout afficher et un menu ⋯ (fond, motif, rester devant, fenêtre flottante, exports).
+- Les outils de dessin sont repliés par défaut ; « Dessin » les ouvre (choix retenu). Un raccourci d'outil (P, M…) les ouvre aussi, le ✕ de la barre les referme.
+- Moodboard vide : un cadre « Dépose tes images ici » avec deux boutons (Images de l'ordinateur, Depuis la bibliothèque). Les gestes de la toile passent dans l'aide « ? » en bas à gauche.
+- Nouveau : « Depuis la bibliothèque » ouvre une fenêtre avec les images de la bibliothèque, une recherche (auteur, tableau), on coche puis « Ajouter ». Les vidéos ne sont pas proposées.
+- Vérifié dans l'aperçu avec de fausses images ; la pose réelle des images de la bibliothèque n'a pas pu être essayée hors de l'app.
+- Reste : lot 3 (moodboards récents dans la barre latérale, recherche, tri, épinglés).

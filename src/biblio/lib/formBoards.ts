@@ -151,4 +151,27 @@ export async function addFilesToBoard(boardId: string, files: readonly File[]): 
   return { added: created.length, failed }
 }
 
+/**
+ * Les images de ces blocs de la bibliothèque, prêtes à poser sur une toile ouverte (l'original, sinon la miniature).
+ * Les vidéos sont laissées de côté (elles se posent avec Ajouter > Vidéo…).
+ */
+export async function blockImageFiles(blocks: readonly GridBlock[]): Promise<{ files: File[]; skipped: number }> {
+  const root = useLibrary.getState().root
+  const thumbsDir = useGrid.getState().thumbsDir
+  const files: File[] = []
+  let skipped = 0
+  for (const block of blocks) {
+    for (const f of slidesOf(await loadBlockFiles(block.id))) {
+      if (f.kind === 'video') { skipped++; continue }
+      const base = f.rel.split(/[\\/]/).pop() ?? 'image'
+      const readable = f.kind === 'image' && !f.missing && !/\.(heic|heif)$/i.test(f.rel)
+      let blob = readable ? await toBlob(fileUrl(originalPath(root, f.rel))) : null
+      if (!blob && f.thumb && thumbsDir) blob = await toBlob(fileUrl(thumbPath(thumbsDir, f.thumb)))
+      if (!blob) { skipped++; continue }
+      files.push(new File([blob], assetName(block.id, base), { type: blob.type.startsWith('image/') ? blob.type : 'image/jpeg' }))
+    }
+  }
+  return { files, skipped }
+}
+
 export { addedMessage }
