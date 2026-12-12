@@ -22,6 +22,7 @@ import {
 import { emptyRecipeBlocks, normalizeRecipesSchema, RECIPE, recipesSchema } from '@/lib/recipes'
 import { isSettled } from '@/lib/payments'
 import { applyAccent, loadAccent } from '@/lib/uiPrefs'
+import { markFreshBoard } from '@/lib/freshBoard'
 import type { Client, Invoice, InvoiceLine, ObjectPatch, Payment, ObjectRow, Quote, QuoteLine, QuoteStatus, Repo, Service } from '@/lib/types'
 
 /** Les pages des Réglages, et les onglets de « Mon entreprise » (pour ouvrir les Réglages au bon endroit). */
@@ -864,6 +865,7 @@ export const useApp = create<AppState>((set, get) => ({
     const patch = { title: 'Moodboard', icon: '🖼️' }
     await repo.updateObject(board.id, patch)
     set((s) => ({ objects: [...s.objects, { ...board, ...patch }] }))
+    markFreshBoard(board.id)
     get().select(board.id)
   },
 

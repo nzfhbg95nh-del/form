@@ -122,4 +122,33 @@ export async function addBlocksToBoard(boardId: string, blocks: readonly GridBlo
   return { added: created.length, failed }
 }
 
+/** Ajoute des fichiers image (glissés depuis l'ordinateur) au moodboard. Rend le nombre d'images ajoutées et le nombre de fichiers illisibles. */
+export async function addFilesToBoard(boardId: string, files: readonly File[]): Promise<{ added: number; failed: number }> {
+  const repo = useApp.getState().repo
+  if (!repo) throw new Error('Form n\'est pas prêt.')
+  const created: BoardItem[] = []
+  let failed = 0
+  for (const file of files) {
+    const prepared = await processImage(file).catch(() => null)
+    if (!prepared) {
+      failed++
+      continue
+    }
+    const item = makeImage(crypto.randomUUID(), prepared.width, prepared.height, { x: 0, y: 0 })
+    await repo.saveBoardAsset({
+      board_id: boardId, id: item.assetId!, name: file.name || 'image',
+      width: prepared.width, height: prepared.height, data_url: prepared.dataUrl, thumb_url: prepared.thumbUrl, created_at: new Date().toISOString(),
+    })
+    created.push(item)
+  }
+  if (created.length > 0) {
+    const current = parseBoard(useApp.getState().objects.find((o) => o.id === boardId)?.content ?? null)
+    const content = serializeBoard({ ...current, items: placeNewItems(current.items, created) })
+    await repo.updateObject(boardId, { content })
+    useApp.setState((s) => ({ objects: s.objects.map((o) => (o.id === boardId ? { ...o, content } : o)) }))
+    useBoardReload.getState().bump(boardId)
+  }
+  return { added: created.length, failed }
+}
+
 export { addedMessage }

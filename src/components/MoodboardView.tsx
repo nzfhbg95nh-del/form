@@ -34,6 +34,7 @@ import { loadSaverSettings } from '@/biblio/lib/saver.ts'
 import { useApp } from '@/store/app'
 import { loadBoardPrefs, snapThreshold } from '@/lib/uiPrefs'
 import type { ObjectRow } from '@/lib/types'
+import { isFreshBoard, takeFreshBoard } from '@/lib/freshBoard'
 
 interface Asset {
   thumb: string
@@ -1446,7 +1447,8 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
         </div>
       ) : (
       <div data-ui className="pointer-events-none absolute left-3 right-3 top-3 flex flex-wrap items-center gap-2">
-        {/* Ajouter : l'action principale, seule à gauche */}
+        <BoardTitle board={board} />
+        {/* Ajouter : l'action principale */}
         <button
           className={bar + ' pointer-events-auto !border-[var(--accent)] !bg-[var(--accent)] !text-white hover:!opacity-90'}
           title="Ajouter une image, un texte, une forme, un lien… (clic droit ou Maj+A sur la toile)"
@@ -1869,5 +1871,45 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
       )}
     </div>
     </MenuCloseContext.Provider>
+  )
+}
+
+/** Le nom du moodboard, en haut à gauche de la toile : on le change en tapant dedans, comme le titre d'une page. Sélectionné à la création. */
+function BoardTitle({ board }: { board: ObjectRow }) {
+  const update = useApp((s) => s.update)
+  const [value, setValue] = useState(board.title)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => setValue(board.title), [board.title])
+  useEffect(() => {
+    if (!isFreshBoard(board.id)) return
+    // Un peu plus tard : la toile prend la main au montage, le nom doit passer après.
+    const t = window.setTimeout(() => {
+      takeFreshBoard(board.id)
+      input.current?.focus()
+      input.current?.select()
+    }, 120)
+    return () => window.clearTimeout(t)
+  }, [board.id])
+  const save = () => {
+    const next = value.trim() || 'Moodboard'
+    setValue(next)
+    if (next !== board.title) void update(board.id, { title: next })
+  }
+  return (
+    <input
+      ref={input}
+      className="pointer-events-auto min-w-0 rounded-lg bg-transparent px-1.5 py-1 text-sm font-semibold text-[var(--fg)] outline-none hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] focus:bg-[var(--bg)] focus:shadow-sm"
+      style={{ fieldSizing: 'content', minWidth: '6rem', maxWidth: '20rem' } as React.CSSProperties}
+      value={value}
+      placeholder="Nom du moodboard"
+      aria-label="Nom du moodboard"
+      title="Nom du moodboard : clique pour le changer"
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+      }}
+    />
   )
 }

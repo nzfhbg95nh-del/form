@@ -3,7 +3,9 @@ import { EmptyState } from '@/components/States'
 import { FileDown, FileUp, ImageDown, Images, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { exportBoard, exportBoardImages, importBoard } from '@/lib/boardTransfer'
 import { getDb } from '@/biblio/lib/db.ts'
-import { createBoard, createBoardWithCover, setBoardCoverFromFile } from '@/biblio/lib/formBoards.ts'
+import { addedMessage, addFilesToBoard, createBoard, setBoardCoverFromFile } from '@/biblio/lib/formBoards.ts'
+import { readDrop } from '@/biblio/lib/dropFiles.ts'
+import { markFreshBoard } from '@/lib/freshBoard'
 import { imagesLabel, listBoards, withCoverAsset, type BoardCard } from '@/biblio/lib/moodboardList.ts'
 import { useToast } from '@/biblio/store/toast.ts'
 import { useApp } from '@/store/app'
@@ -160,7 +162,6 @@ function CardMenu({ card, coverSrc }: { card: BoardCard; coverSrc: string | null
 export function MoodboardsView() {
   const objects = useApp((s) => s.objects)
   const select = useApp((s) => s.select)
-  const [naming, setNaming] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
   const [thumbs, setThumbs] = useState<Record<string, string[]>>({})
   const boards = useMemo(() => listBoards(objects), [objects])
@@ -187,9 +188,33 @@ export function MoodboardsView() {
     return () => { cancelled = true }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const create = async (name: string, cover: File | null) => {
-    setNaming(false)
-    select(cover ? (await createBoardWithCover(name, cover)).id : await createBoard(name))
+  // Pas de fenêtre : le moodboard est créé et ouvert tout de suite, son nom sélectionné pour être tapé.
+  const create = async () => {
+    const id = await createBoard('Moodboard')
+    markFreshBoard(id)
+    select(id)
+  }
+  // Des images ou un dossier glissés sur la page : un nouveau moodboard avec ces images (au nom du dossier s'il y en a un).
+  const [over, setOver] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const dropIn = async (data: DataTransfer) => {
+    setOver(false)
+    const { folder, files } = await readDrop(data)
+    if (files.length === 0) {
+      useToast.getState().show('Aucune image dans ce que tu as glissé.')
+      return
+    }
+    setBusy(true)
+    try {
+      const name = folder ?? 'Moodboard'
+      const id = await createBoard(name)
+      const { added, failed } = await addFilesToBoard(id, files)
+      useToast.getState().show(addedMessage(added, failed, name))
+      if (!folder) markFreshBoard(id)
+      select(id)
+    } finally {
+      setBusy(false)
+    }
   }
   const importFile = async (file: File | undefined) => {
     if (!file) return
@@ -198,7 +223,17 @@ export function MoodboardsView() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className="relative flex h-full flex-col"
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false) }}
+      onDrop={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); void dropIn(e.dataTransfer) } }}
+    >
+      {(over || busy) && (
+        <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed text-sm font-medium" style={{ borderColor: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg))', color: 'var(--accent)' }}>
+          {busy ? 'Création du moodboard…' : 'Lâche ici pour créer un moodboard avec ces images'}
+        </div>
+      )}
       <div className="flex items-center gap-4 border-b px-6 py-2.5" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-baseline gap-3">
           <h1 className="text-base font-semibold">Moodboards</h1>
@@ -207,23 +242,23 @@ export function MoodboardsView() {
         <div className="ml-auto flex items-center gap-2">
           <input ref={importInput} type="file" accept=".formboard,application/json" className="hidden" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = '' }} />
           <button className="btn" title="Importer un moodboard exporté depuis Form (fichier .formboard)" aria-label="Importer un moodboard" onClick={() => importInput.current?.click()}><FileUp size={15} /></button>
-          <button className="btn btn-primary" onClick={() => setNaming(true)} title="Nouveau moodboard" aria-label="Nouveau moodboard"><Plus size={15} /></button>
-          {naming && <NewMoodboardDialog onCreate={(name, cover) => void create(name, cover)} onClose={() => setNaming(false)} />}
+          <button className="btn btn-primary" onClick={() => void create()}><Plus size={15} /> Nouveau moodboard</button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-6">
         {boards.length === 0 ? (
-          <EmptyState icon={<Images size={24} />} title="Aucun moodboard pour le moment" hint="Clique pour ajouter un moodboard. Tu peux aussi en poser un dans une page avec « /moodboard »." action={{ label: 'Nouveau moodboard', onClick: () => setNaming(true) }} />
+          <EmptyState icon={<Images size={24} />} title="Aucun moodboard pour le moment" hint="Crée-en un, ou glisse ici des images ou un dossier depuis ton ordinateur : ils deviennent un moodboard." action={{ label: 'Nouveau moodboard', onClick: () => void create() }} />
         ) : (
           <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
             <div>
               <button
                 className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm font-medium transition-colors hover:bg-[var(--bg-hover)]"
                 style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                onClick={() => setNaming(true)}
+                onClick={() => void create()}
               >
                 <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: 'var(--bg-hover)', color: 'var(--fg)' }}><Plus size={22} /></span>
                 Nouveau moodboard
+                <span className="text-xs font-normal">ou glisse des images ici</span>
               </button>
             </div>
             {boards.map((b) => (

@@ -1675,3 +1675,9 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - **Accueil** (ouvert par défaut) : la date, la saison, la cueillette, les idées du jour et les meal preps.
 - **Recettes** : le bouton « Nouvelle recette », les catégories en pastilles, la recherche et la galerie « Toutes les recettes » avec les photos, puis les Notes rapides repliées.
 - Vu dans l'aperçu : les trois onglets, Accueil sans la galerie, Recettes avec la galerie.
+
+## 2026-12-12 — Moodboards lot 1 : créer plus vite
+- « Nouveau moodboard » crée et ouvre tout de suite le moodboard, sans fenêtre. Son nom s'affiche en haut à gauche de la toile, déjà sélectionné : il suffit de taper puis d'appuyer sur Entrée. On peut le changer à tout moment en cliquant dessus.
+- Glisser des images ou un dossier sur la page Moodboards crée un moodboard avec ces images. Un dossier donne son nom au moodboard (sous-dossiers compris).
+- La fenêtre « Modifier… » (nom et couverture) reste dans le menu ⋯ des cartes.
+- Reste : lot 2 (barre du haut, outils de dessin repliés, moodboard vide, ajout depuis la bibliothèque), lot 3 (moodboards récents dans la barre latérale, recherche, tri, épinglés).
