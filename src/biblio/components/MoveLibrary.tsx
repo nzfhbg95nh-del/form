@@ -77,7 +77,7 @@ export function MoveLibrary({ disabled }: { disabled: boolean }) {
         <div className="mt-1 rounded-lg p-4 text-sm" style={{ background: 'var(--bg-side)' }}>
           <div>Nouvel emplacement : <span className="font-medium break-all">{step.to}</span></div>
           <div className="mt-1" style={muted}>{describePreview(step.preview)}</div>
-          {step.preview.error && <div className="mt-2" style={{ color: '#d44c47' }}>{step.preview.error}</div>}
+          {step.preview.error && <div className="mt-2" style={{ color: 'var(--red)' }}>{step.preview.error}</div>}
           <div className="mt-3 flex gap-2">
             <button className="btn btn-primary" disabled={!step.preview.ok} onClick={() => void start(step.to)}>Copier la bibliothèque</button>
             <button className="btn" onClick={() => setStep({ kind: 'idle' })}>Annuler</button>
@@ -102,7 +102,7 @@ export function MoveLibrary({ disabled }: { disabled: boolean }) {
           <div>{describeResult(step.result)}</div>
           {step.switched && <div className="mt-1" style={muted}>Form pointe maintenant vers {step.to} et relit la bibliothèque.</div>}
           {step.result.errors.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 text-xs" style={{ color: '#d44c47' }}>
+            <ul className="mt-2 list-disc pl-5 text-xs" style={{ color: 'var(--red)' }}>
               {step.result.errors.slice(0, 5).map((e, i) => <li key={i} className="break-all">{e}</li>)}
             </ul>
           )}
@@ -110,7 +110,7 @@ export function MoveLibrary({ disabled }: { disabled: boolean }) {
         </div>
       )}
 
-      {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+      {error && <p className="mt-3 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
     </SettingsSection>
   )
 }

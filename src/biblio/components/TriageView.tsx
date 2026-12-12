@@ -193,7 +193,7 @@ function TriageScreen() {
                       <button
                         key={f.rel}
                         className="relative h-56 overflow-hidden rounded-lg"
-                        style={{ outline: here ? '3px solid var(--accent)' : off ? '3px solid #d44c47' : 'none', outlineOffset: 1, background: 'var(--bg-hover)', minWidth: '6rem' }}
+                        style={{ outline: here ? '3px solid var(--accent)' : off ? '3px solid var(--red)' : 'none', outlineOffset: 1, background: 'var(--bg-hover)', minWidth: '6rem' }}
                         onClick={() => { setCursor({ post: pi, file: fi }); toggle(f.rel) }}
                         title={off ? 'Enlevée : clique pour la garder' : 'Clique pour l’enlever'}
                       >
@@ -206,7 +206,7 @@ function TriageScreen() {
                         {p.files.length > 1 && <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">{fi + 1}/{p.files.length}</span>}
                         {off && (
                           <span className="absolute inset-0 flex items-center justify-center">
-                            <span className="flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium text-white" style={{ background: '#d44c47' }}><Trash2 size={14} /> Enlevée</span>
+                            <span className="flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium text-white" style={{ background: 'var(--red)' }}><Trash2 size={14} /> Enlevée</span>
                           </span>
                         )}
                       </button>

@@ -130,7 +130,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
         <button className="btn" onClick={() => void scan()} disabled={scanning}>{scanning ? 'Recherche en cours…' : groups ? 'Relancer la recherche' : 'Chercher les doublons'}</button>
         {scanning && progress && <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>{progress.phase} : {nf.format(progress.done)} / {nf.format(progress.total)}</span>}
       </div>
-      {error && <p className="mt-4 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+      {error && <p className="mt-4 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
 
       {groups && groups.length === 0 && <p className="mt-8 text-sm" style={{ color: 'var(--fg-muted)' }}>Aucun doublon trouvé.</p>}
       {groups && groups.length > 0 && (
@@ -153,12 +153,12 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
                         key={m.rel}
                         onClick={() => toggle(g, m)}
                         className="overflow-hidden rounded-lg border text-left"
-                        style={{ borderColor: deleting ? '#d44c47' : 'var(--accent)', borderWidth: 2, opacity: deleting ? 0.7 : 1 }}
+                        style={{ borderColor: deleting ? 'var(--red)' : 'var(--accent)', borderWidth: 2, opacity: deleting ? 0.7 : 1 }}
                         title={m.rel}
                       >
                         <div className="relative aspect-[4/3] w-full" style={{ background: 'var(--bg-hover)' }}>
                           {m.thumb && <img src={fileUrl(thumbPath(thumbsDir, m.thumb))} alt="" draggable={false} loading="lazy" className="h-full w-full object-contain" />}
-                          <span className="absolute left-2 top-2 rounded px-1.5 py-0.5 text-xs font-medium text-white" style={{ background: deleting ? '#d44c47' : 'var(--accent)' }}>
+                          <span className="absolute left-2 top-2 rounded px-1.5 py-0.5 text-xs font-medium text-white" style={{ background: deleting ? 'var(--red)' : 'var(--accent)' }}>
                             {deleting ? 'À supprimer' : 'Garder'}
                           </span>
                         </div>
@@ -192,7 +192,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button className="btn" disabled={busy} onClick={() => setConfirm(false)}>Annuler</button>
-              <button className="rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50" style={{ background: '#d44c47' }} disabled={busy} onClick={() => void doDelete()}>
+              <button className="rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--red)' }} disabled={busy} onClick={() => void doDelete()}>
                 {busy ? 'Suppression…' : 'Mettre à la corbeille'}
               </button>
             </div>

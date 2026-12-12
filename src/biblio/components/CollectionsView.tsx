@@ -60,7 +60,7 @@ function CardMenu({ card, x, y, onClose, onOpen, onEdit, onCover, onDelete }: {
             <button role="menuitem" className={item} onClick={run(onEdit)}><Pencil size={14} /> Modifier le tableau…</button>
             <button role="menuitem" className={item} onClick={run(onCover)}><ImageIcon size={14} /> Changer la couverture…</button>
             <div className="my-1 h-px bg-[var(--border)]" />
-            <button role="menuitem" className={`${item} text-[#d44c47]`} onClick={run(onDelete)}><Trash2 size={14} /> Supprimer…</button>
+            <button role="menuitem" className={`${item} text-danger`} onClick={run(onDelete)}><Trash2 size={14} /> Supprimer…</button>
           </>
         )}
       </div>
@@ -180,9 +180,9 @@ export function CollectionsView({ onOpen }: { onOpen: (c: CollectionCard) => voi
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-4 border-b px-6 py-2.5" style={{ borderColor: 'var(--border)' }}>
-        <h1 className="text-base font-semibold">Collections</h1>
-        <SearchInput className="w-[26rem] max-w-full" placeholder="Chercher une collection ou un tableau" label="Chercher une collection" value={query} onChange={setQuery} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-8 pb-3 pt-6" style={{ borderColor: 'var(--border)' }}>
+        <h1 className="text-2xl font-bold">Collections</h1>
+        <SearchInput className="min-w-[12rem] max-w-[26rem] flex-1" placeholder="Chercher une collection ou un tableau" label="Chercher une collection" value={query} onChange={setQuery} />
         <div className="ml-auto">
           {naming ? (
             <NameInput
@@ -196,7 +196,7 @@ export function CollectionsView({ onOpen }: { onOpen: (c: CollectionCard) => voi
           )}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-6">
+      <div className="min-h-0 flex-1 overflow-auto px-8 py-6">
         {!cardsLoaded ? <LoadingState label="Chargement des collections…" /> : none ? (
           <EmptyState icon={<FolderOpen size={24} />} title={searching ? 'Aucune collection ne correspond' : 'Aucune collection pour le moment'} hint={searching ? undefined : 'Indexe d\'abord la bibliothèque dans Réglages > Bibliothèque.'} />
         ) : (

@@ -1,3 +1,4 @@
+import { Notice } from '@/components/Screen'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DocumentsView } from '@/components/DocumentsView'
 import { ArrowLeft, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
@@ -277,7 +278,7 @@ function QuoteEditor({ id, onBack }: { id: string; onBack: () => void }) {
           <textarea className={field + ' h-16'} disabled={locked} value={quote.notes} onChange={(e) => patchQuote({ notes: e.target.value })} />
         </Row>
 
-        {error && <div className="mb-3 rounded border border-danger/50 bg-danger/10 p-2 text-sm text-danger">{error}</div>}
+        {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
 
         {!locked && blockers.length > 0 && (
           <div className="mb-3 rounded border border-warn/50 bg-warn/10 p-3 text-sm">

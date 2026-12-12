@@ -126,7 +126,7 @@ export function BlockMenu({ x, y, blockIds, moveFrom, startIn, onClose, onDone }
                   Retirer de « {open.name} »
                 </button>
               )}
-              <button className={item} style={{ color: '#d44c47' }} onClick={() => void trash(blockIds).then(finish)}>
+              <button className={item} style={{ color: 'var(--red)' }} onClick={() => void trash(blockIds).then(finish)}>
                 Mettre à la corbeille{count}
               </button>
             </div>

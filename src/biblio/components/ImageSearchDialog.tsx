@@ -92,7 +92,7 @@ export function ImageSearchDialog({ onPick, onClose }: { onPick: (image: File) =
         </div>
         <div className="mt-3 flex items-center gap-2 px-1">
           <span className="min-w-0 flex-1 text-xs text-[var(--fg-muted)]">
-            {problem ? <span style={{ color: '#d44c47' }}>{problem}</span> : 'La recherche se fait sur ton ordinateur : l’image n’est envoyée nulle part.'}
+            {problem ? <span style={{ color: 'var(--red)' }}>{problem}</span> : 'La recherche se fait sur ton ordinateur : l’image n’est envoyée nulle part.'}
           </span>
           <button className="btn" onClick={onClose}><X size={14} /> Annuler</button>
           <button className="btn" style={{ background: 'var(--fg)', color: 'var(--bg)' }} onClick={choose}>Choisir un fichier</button>

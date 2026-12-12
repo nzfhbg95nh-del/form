@@ -18,7 +18,7 @@ export function MouseIcon({ button = 'none', drag = false, cross = false }: { bu
       {button === 'right' && <path d="M30 10.8V26h13.2v-2A13.2 13.2 0 0 0 30 10.8Z" fill="var(--accent)" opacity=".85" />}
       <rect x="28.5" y="15" width="3" height="7" rx="1.5" fill={button === 'wheel' ? 'var(--accent)' : 'var(--fg)'} />
       {cross && (
-        <g stroke="#d44c47" strokeWidth="2.2" strokeLinecap="round">
+        <g stroke="var(--red)" strokeWidth="2.2" strokeLinecap="round">
           <path d="M44 44l8 8M52 44l-8 8" />
         </g>
       )}

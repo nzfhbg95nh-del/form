@@ -90,9 +90,9 @@ function CoverChooser({ card, onClose }: { card: BoardCard; onClose: () => void 
 
 /** Une ligne du menu d'un moodboard : une petite icône teintée, puis le texte. */
 function MenuItem({ icon, children, danger = false, onClick }: { icon: ReactNode; children: ReactNode; danger?: boolean; onClick: () => void }) {
-  const tint = danger ? '#d44c47' : 'var(--fg)'
+  const tint = danger ? 'var(--red)' : 'var(--fg)'
   return (
-    <button className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-[var(--bg-hover)]" onClick={onClick} style={danger ? { color: '#d44c47' } : undefined}>
+    <button className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-[var(--bg-hover)]" onClick={onClick} style={danger ? { color: 'var(--red)' } : undefined}>
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${tint} ${danger ? 14 : 8}%, transparent)`, color: tint }}>{icon}</span>
       {children}
     </button>
@@ -291,12 +291,12 @@ export function MoodboardsView() {
           {busy ? 'Création du moodboard…' : 'Lâche ici pour créer un moodboard avec ces images'}
         </div>
       )}
-      <div className="flex items-center gap-4 border-b px-6 py-2.5" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-8 pb-3 pt-6" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-baseline gap-3">
-          <h1 className="text-base font-semibold">Moodboards</h1>
+          <h1 className="text-2xl font-bold">Moodboards</h1>
           <span className="lib-count">{boards.length} moodboard{boards.length > 1 ? 's' : ''}</span>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {boards.length > 1 && (
             <>
               <label className="flex items-center gap-1.5 rounded-lg border px-2 py-1" style={{ borderColor: 'var(--border)' }}>
@@ -315,7 +315,7 @@ export function MoodboardsView() {
           <button className="btn btn-primary" onClick={() => void create()}><Plus size={15} /> Nouveau moodboard</button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-6">
+      <div className="min-h-0 flex-1 overflow-auto px-8 py-6">
         {boards.length === 0 ? (
           <EmptyState icon={<Images size={24} />} title="Aucun moodboard pour le moment" hint="Crée-en un, ou glisse ici des images ou un dossier depuis ton ordinateur : ils deviennent un moodboard." action={{ label: 'Nouveau moodboard', onClick: () => void create() }} />
         ) : (

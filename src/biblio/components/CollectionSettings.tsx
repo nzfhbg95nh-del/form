@@ -141,7 +141,7 @@ export function CollectionSettings({ card, onClose, startPicking = false, startD
               <span>Supprimer « {card.name} » ({card.count} image{card.count > 1 ? 's' : ''}) ? Que faire de ses images ?</span>
               <div className="flex flex-wrap gap-2">
                 <button className="btn" disabled={saving} onClick={() => { setSaving(true); void removeBoard(card.id, false).catch(() => undefined).finally(onClose) }}>Garder les images</button>
-                <button className="btn" disabled={saving} style={{ color: '#d44c47' }} onClick={() => { setSaving(true); void removeBoard(card.id, true).catch(() => undefined).finally(onClose) }}>Images à la corbeille</button>
+                <button className="btn" disabled={saving} style={{ color: 'var(--red)' }} onClick={() => { setSaving(true); void removeBoard(card.id, true).catch(() => undefined).finally(onClose) }}>Images à la corbeille</button>
                 <button className="btn ml-auto" onClick={() => setConfirmDelete(false)}>Annuler</button>
               </div>
               <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>La corbeille de la bibliothèque permet de les récupérer. Aucun fichier n'est effacé de ton disque.</span>

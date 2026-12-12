@@ -1772,3 +1772,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Branché sur : Vue d'ensemble, Clients, page client, Mes tarifs, Devis et factures, Encaissements (vrai titre, chiffres, « 0,00 € » plus en rouge quand rien n'est en retard, écran « Rien à encaisser »), Corbeille (onglets, texte d'aide raccourci, écran vide).
 - Correction : ouvrir un client, un devis ou une facture depuis un autre écran change aussi le nom de l'onglet.
 - Reste : lot B (appliquer à l'Accueil, aux Réglages, à la Bibliothèque, aux Moodboards, à la Carte, aux Recettes, aux pages), lot C (corrections), lot D (améliorations).
+
+## 2026-12-12 — Tour complet de l'appli, lot B : le style partout
+- Bibliothèque (Tout, Collections, Moodboards, Carte) : grand titre façon Notion, marges plus larges, en-tête qui passe sur deux lignes au lieu de déborder quand la fenêtre est étroite.
+- Petits compteurs (« 5 moodboards », « 1 234 blocs »…) : plus de petites capitales façon machine à écrire, juste du texte gris discret.
+- Accueil : le « Résumé de l'activité » reprend la même ligne de chiffres que la Vue d'ensemble ; titre aligné sur les autres écrans.
+- Le rouge « en dur » (une trentaine d'endroits : Réglages, Bibliothèque, aide…) suit maintenant le thème.
+- Messages d'erreur des devis, factures et de l'import Notion : même bandeau que partout.
+- Reste : lot C (corrections), lot D (améliorations).

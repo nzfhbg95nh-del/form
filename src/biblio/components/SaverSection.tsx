@@ -61,7 +61,7 @@ function LoginRow({ site, disabled, onFile }: { site: Site; disabled: boolean; o
       hint={
         <>
           <span style={{ color: status?.connected ? '#2b8a3e' : undefined }}>{loginLabel(status)}</span>
-          {error && <span className="mt-0.5 block" style={{ color: '#d44c47' }}>{error}</span>}
+          {error && <span className="mt-0.5 block" style={{ color: 'var(--red)' }}>{error}</span>}
         </>
       }
     >
@@ -240,7 +240,7 @@ export function SaverSection() {
             )}
             {!running && <TriageButton />}
             <AutoDownloadOption />
-            {error && <p className="pb-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+            {error && <p className="pb-3 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
             {lines.length > 0 && (
               <div ref={logRef} className="mt-2 max-h-56 overflow-auto rounded-lg p-3 font-mono text-xs" style={{ background: 'var(--bg-side)' }} aria-label="Journal du téléchargement">
                 {lines.map((l, i) => (

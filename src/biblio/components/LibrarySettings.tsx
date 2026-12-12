@@ -114,7 +114,7 @@ function AiSection() {
           <button className="btn" onClick={() => void clearAuto().then((n) => setCleared(n))} disabled={classifying}>Annuler</button>
         </SettingRow>
         {sorting && <TypeTriage onClose={() => setSorting(false)} />}
-        {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+        {error && <p className="mt-3 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
       </SettingsSection>
     </div>
   )
@@ -234,7 +234,7 @@ export function LibrarySettings({ part }: { part: Part }) {
   return (
     <div>
       {(missingFolder || noFolder) && (
-        <div className="mb-10 flex flex-wrap items-center gap-3 rounded-lg px-4 py-3 text-sm" style={{ background: 'color-mix(in srgb, #d44c47 9%, transparent)' }}>
+        <div className="mb-10 flex flex-wrap items-center gap-3 rounded-lg px-4 py-3 text-sm" style={{ background: 'color-mix(in srgb, var(--red) 9%, transparent)' }}>
           <span className="min-w-0 flex-1">
             {noFolder ? 'Aucun dossier choisi : Form ne sait pas où est ta bibliothèque.' : 'Le dossier de la bibliothèque est introuvable (disque débranché ou dossier déplacé ?).'}
           </span>
@@ -259,7 +259,7 @@ export function LibrarySettings({ part }: { part: Part }) {
                 <button className="btn" onClick={() => void choose()} disabled={busy}><FolderOpen size={15} /> Choisir…</button>
                 <button className="btn" onClick={() => void reveal()} disabled={noFolder || missingFolder}>Ouvrir</button>
               </SettingRow>
-              {note && <p className="pb-2 text-xs" style={{ color: '#d44c47' }}>{note}</p>}
+              {note && <p className="pb-2 text-xs" style={{ color: 'var(--red)' }}>{note}</p>}
               <SettingRow
                 stack
                 label="Ce qu'il contient"
@@ -298,7 +298,7 @@ export function LibrarySettings({ part }: { part: Part }) {
                   <ProgressBar done={done} total={total} />
                 </div>
               )}
-              {error && <p className="pb-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+              {error && <p className="pb-3 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
               <AutoUpdate />
             </SettingsSection>
 

@@ -183,7 +183,7 @@ export function TrashView({ onBack }: { onBack?: () => void }) {
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button className="btn" disabled={busy} onClick={() => setConfirm(null)}>Annuler</button>
-              <button className="rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50" style={{ background: '#d44c47' }} disabled={busy} onClick={() => void doPurge(confirm)}>
+              <button className="rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--red)' }} disabled={busy} onClick={() => void doPurge(confirm)}>
                 {busy ? 'Suppression…' : 'Supprimer définitivement'}
               </button>
             </div>

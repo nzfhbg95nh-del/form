@@ -61,7 +61,7 @@ export function LibraryImagePicker({ onPick, onClose }: { onPick: (dataUrl: stri
             style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
           />
         </div>
-        {error && <p className="mb-2 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+        {error && <p className="mb-2 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
         {!loaded ? (
           <p className="py-6 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>Ouverture de la bibliothèque…</p>
         ) : shown.length === 0 ? (

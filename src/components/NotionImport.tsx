@@ -1,3 +1,4 @@
+import { Notice } from '@/components/Screen'
 import { useState } from 'react'
 import { analyze, readZip, runImport, type ImportResult } from '@/lib/notionImport'
 import type { NotionFile, Plan } from '@/lib/notion'
@@ -73,7 +74,7 @@ export function NotionImport() {
       <h2 className="mb-2 text-lg font-semibold">2. Choisir le fichier</h2>
       <input type="file" accept=".zip" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = '' }} className="mb-3 block text-sm" />
       {busy && !progress && <p className="text-sm text-[var(--fg-muted)]">Lecture du fichier…</p>}
-      {error && <div className="mb-3 rounded border border-danger/50 bg-danger/10 p-2 text-sm text-danger">{error}</div>}
+      {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
 
       {plan && (
         <>

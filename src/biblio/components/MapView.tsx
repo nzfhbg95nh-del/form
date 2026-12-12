@@ -823,16 +823,16 @@ export function MapView() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b px-6 py-2.5" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-8 pb-3 pt-6" style={{ borderColor: 'var(--border)' }}>
         {backTo && (
           <button className="btn" onClick={backToImage} title="Revenir à l'image que tu regardais">
             <ChevronLeft size={15} /> Retour à l'image
           </button>
         )}
         <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="text-base font-semibold">Carte</h1>
+          <h1 className="text-2xl font-bold">Carte</h1>
           <span className="lib-count truncate">
-            {status === 'ready' && pts ? `${pts.ids.length.toLocaleString('fr-FR')} images${missing > 0 ? ` · ${missing.toLocaleString('fr-FR')} pas encore analysées par l'IA` : ''}` : ''}
+            {status === 'ready' && pts ? `${pts.ids.length.toLocaleString('fr-FR')} images${missing > 0 ? `, ${missing.toLocaleString('fr-FR')} pas encore analysées par l'IA` : ''}` : ''}
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">

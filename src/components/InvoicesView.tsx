@@ -1,3 +1,4 @@
+import { Notice } from '@/components/Screen'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DocumentsView } from '@/components/DocumentsView'
 import { ArrowLeft, Percent, Plus } from 'lucide-react'
@@ -291,7 +292,7 @@ function InvoiceEditor({ id, onBack }: { id: string; onBack: () => void }) {
           <textarea className={field + ' h-16'} disabled={locked} value={invoice.notes} onChange={(e) => patch({ notes: e.target.value })} />
         </Row>
 
-        {error && <div className="mb-3 rounded border border-danger/50 bg-danger/10 p-2 text-sm text-danger">{error}</div>}
+        {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
         {!locked && warnings.map((w) => <div key={w} className="mb-2 rounded-lg border border-[var(--border)] p-2 text-xs text-[var(--fg-muted)]">⚠ {w}</div>)}
         {!locked && blockers.length > 0 && (
           <div className="mb-3 rounded border border-warn/50 bg-warn/10 p-3 text-sm">

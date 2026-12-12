@@ -94,7 +94,7 @@ export function GeneralSettings({ part }: { part: 'backup' | 'computer' }) {
   return (
     <div>
       {!desktop && <p className="mb-8 text-sm text-[var(--fg-muted)]">La sauvegarde n'est disponible que dans l'application Windows.</p>}
-      {msg && <p className="mb-8 text-sm" role="alert" style={{ color: '#d44c47' }}>{msg}</p>}
+      {msg && <p className="mb-8 text-sm" role="alert" style={{ color: 'var(--red)' }}>{msg}</p>}
 
       <SettingsSection title="Sauvegarde automatique" description="Une copie est faite toute seule une fois par jour. Les 30 dernières sont gardées.">
         <SettingRow label="Dernière sauvegarde" hint={lastText ? `Le ${lastText}` : 'Aucune sauvegarde pour le moment.'}>

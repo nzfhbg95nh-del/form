@@ -86,7 +86,7 @@ export function RecipeFolder({ disabled }: { disabled: boolean }) {
           <FolderUp size={15} /> Reprendre
         </button>
       </SettingRow>
-      {layout && !layout.exists && <p className="mt-2 text-xs" style={{ color: '#d44c47' }}>Le dossier de la bibliothèque est introuvable : choisis-le d'abord.</p>}
+      {layout && !layout.exists && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>Le dossier de la bibliothèque est introuvable : choisis-le d'abord.</p>}
       {exported && (
         <p className="mt-3 text-sm" style={muted}>
           {plural(exported.recipes, 'recette')} enregistrée{exported.recipes > 1 ? 's' : ''} dans le dossier ({plural(exported.photos, 'photo')} écrite{exported.photos > 1 ? 's' : ''}
@@ -103,7 +103,7 @@ export function RecipeFolder({ disabled }: { disabled: boolean }) {
           {imported.errors.length > 0 && ` Problèmes : ${imported.errors.join(' · ')}`}
         </p>
       )}
-      {error && <p className="mt-3 text-sm" style={{ color: '#d44c47' }}>{error}</p>}
+      {error && <p className="mt-3 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
     </SettingsSection>
   )
 }

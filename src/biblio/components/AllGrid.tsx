@@ -286,13 +286,13 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
         setDragging(false)
       }}
     >
-      <div className="flex items-center gap-4 border-b px-6 py-2.5" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-8 pb-3 pt-6" style={{ borderColor: 'var(--border)' }}>
         {filters.collection && (
           <button className="btn" onClick={onBack} aria-label="Retour aux collections"><ChevronLeft size={15} /> Collections</button>
         )}
         {!filters.collection && (
           <div className="flex items-baseline gap-3">
-            <h1 className="text-base font-semibold">Tout</h1>
+            <h1 className="text-2xl font-bold">Tout</h1>
             <span className="lib-count">{nf.format(blocks.length)} blocs</span>
           </div>
         )}
@@ -325,7 +325,7 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
             {imageSearch.ids === null ? (
               'Recherche des images semblables…'
             ) : imageSearch.error ? (
-              <span style={{ color: '#d44c47' }}>{imageSearch.error}</span>
+              <span style={{ color: 'var(--red)' }}>{imageSearch.error}</span>
             ) : (
               <span><b>{nf.format(imageSearch.ids.length)}</b> images semblables à celle que tu as donnée, de la plus ressemblante à la moins ressemblante.</span>
             )}

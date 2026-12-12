@@ -18,6 +18,7 @@ import { formatDateFr } from '@/lib/quotes'
 import { findDueTasks } from '@/lib/reminders'
 import type { ObjectRow } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { Figure, FigureStrip } from '@/components/Screen'
 import { useApp } from '@/store/app'
 
 const SETTING = 'home_widgets'
@@ -273,15 +274,9 @@ function WidgetBody({ widget }: { widget: Widget }) {
       { label: 'Devis en attente', value: String(waiting.waiting), hint: waiting.waiting > 0 ? formatEuros(waiting.waitingCents) : undefined, view: 'documents' },
     ]
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {cells.map((c) => (
-          <button key={c.label} data-lift onClick={() => show(c.view)} className="rounded-xl border border-[var(--border)] p-4 text-left shadow-[var(--shadow-soft)] hover:bg-[var(--bg-hover)]">
-            <div className="text-xs text-[var(--fg-muted)]">{c.label}</div>
-            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{c.value}</div>
-            {c.hint && <div className="text-xs text-[var(--fg-muted)]">{c.hint}</div>}
-          </button>
-        ))}
-      </div>
+      <FigureStrip>
+        {cells.map((c) => <Figure key={c.label} label={c.label} value={c.value} hint={c.hint} onClick={() => show(c.view)} />)}
+      </FigureStrip>
     )
   }
   if (widget.type === 'tasks') {
@@ -389,7 +384,7 @@ export function HomeView() {
     <div className="mx-auto max-w-5xl px-12 py-10">
       <div className="mb-8 flex items-start justify-between">
         <div>
-          <h1 className="text-4xl font-bold">{greeting(now.getHours())}</h1>
+          <h1 className="text-3xl font-bold">{greeting(now.getHours())}</h1>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">{now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         </div>
         <button className={btn} onClick={() => { setEditing(!editing); setAdding(false) }}>

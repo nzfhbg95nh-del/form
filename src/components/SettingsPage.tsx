@@ -166,7 +166,7 @@ export function SettingsPage() {
                       {badges[it.id] && (
                         <span
                           className="shrink-0 rounded-full px-1.5 text-[11px] font-medium leading-[18px]"
-                          style={badges[it.id]!.alert ? { background: '#d44c47', color: '#fff' } : { background: 'color-mix(in srgb, var(--fg) 9%, transparent)', color: 'var(--fg-muted)' }}
+                          style={badges[it.id]!.alert ? { background: 'var(--red)', color: '#fff' } : { background: 'color-mix(in srgb, var(--fg) 9%, transparent)', color: 'var(--fg-muted)' }}
                           aria-label={badges[it.id]!.alert ? 'Dossier introuvable' : `${badges[it.id]!.text} à la corbeille`}
                         >
                           {badges[it.id]!.text}

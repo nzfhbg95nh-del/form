@@ -175,7 +175,7 @@ function Ghost({ drag, thumbsDir }: { drag: DragState; thumbsDir: string }) {
 function Target({ id, over, label, name, thumb, icon, danger = false }: { id: string; over: string | null; label: string; name?: string; thumb?: string | null; icon?: React.ReactNode; danger?: boolean }) {
   const thumbsDir = useGrid((s) => s.thumbsDir)
   const on = over === id
-  const tone = danger ? '#d44c47' : 'var(--accent)'
+  const tone = danger ? 'var(--red)' : 'var(--accent)'
   return (
     <div
       data-drop={id}
