@@ -78,10 +78,13 @@ body {
 .page-body, .first-steps-wrap { --page-pad: clamp(32px, 7vw, 96px); }
 .page-body .bn-editor { padding-inline: var(--page-pad) !important; }
 
-/* Entrée (nouveau bloc) et Maj+Entrée (retour à la ligne dans le bloc) donnent le même écart : pas de marge en plus entre deux
-   paragraphes ou deux lignes de liste (l'éditeur en ajoutait 6 px). Les titres gardent leur air. */
+/* Comme dans Notion : chaque bloc (Entrée) a 3 px d'air au-dessus et en dessous, plus 1 px entre deux blocs, soit 8 px de plus qu'un simple
+   retour à la ligne dans le même bloc (Maj+Entrée), qui reste serré. La sélection montre ainsi des blocs bien séparés. */
 .bn-block-content:is([data-content-type='paragraph'], [data-content-type='bulletListItem'], [data-content-type='numberedListItem'], [data-content-type='checkListItem']) {
-  padding-block: 0;
+  padding-block: 3px;
+}
+.bn-block-outer:has(> .bn-block > .bn-block-content:is([data-content-type='paragraph'], [data-content-type='bulletListItem'], [data-content-type='numberedListItem'], [data-content-type='checkListItem'])) {
+  margin-block: 1px;
 }
 
 /* Texte réduit (option « Texte réduit » du menu d'une page). */
