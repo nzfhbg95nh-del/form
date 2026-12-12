@@ -1,11 +1,14 @@
-import { useMemo } from 'react'
-import { ArrowDown, Leaf } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowDown, ChevronDown, ChevronRight, Leaf } from 'lucide-react'
 import { parseContent } from '@/lib/content'
 import { MEAT } from '@/lib/mealPrep'
 import { fold, readIngredients } from '@/lib/shoppingList'
 import { dishTitle, variantSection } from '@/lib/vegTitle'
 import { vegSwaps } from '@/lib/vegSwaps'
 import type { ObjectRow } from '@/lib/types'
+
+/** Signal pour ouvrir la section végé (envoyé par la pastille du haut de la page). */
+export const OPEN_VEG_EVENT = 'form-open-veg'
 
 /** Fait défiler la page jusqu'au titre « Version sans viande… » de l'éditeur. */
 function scrollToHeading(heading: string) {
@@ -30,15 +33,25 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
     if (!MEAT.test(fold(lines.join(' ')))) return null
     return { kind: 'swaps' as const, swaps: vegSwaps(lines) }
   }, [page])
+  const [open, setOpen] = useState(false)
+  // La pastille « Version végé » / « Pas encore végé » du haut de la page ouvre cette section.
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener(OPEN_VEG_EVENT, show)
+    return () => window.removeEventListener(OPEN_VEG_EVENT, show)
+  }, [])
   if (!data) return null
   if (data.kind === 'swaps' && data.swaps.length === 0) return null
 
   return (
-    <section id="recipe-veg" className="mb-5 mt-5 scroll-mt-4 rounded-xl px-4 py-3" style={{ background: 'color-mix(in srgb, var(--green) 10%, var(--bg))', border: '1px solid color-mix(in srgb, var(--green) 28%, transparent)' }} aria-label="Version végé">
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        <Leaf size={15} style={{ color: 'var(--green)' }} />
-        {data.kind === 'written' ? <>Version végé : {data.name}</> : <>Version végé</>}
-      </div>
+    <section id="recipe-veg" data-ui className="mt-8 scroll-mt-4 rounded-xl border border-[var(--border)]" aria-label="Version végé">
+      <button className="flex w-full items-center gap-2 px-4 py-3 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        <Leaf size={15} style={{ color: data.kind === 'written' ? 'var(--green)' : 'var(--orange)' }} />
+        <span className="text-base font-semibold">{data.kind === 'written' ? `Version végé : ${data.name}` : 'Version végé'}</span>
+        {data.kind === 'swaps' && <span className="ml-auto text-xs text-[var(--fg-soft)]">pas encore écrite</span>}
+      </button>
+      {open && <div className="border-t border-[var(--border)] px-4 pb-3 pt-2">
       {data.kind === 'written' ? (
         <>
           {data.info.intro && <p className="mt-1.5 text-sm">{data.info.intro}</p>}
@@ -50,7 +63,7 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
               </ul>
             </div>
           ))}
-          <button className="btn mt-3" onClick={() => scrollToHeading(data.info.heading)}><ArrowDown size={14} /> Aller à la section dans la recette</button>
+          <button className="btn btn-sm mt-3" onClick={() => scrollToHeading(data.info.heading)}><ArrowDown size={14} /> Aller à la section dans la recette</button>
           <p className="mt-2 text-xs text-[var(--fg-soft)]">Les courses, la nutrition et le planning utilisent déjà cette version.</p>
         </>
       ) : (
@@ -63,6 +76,7 @@ export function RecipeVegBanner({ page }: { page: ObjectRow }) {
         </ul>
         </>
       )}
+      </div>}
     </section>
   )
 }

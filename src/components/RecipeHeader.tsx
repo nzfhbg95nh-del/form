@@ -8,6 +8,7 @@ import { TabRail } from '@/components/TabRail'
 import { Icon } from '@/components/Icon'
 import { addOption } from '@/components/DatabaseView'
 import { changePortions, currentPortions } from '@/components/RecipeBlocks'
+import { OPEN_VEG_EVENT } from '@/components/RecipeVegBanner'
 import { allColumns, cellValue, parseValues, type Column, type Schema } from '@/lib/database'
 import { parseContent } from '@/lib/content'
 import { MEAT } from '@/lib/mealPrep'
@@ -140,10 +141,11 @@ function VegChip({ page }: { page: ObjectRow }) {
   }, [page.content])
   if (!state) return null
   const go = () => {
-    const target = state.written
-      ? [...document.querySelectorAll<HTMLElement>('.bn-editor [data-content-type="heading"]')].find((h) => fold(h.textContent ?? '').trim() === fold(state.heading))
-      : document.getElementById('recipe-veg')
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // La section écrite dans la page si on la voit (en « Modifier »), sinon l'encadré végé du bas de la page, ouvert.
+    const heading = state.written ? [...document.querySelectorAll<HTMLElement>('.bn-editor [data-content-type="heading"]')].find((h) => fold(h.textContent ?? '').trim() === fold(state.heading) && h.offsetParent !== null) : undefined
+    if (heading) { heading.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+    window.dispatchEvent(new Event(OPEN_VEG_EVENT))
+    requestAnimationFrame(() => document.getElementById('recipe-veg')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   const tone = state.written ? 'var(--green)' : 'var(--orange)'
   return (
@@ -174,7 +176,7 @@ export function RecipeProps({ page, db, schema }: { page: ObjectRow; db: ObjectR
 }
 
 /** La barre d'une recette : pour combien de personnes (les quantités suivent), et « Ajouter à ma semaine ». */
-export function RecipeBar({ page, editorRef, cooking, onCooking }: { page: ObjectRow; editorRef: React.MutableRefObject<Ed | null>; cooking: boolean; onCooking: (on: boolean) => void }) {
+export function RecipeBar({ page, editorRef, cooking, onCooking, canCook = true }: { page: ObjectRow; editorRef: React.MutableRefObject<Ed | null>; cooking: boolean; onCooking: (on: boolean) => void; /** Faux pour une recette vide : rien à lire en cuisine. */ canCook?: boolean }) {
   const setCell = useApp((s) => s.setCell)
   const raw = Number(parseValues(page.properties)[RECIPE.servings])
   const base = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null
@@ -205,8 +207,36 @@ export function RecipeBar({ page, editorRef, cooking, onCooking }: { page: Objec
         </button>
       )}
       <div className="ml-auto flex items-center gap-2">
-        <TabRail kind="radio" small label="Affichage de la recette" items={[{ id: 'cook', label: 'En cuisine' }, { id: 'edit', label: 'Modifier' }]} value={cooking ? 'cook' : 'edit'} onChange={(v) => onCooking(v === 'cook')} />
+        {canCook && <TabRail kind="radio" small label="Affichage de la recette" items={[{ id: 'cook', label: 'En cuisine' }, { id: 'edit', label: 'Modifier' }]} value={cooking ? 'cook' : 'edit'} onChange={(v) => onCooking(v === 'cook')} />}
         <PlanRecipeButton row={page} />
+      </div>
+    </div>
+  )
+}
+
+/** Une recette encore vide (importée d'Instagram, par exemple) : où trouver la recette et où l'écrire. */
+export function RecipeEmptyHint({ page, editorRef }: { page: ObjectRow; editorRef: React.MutableRefObject<Ed | null> }) {
+  const source = String(parseValues(page.properties)[RECIPE.source] ?? '').trim()
+  // Le curseur se place sur la première ligne vide sous « Ingrédients » (ou en haut de la page).
+  const write = () => {
+    const editor = editorRef.current
+    if (!editor) return
+    const doc = editor.document as unknown as { id: string; type: string; content?: unknown }[]
+    const i = doc.findIndex((b) => b.type === 'heading' && fold(Array.isArray(b.content) ? (b.content as { text?: string }[]).map((c) => c.text ?? '').join('') : '').startsWith('ingredient'))
+    const target = (i >= 0 ? doc[i + 1] : undefined) ?? doc.find((b) => b.type !== 'portions') ?? doc[0]
+    editor.focus()
+    if (target) editor.setTextCursorPosition(target.id as never, 'end')
+  }
+  return (
+    <div className="mt-5 rounded-xl border border-dashed border-[var(--border)] px-4 py-3">
+      <div className="text-sm font-medium">Cette recette est encore vide</div>
+      <p className="mt-1 text-sm text-[var(--fg-soft)]">
+        {source ? `Ouvre la source, copie la liste des ingrédients et colle-la sous « Ingrédients », une ligne par ingrédient. Fais de même pour les étapes.` : 'Écris la liste des ingrédients sous « Ingrédients », une ligne par ingrédient avec sa quantité, puis les étapes.'}
+        {' '}Form calcule ensuite les courses, la nutrition et le temps.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {source && <button type="button" className="btn btn-sm" onClick={() => void openUrl(source.startsWith('http') ? source : `https://${source}`)}><ExternalLink size={14} /> Ouvrir {siteName(source)}</button>}
+        <button type="button" className="btn btn-sm btn-primary" onClick={write}>Écrire les ingrédients</button>
       </div>
     </div>
   )

@@ -1627,3 +1627,15 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Nouvelle logique testée : src/lib/cookView.ts (5 tests). La fusion des ingrédients végé est maintenant partagée avec les courses (`variantGroups`).
 - Vu dans l'aperçu avec une fausse recette au poulet et sa version végé : deux colonnes, cases, étapes, Végé et Originale, aller-retour avec Modifier.
 - Reste : lot 3 (bas de page et recettes vides).
+
+## 2026-12-12 — Page recette, lot 3 : bas de page et recettes vides
+- Une recette vide (ni ingrédient ni étape) affiche un encadré « Cette recette est encore vide ». Il explique quoi coller et où, et propose deux boutons :
+  - « Ouvrir Instagram », ou le nom du site de la source ;
+  - « Écrire les ingrédients », qui place le curseur sous « Ingrédients ».
+  « En cuisine » est masqué tant que la recette est vide.
+- La version végé n'est plus un grand encadré en haut. C'est une section repliable en bas de la page, au-dessus des infos nutritionnelles, avec :
+  - pour une version écrite, son nom, ses ingrédients et un lien vers la section ;
+  - sinon, les pistes de remplacement de la viande.
+- La pastille végé du haut ouvre cette section. En « Modifier », la pastille « Version végé » mène directement à la section écrite dans la page.
+- Vu dans l'aperçu : une recette vide (encadré, curseur bien placé) et une recette au poulet (« Pas encore végé » ouvre la section du bas).
+- La refonte de la page recette (lots 1 à 3) est terminée. Rien n'est envoyé.
