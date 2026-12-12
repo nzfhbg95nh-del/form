@@ -1,4 +1,5 @@
-import { Copy, ExternalLink, X, FolderInput, PanelRight, PenLine, Pin, PinOff, Star, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, FileDown, ImageDown, X, FolderInput, PanelRight, PenLine, Pin, PinOff, Star, Trash2 } from 'lucide-react'
+import { exportBoard, exportBoardImages } from '@/lib/boardTransfer'
 import { useApp } from '@/store/app'
 
 function formatDate(iso: string): string {
@@ -10,6 +11,7 @@ export function PageMenu({ id, x, y, onClose, closeTab }: { id: string; x: numbe
   const { objects, update, select, openPeek, setRenaming, setMoving, duplicate, trash, pinned, togglePin } = useApp()
   const page = objects.find((o) => o.id === id)
   if (!page) return null
+  const board = page.type === 'moodboard'
 
   const item = (icon: React.ReactNode, label: string, action: () => void, hint?: string, danger = false) => (
     <button
@@ -30,11 +32,13 @@ export function PageMenu({ id, x, y, onClose, closeTab }: { id: string; x: numbe
         style={{ left: Math.min(x, window.innerWidth - 270), top: Math.min(y, window.innerHeight - 340) }}
       >
         {item(<Star size={14} />, page.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris', () => void update(id, { is_favorite: page.is_favorite ? 0 : 1 }))}
-        {item(pinned.includes(id) ? <PinOff size={14} /> : <Pin size={14} />, pinned.includes(id) ? 'Désépingler' : 'Épingler en haut', () => togglePin(id))}
+        {!board && item(pinned.includes(id) ? <PinOff size={14} /> : <Pin size={14} />, pinned.includes(id) ? 'Désépingler' : 'Épingler en haut', () => togglePin(id))}
         <div className="my-1 border-t border-[var(--border)]" />
         {item(<PenLine size={14} />, 'Renommer', () => setRenaming(id), 'Ctrl+Maj+R')}
         {item(<Copy size={14} />, 'Dupliquer', () => void duplicate(id), 'Ctrl+D')}
-        {item(<FolderInput size={14} />, 'Déplacer vers…', () => setMoving(id))}
+        {!board && item(<FolderInput size={14} />, 'Déplacer vers…', () => setMoving(id))}
+        {board && item(<FileDown size={14} />, 'Exporter en fichier…', () => void exportBoard(id))}
+        {board && item(<ImageDown size={14} />, 'Exporter les images en dossier…', () => void exportBoardImages(id))}
         {item(<Trash2 size={14} />, 'Déplacer dans la corbeille', () => void trash(id), undefined, true)}
         <div className="my-1 border-t border-[var(--border)]" />
         {item(<ExternalLink size={14} />, 'Nouvel onglet', () => select(id, { newTab: true }))}

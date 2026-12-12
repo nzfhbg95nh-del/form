@@ -10,6 +10,7 @@ import {
 } from '@/lib/home'
 import { lastEditText, displayTitle } from '@/lib/lastEdit'
 import { isoDate, monthGrid, parseSchema } from '@/lib/database'
+import { collectedForMonth, collectedForYear, pendingQuotes, yearMonthOf } from '@/lib/dashboard'
 import { contributionPlan, upcomingDeadlines } from '@/lib/contributions'
 import { businessTodos, todoText } from '@/lib/todo'
 import { cleanTime, collectEvents, groupByDate, KIND_LABELS, shiftIso, upcomingByDate, weekDays, type CalendarEvent, type CalendarKind } from '@/lib/homeCalendar'
@@ -37,6 +38,7 @@ const WIDGET_ICON: Record<WidgetType, React.ReactNode> = {
   drop: <ImagePlus size={14} />,
   recipe: <ChefHat size={14} />,
   late: <AlertCircle size={14} />,
+  todo: <CheckSquare size={14} />,
 }
 
 function PageCard({ page }: { page: ObjectRow }) {
@@ -252,6 +254,7 @@ function CalendarWidget() {
 function WidgetBody({ widget }: { widget: Widget }) {
   const { objects, payments, invoices, invoiceLines, quotes, quoteLines, clients, company, select, show, openInvoice, openQuote } = useApp()
   const today = todayISO()
+  const { year, month } = yearMonthOf(today)
   const none = (text: string) => <p className="text-sm text-[var(--fg-muted)]">{text}</p>
 
   if (widget.type === 'recents') {
@@ -263,6 +266,27 @@ function WidgetBody({ widget }: { widget: Widget }) {
     return pages.length === 0 ? none('Clique sur l’étoile en haut d’une page pour l’ajouter ici.') : <div className="flex flex-wrap gap-3">{pages.map((p) => <PageCard key={p.id} page={p} />)}</div>
   }
   if (widget.type === 'summary') {
+    const due = receivables(invoices, invoiceLines, payments, today).reduce((s, r) => s + r.remaining, 0)
+    const waiting = pendingQuotes(quotes, quoteLines)
+    const cells: { label: string; value: string; hint?: string; view: 'payments' | 'documents' }[] = [
+      { label: 'Encaissé ce mois-ci', value: formatEuros(collectedForMonth(payments, year, month)), view: 'payments' },
+      { label: `Encaissé en ${year}`, value: formatEuros(collectedForYear(payments, year)), view: 'payments' },
+      { label: 'À encaisser', value: formatEuros(due), view: 'payments' },
+      { label: 'Devis en attente', value: String(waiting.waiting), hint: waiting.waiting > 0 ? formatEuros(waiting.waitingCents) : undefined, view: 'documents' },
+    ]
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {cells.map((c) => (
+          <button key={c.label} data-lift onClick={() => show(c.view)} className="rounded-xl border border-[var(--border)] p-4 text-left shadow-[var(--shadow-soft)] hover:bg-[var(--bg-hover)]">
+            <div className="text-xs text-[var(--fg-muted)]">{c.label}</div>
+            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{c.value}</div>
+            {c.hint && <div className="text-xs text-[var(--fg-muted)]">{c.hint}</div>}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  if (widget.type === 'todo') {
     // Les chiffres vivent dans la Vue d'ensemble ; ici, seulement ce qui demande une action.
     const plan = contributionPlan(payments, today, {
       ratePercent: company.contributionRatePercent,
@@ -409,7 +433,7 @@ export function HomeView() {
     <div className="mx-auto max-w-5xl px-12 py-10">
       <div className="mb-8 flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{greeting(now.getHours())}</h1>
+          <h1 className="text-4xl font-bold">{greeting(now.getHours())}</h1>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">{now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         </div>
         <button className={btn} onClick={() => { setEditing(!editing); setAdding(false) }}>

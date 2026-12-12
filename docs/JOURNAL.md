@@ -1792,3 +1792,7 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Le texte de chaque « chose à faire » est écrit à un seul endroit (`todoText`, testé), identique sur l'Accueil et la Vue d'ensemble.
 - Textes d'aide raccourcis : Doublons, images pas encore analysées par l'IA, collections vides.
 - Le tour de l'appli (lots A à D) est terminé.
+
+## 2026-12-12 — Retours de Victor sur la bêta 81
+- Accueil : Victor préférait l'ancien « Résumé de l'activité ». Les 4 cartes (encaissé ce mois-ci, encaissé dans l'année, à encaisser, devis en attente) et le grand « Bonsoir » sont revenus tels qu'avant. « Mon entreprise : à faire » reste disponible comme bloc facultatif (Personnaliser > ajouter un widget).
+- Barre latérale : clic droit sur un moodboard (et sur les favoris et pages récentes) ouvre le menu : favoris, renommer (directement dans la barre), dupliquer, exporter en fichier, exporter les images, corbeille, nouvel onglet, aperçu latéral. Pour un moodboard, « Épingler » et « Déplacer vers… » sont masqués (ils n'ont pas de sens ici).

@@ -229,18 +229,25 @@ function TreeItem({
   )
 }
 
-function ShortcutItem({ page, nested = false }: { page: ObjectRow; nested?: boolean }) {
-  const { selectedId, view } = useApp()
+function ShortcutItem({ page, nested = false, openMenu }: { page: ObjectRow; nested?: boolean; openMenu: OpenMenu }) {
+  const { selectedId, view, renamingId } = useApp()
   const handlers = useOpenHandlers(page.id)
+  const cls = cn(
+    'flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-[var(--bg-hover)]',
+    nested && 'pl-8 text-[13px] text-[var(--fg-soft)]',
+    view === 'page' && selectedId === page.id && 'bg-[var(--bg-hover)] font-medium text-[var(--fg)]',
+  )
+  // Les moodboards ne sont pas dans l'arbre des pages : on les renomme ici même.
+  if (nested && renamingId === page.id) {
+    return (
+      <div className={cls}>
+        <PageIcon page={page} />
+        <RenameInput page={page} />
+      </div>
+    )
+  }
   return (
-    <button
-      {...handlers}
-      className={cn(
-        'flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-[var(--bg-hover)]',
-        nested && 'pl-8 text-[13px] text-[var(--fg-soft)]',
-        view === 'page' && selectedId === page.id && 'bg-[var(--bg-hover)] font-medium text-[var(--fg)]',
-      )}
-    >
+    <button {...handlers} onContextMenu={(e) => { e.preventDefault(); openMenu(page.id, e.clientX, e.clientY) }} className={cls}>
       <PageIcon page={page} />
       <span className="truncate">{page.title || 'Nouvelle page'}</span>
     </button>
@@ -404,7 +411,7 @@ export function Sidebar() {
                 </button>
               )}
             </div>
-            {!collapsed.boards && boards.map((b) => <ShortcutItem key={b.id} page={b} nested />)}
+            {!collapsed.boards && boards.map((b) => <ShortcutItem key={b.id} page={b} nested openMenu={openMenu} />)}
             <Item active={view === 'library' && libPage === 'map'} onClick={() => { goLibrary('map'); show('library') }} onNewTab={newTabMenu('library', 'map')}>
               <MapIcon size={14} /> Carte
             </Item>
@@ -414,14 +421,14 @@ export function Sidebar() {
         {favorites.length > 0 && (
           <>
             <CollapsibleLabel id="favorites" collapsed={!!collapsed.favorites} toggle={toggleSection}>Favoris</CollapsibleLabel>
-            {!collapsed.favorites && favorites.map((p) => <ShortcutItem key={p.id} page={p} />)}
+            {!collapsed.favorites && favorites.map((p) => <ShortcutItem key={p.id} page={p} openMenu={openMenu} />)}
           </>
         )}
 
         {recents.length > 0 && (
           <>
             <CollapsibleLabel id="recents" collapsed={!!collapsed.recents} toggle={toggleSection}>Récentes</CollapsibleLabel>
-            {!collapsed.recents && recents.map((p) => <ShortcutItem key={p.id} page={p} />)}
+            {!collapsed.recents && recents.map((p) => <ShortcutItem key={p.id} page={p} openMenu={openMenu} />)}
           </>
         )}
 

@@ -1,7 +1,7 @@
 import { isSystemDatabase } from './database'
 import type { ObjectRow } from './types'
 
-export type WidgetType = 'recents' | 'favorites' | 'summary' | 'tasks' | 'note' | 'database' | 'calendar' | 'inspiration' | 'boards' | 'triage' | 'memories' | 'drop' | 'recipe' | 'late'
+export type WidgetType = 'recents' | 'favorites' | 'summary' | 'tasks' | 'note' | 'database' | 'calendar' | 'inspiration' | 'boards' | 'triage' | 'memories' | 'drop' | 'recipe' | 'late' | 'todo'
 
 /** Un bloc de la page d'accueil. `dbId` : la base affichée par un widget « Base de données ». */
 export interface Widget {
@@ -15,7 +15,8 @@ export interface Widget {
 export const WIDGET_TYPES: { type: WidgetType; label: string; help: string }[] = [
   { type: 'recents', label: 'Pages récentes', help: 'Les dernières pages modifiées' },
   { type: 'favorites', label: 'Favoris', help: 'Tes pages favorites' },
-  { type: 'summary', label: 'Mon entreprise : à faire', help: 'Factures à relancer, devis à facturer, déclaration URSSAF' },
+  { type: 'summary', label: 'Résumé de l’activité', help: 'Encaissé, à encaisser, devis en attente' },
+  { type: 'todo', label: 'Mon entreprise : à faire', help: 'Factures à relancer, devis à facturer, déclaration URSSAF' },
   { type: 'calendar', label: 'Calendrier', help: 'Tâches, échéances de factures, devis et dates de tes bases' },
   { type: 'tasks', label: 'Tâches du jour', help: 'Les tâches à faire aujourd’hui ou en retard' },
   { type: 'note', label: 'Bloc-notes', help: 'Un petit texte libre' },
