@@ -225,8 +225,8 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
   const [moreOpen, setMoreOpen] = useState(false)
   const [canvasHelp, setCanvasHelp] = useState(false)
   const [libPicker, setLibPicker] = useState(false)
-  // Les outils de dessin sont repliés par défaut : on les ouvre avec « Dessin » (le choix est retenu).
-  const [drawOpen, setDrawOpen] = useState(() => { try { return localStorage.getItem('form-board-draw') === 'open' } catch { return false } })
+  // La barre d'outils est là par défaut ; « Dessin » ou son ✕ la range (le choix est retenu).
+  const [drawOpen, setDrawOpen] = useState(() => { try { return localStorage.getItem('form-board-draw') !== 'closed' } catch { return true } })
   const [arrangeOpen, setArrangeOpen] = useState(false)
   const [arrangePos, setArrangePos] = useState({ x: 0, y: 0 })
   // Le sous-menu « Disposition » est refermé à chaque fois que le menu se ferme.
@@ -1509,7 +1509,7 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
           <button className={item} title="Organiser la sélection" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const c = containerRef.current!.getBoundingClientRect(); setMenu({ x: r.left - c.left, y: r.bottom - c.top + 4, world: viewCenter(), mode: 'organize' }) }}><LayoutGrid size={14} /> Organiser</button>
           <button className={item} aria-pressed={alignOpen} title="Panneau Aligner : aligner et répartir la sélection" onClick={() => setAlignOpen(!alignOpen)} aria-label="Aligner"><AlignStartVertical size={14} /></button>
           <button className={item} aria-pressed={infoOpen} title="Mesures : position, taille, rotation et opacité de l'élément choisi" onClick={() => setInfoOpen(!infoOpen)} aria-label="Mesures"><Ruler size={14} /></button>
-          <button className={item} aria-pressed={drawShown} title="Outils de dessin : plume, formes, texte, pinceau…" onClick={() => toggleDraw(!drawShown)}><PenTool size={14} /> Dessin</button>
+          <button className={item} aria-pressed={drawShown} title="Afficher ou ranger la barre d'outils (sélection, plume, formes, texte, pinceau…)" onClick={() => toggleDraw(!drawShown)}><PenTool size={14} /> Outils</button>
         </div>
 
         <div className={group + ' ml-auto'}>

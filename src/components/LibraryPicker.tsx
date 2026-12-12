@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, LibraryBig, Search, X } from 'lucide-react'
 import { blockImageFiles } from '@/biblio/lib/formBoards.ts'
 import { fileUrl, thumbPath } from '@/biblio/lib/media.ts'
@@ -44,10 +45,18 @@ export function LibraryPicker({ onPick, onClose }: { onPick: (files: File[], ski
     }
   }
 
-  return (
+  // Posée dans la page et non dans la toile : sinon la toile prend la molette pour elle et la grille ne défile pas.
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center form-overlay p-6"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+      // Les événements d'un portail remontent quand même jusqu'à la toile (côté React) : on les arrête ici, sinon elle prend les clics.
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+      onMouseDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose() }}
       onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') onClose() }}
     >
       <div role="dialog" aria-modal="true" aria-label="Ajouter depuis la bibliothèque" className="form-dialog flex h-[min(720px,85vh)] w-[min(880px,calc(100vw-48px))] flex-col">
@@ -99,6 +108,7 @@ export function LibraryPicker({ onPick, onClose }: { onPick: (files: File[], ski
           <button className="btn btn-primary" disabled={picked.length === 0 || busy} onClick={() => void add()}>{busy ? 'Préparation…' : picked.length > 1 ? `Ajouter ${picked.length} images` : 'Ajouter'}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

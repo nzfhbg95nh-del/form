@@ -1702,3 +1702,8 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
   - une rangée « Favoris » en haut. L'étoile se trouve en haut à droite de chaque carte (au survol) et dans le menu ⋯ « Ajouter aux favoris ». Un moodboard favori apparaît aussi dans « Favoris » de la barre latérale.
 - Tests : recherche, tri et derniers moodboards (1022 tests).
 - Fin de la refonte des moodboards (lots 1 à 3). À tester dans la bêta : le glisser d'un vrai dossier et l'ajout depuis la bibliothèque.
+
+## 2026-12-12 — Moodboards : corrections après la bêta-77
+- La fenêtre « Ajouter depuis la bibliothèque » défile de nouveau à la molette et se ferme (✕, Annuler, clic à côté). Elle était posée dans la toile, qui prenait la molette et les clics pour elle.
+- La barre d'outils de gauche est de nouveau affichée d'office (choix de Victor). Le bouton « Outils » (avant « Dessin ») la range ou la remet.
+- Reste : améliorer la barre d'outils (plan à valider).
