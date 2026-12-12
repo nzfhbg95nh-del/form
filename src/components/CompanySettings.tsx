@@ -197,7 +197,7 @@ export function CompanySettings({ panel }: { panel: Panel }) {
 
       {panel === 'taxes' && (
         <>
-          <SettingsSection title="Plafonds et seuils" description="Ils déclenchent les alertes du tableau de bord.">
+          <SettingsSection title="Plafonds et seuils" description="Ils déclenchent les alertes de la Vue d'ensemble.">
             {!company.thresholdsConfirmed && (
               <div className="mb-2">
                 <Notice>

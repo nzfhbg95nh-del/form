@@ -270,7 +270,8 @@ function ServiceForm({ initial, isNew, onClose }: { initial: Service; isNew: boo
   )
 }
 
-export function ServicesView() {
+/** La liste des tarifs. `embedded` : affichée dans les Réglages (« Mes tarifs »), sous le titre de la page. */
+export function ServicesView({ embedded = false }: { embedded?: boolean }) {
   const { services, editing, setEditing, deleteService } = useApp()
   const [query, setQuery] = useState('')
   const q = normalize(query).trim()
@@ -280,8 +281,16 @@ export function ServicesView() {
   const edited = editing?.kind === 'service' ? (editing.id ? services.find((s) => s.id === editing.id) : newService()) : undefined
 
   return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <Toolbar title="Tarifs" query={query} setQuery={setQuery} newLabel="Nouveau tarif" onNew={() => setEditing({ kind: 'service', id: null })} />
+    <div className={embedded ? '' : 'mx-auto max-w-5xl px-12 py-10'}>
+      {embedded
+        ? (
+          <div className="mb-3 flex items-center gap-2">
+            {services.length > 5 && <SearchField className="w-64 max-w-full" placeholder="Rechercher un tarif…" label="Rechercher dans mes tarifs" value={query} onChange={setQuery} />}
+            <div className="flex-1" />
+            <button className="btn btn-primary flex items-center gap-1 whitespace-nowrap" onClick={() => setEditing({ kind: 'service', id: null })}><Plus size={14} /> Nouveau tarif</button>
+          </div>
+        )
+        : <Toolbar title="Mes tarifs" query={query} setQuery={setQuery} newLabel="Nouveau tarif" onNew={() => setEditing({ kind: 'service', id: null })} />}
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">

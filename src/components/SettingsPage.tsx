@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  BellRing, Building2, ChefHat, Download, FileInput, FolderOpen, Gauge, Monitor, Receipt, ScrollText, SearchX, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, X,
+  BellRing, Briefcase, Building2, ChefHat, Download, FileInput, FolderOpen, Gauge, Monitor, Receipt, ScrollText, SearchX, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { ServicesView } from '@/components/BusinessViews'
 import { CompanySettings } from '@/components/CompanySettings'
 import { InterfaceSettings } from '@/components/InterfaceSettings'
 import { LibrarySettings } from '@/biblio/components/LibrarySettings'
@@ -21,6 +22,7 @@ const ICONS: Record<SettingsPageId, LucideIcon> = {
   backup: ShieldCheck,
   computer: Monitor,
   identity: Building2,
+  services: Briefcase,
   billing: Receipt,
   taxes: Gauge,
   reminders: BellRing,
@@ -46,6 +48,7 @@ function PageBody({ page }: { page: SettingsPageId }) {
     case 'library-clean': return <LibrarySettings part="clean" />
     case 'recipes': return <LibrarySettings part="recipes" />
     case 'notion': return <NotionImport />
+    case 'services': return <ServicesView embedded />
   }
 }
 

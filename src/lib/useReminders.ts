@@ -36,7 +36,7 @@ async function checkInvoices(repo: Repo, today: string) {
   if (fresh.length === 0) return
   const title = fresh.length === 1 ? 'Une facture à relancer' : `${fresh.length} factures à relancer`
   const shown = fresh.slice(0, 3).map((r) => r.title).join(', ')
-  if (await notify(title, `${shown}${fresh.length > 3 ? ` et ${fresh.length - 3} autre${fresh.length - 3 > 1 ? 's' : ''}` : ''}. Ouvre « Paiements » pour préparer le message.`)) {
+  if (await notify(title, `${shown}${fresh.length > 3 ? ` et ${fresh.length - 3} autre${fresh.length - 3 > 1 ? 's' : ''}` : ''}. Ouvre « Encaissements » pour préparer le message.`)) {
     await repo.setSetting('chase_sent', JSON.stringify(sent))
   }
 }
@@ -82,7 +82,7 @@ async function checkDeclaration(repo: Repo, today: string) {
   })
   const amount = plan.toDeclare ? ` Chiffre d'affaires à déclarer : ${formatEuros(plan.toDeclare.collectedCents)}.` : ''
   const when = days === 0 ? "aujourd'hui" : days === 1 ? 'demain' : `dans ${days} jours`
-  if (await notify('Déclaration URSSAF', `Date limite ${when} pour ${next.label}.${amount} Ouvre le tableau de bord pour le détail.`)) {
+  if (await notify('Déclaration URSSAF', `Date limite ${when} pour ${next.label}.${amount} Ouvre la Vue d'ensemble pour le détail.`)) {
     await repo.setSetting('declaration_notified', next.key)
   }
 }

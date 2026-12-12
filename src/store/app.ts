@@ -29,7 +29,7 @@ import type { Client, Invoice, InvoiceLine, ObjectPatch, Payment, ObjectRow, Quo
 /** Les entrées de la colonne de gauche des Réglages. */
 export type SettingsPageId =
   | 'preferences' | 'backup' | 'computer'
-  | 'identity' | 'billing' | 'taxes' | 'reminders' | 'cgv'
+  | 'identity' | 'services' | 'billing' | 'taxes' | 'reminders' | 'cgv'
   | 'library-folder' | 'library-download' | 'library-ai' | 'library-clean'
   | 'recipes' | 'notion'
 /** Les parties de « Mon entreprise » (chacune est une entrée des Réglages). */
@@ -603,6 +603,11 @@ export const useApp = create<AppState>((set, get) => ({
       get().openSettings()
       return
     }
+    // Les tarifs vivent dans les Réglages (« Mes tarifs »).
+    if (view === 'services') {
+      get().openSettings('services')
+      return
+    }
     // Comme dans Notion : l'écran choisi prend la place du contenu de l'onglet actif (jamais d'onglet qui s'ajoute ou disparaît tout seul).
     if (view === 'page') {
       set({ view })
@@ -615,8 +620,8 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   openViewTab(view, libPage) {
-    if (view === 'settings') {
-      get().openSettings()
+    if (view === 'settings' || view === 'services') {
+      get().openSettings(view === 'services' ? 'services' : undefined)
       return
     }
     // Nouvel onglet pour un écran : l'onglet actuel reste tel quel.

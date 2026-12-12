@@ -22,7 +22,7 @@ export function PaymentsView() {
   return (
     <div>
       <div className="px-12 pt-6">
-        <TabRail label="Paiements" items={[{ id: 'due' as const, label: 'À encaisser' }, { id: 'book' as const, label: 'Livre des recettes' }]} value={tab} onChange={setTab} />
+        <TabRail label="Encaissements" items={[{ id: 'due' as const, label: 'À encaisser' }, { id: 'book' as const, label: 'Livre des recettes' }]} value={tab} onChange={setTab} />
       </div>
       {tab === 'due' ? <ToCollect /> : <RecipeBook />}
     </div>

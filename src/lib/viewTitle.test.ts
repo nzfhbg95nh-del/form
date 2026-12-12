@@ -5,7 +5,7 @@ describe('viewTitle', () => {
   it('donne le nom des écrans', () => {
     expect(viewTitle('home')).toBe('Accueil')
     expect(viewTitle('quotes')).toBe('Devis')
-    expect(viewTitle('services')).toBe('Tarifs')
+    expect(viewTitle('services')).toBe('Mes tarifs')
     expect(viewTitle('settings')).toBe('Réglages')
   })
   it('pour la bibliothèque, donne la page ouverte, ou le tableau ouvert dans « Tout »', () => {

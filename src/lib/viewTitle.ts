@@ -5,11 +5,11 @@ const TITLES: Record<string, string> = {
   trash: 'Corbeille',
   settings: 'Réglages',
   clients: 'Clients',
-  services: 'Tarifs',
+  services: 'Mes tarifs',
   quotes: 'Devis',
   invoices: 'Factures',
   documents: 'Devis et factures',
-  payments: 'Paiements',
+  payments: 'Encaissements',
   dashboard: 'Vue d\'ensemble',
 }
 

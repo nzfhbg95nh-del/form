@@ -22,8 +22,9 @@ export const SETTINGS_GROUPS: { title: string; items: SettingsNavItem[] }[] = [
     title: 'Mon entreprise',
     items: [
       { id: 'identity', label: 'Identité', title: 'Identité', subtitle: 'Ton nom, ton SIRET, ton adresse et ton logo, repris sur tous tes devis et factures.' },
+      { id: 'services', label: 'Mes tarifs', title: 'Mes tarifs', subtitle: 'Tes prestations habituelles et leur prix. Dans un devis ou une facture, « + Depuis mes tarifs… » les ajoute en une ligne.' },
       { id: 'billing', label: 'Factures et TVA', title: 'Factures et TVA', subtitle: 'Le paiement, les conditions par défaut et les mentions de TVA de tes factures.' },
-      { id: 'taxes', label: 'Plafonds', title: 'Plafonds et cotisations', subtitle: 'Les seuils qui déclenchent les alertes du tableau de bord, et le taux pour savoir combien mettre de côté.' },
+      { id: 'taxes', label: 'Plafonds', title: 'Plafonds et cotisations', subtitle: "Les seuils qui déclenchent les alertes de la Vue d'ensemble, et le taux pour savoir combien mettre de côté." },
       { id: 'reminders', label: 'Relances', title: 'Relances', subtitle: "Quand proposer une relance pour une facture en retard, et le message préparé. Rien ne part sans ton accord." },
       { id: 'cgv', label: 'Conditions de vente', title: 'Conditions de vente', subtitle: 'Le texte de tes conditions générales de vente, joint à tes devis.' },
     ],
@@ -80,6 +81,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { page: 'backup', label: 'Enregistrer une copie ailleurs', words: 'exporter tout usb onedrive google drive' },
   { page: 'backup', label: 'Dossier des sauvegardes', words: 'ouvrir' },
   { page: 'computer', label: 'Vérification', words: 'ordinateur pc disque programmes vidéos ffmpeg dossiers installer' },
+  { page: 'services', label: 'Mes tarifs', anchor: 'Mes tarifs', words: 'tarif prix prestations catalogue services forfait journée' },
   { page: 'identity', label: 'Nom légal', words: 'raison sociale' },
   { page: 'identity', label: 'Nom commercial' },
   { page: 'identity', label: 'Mention de statut', words: 'ei entrepreneur individuel' },

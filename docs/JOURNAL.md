@@ -1753,3 +1753,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Boutons « + Devis », « + Facture » et « % » (facture d'acompte) en haut à droite. Le lien retour d'un devis ou d'une facture s'appelle « Devis et factures ».
 - Calculs testés (src/lib/documents.test.ts, 5 tests : avancement d'un devis, avoirs, liste par pastille).
 - Reste : lot 4 (Encaissements, Tarifs dans Réglages, nettoyage).
+
+## 2026-12-12 — Mon entreprise, lot 4 : Encaissements, Mes tarifs, nettoyage
+- « Paiements » devient « Encaissements » (barre latérale, recherche, onglets, notification de relance). L'écran garde « À encaisser » et « Livre des recettes ».
+- Les tarifs quittent la barre latérale : Réglages > Mon entreprise > « Mes tarifs » (liste, « + Nouveau tarif », clic pour modifier ; Échap ferme d'abord la fiche du tarif). La recherche Ctrl+K « Mes tarifs » ou un tarif y mène aussi. Dans un devis ou une facture, « + Depuis mes tarifs… » est inchangé.
+- Textes mis à jour : « tableau de bord » → « Vue d'ensemble » dans les réglages des plafonds et la notification URSSAF.
+- La barre latérale « Mon entreprise » passe de 6 entrées à 4 : Vue d'ensemble, Clients, Devis et factures, Encaissements.
+- Refonte « Mon entreprise » terminée (lots 1 à 4).
