@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DocFilterBar } from '@/components/DocFilterBar'
-import { docMatches, NO_DOC_FILTERS, type DocFilters } from '@/lib/docFilters'
-import { EmptyState } from '@/components/States'
-import { ArrowLeft, Percent, Plus, Receipt } from 'lucide-react'
+import { DocumentsView } from '@/components/DocumentsView'
+import { ArrowLeft, Percent, Plus } from 'lucide-react'
 import { clientDisplayName, formatEuros } from '@/lib/business'
 import { vatMention } from '@/lib/company'
 import {
@@ -11,12 +9,11 @@ import {
 } from '@/lib/invoices'
 import type { InvoicePdfData } from '@/lib/pdf/invoicePdf'
 import { savePdf } from '@/lib/pdf/savePdf'
-import { addDays, formatDateFr, lineTotalCents } from '@/lib/quotes'
+import { addDays, lineTotalCents } from '@/lib/quotes'
 import { todayISO } from '@/lib/backup'
 import { isFullyCredited, remainingCents } from '@/lib/payments'
 import { InvoicePayments } from '@/components/PaymentParts'
 import { cn } from '@/lib/utils'
-import { RowMenu, RowMenuHead, runRowAction, type RowAction } from '@/components/RowMenu'
 import { useApp } from '@/store/app'
 import { LineRow } from '@/components/QuotesView'
 import type { AuditEntry, Invoice, InvoiceLine } from '@/lib/types'
@@ -40,7 +37,7 @@ function Row({ label, children, className }: { label: string; children: React.Re
 }
 
 /** « Facture d'acompte » : on choisit le devis (envoyé ou accepté) pour lequel on veut demander l'acompte. */
-function NewDepositButton() {
+export function NewDepositButton() {
   const { quotes, invoices, clients, createDepositInvoice, setQuoteStatus } = useApp()
   const [open, setOpen] = useState(false)
   const eligible = quotes.filter(
@@ -81,76 +78,9 @@ function NewDepositButton() {
 // ───────────────────────── Liste ─────────────────────────
 
 export function InvoicesView() {
-  const { invoices, invoiceLines, clients, openInvoiceId, openInvoice, createStandardInvoice, deleteDraftInvoice, createCredit } = useApp()
-  const [filters, setFilters] = useState<DocFilters>(NO_DOC_FILTERS)
-  if (openInvoiceId) return <InvoiceEditor key={openInvoiceId} id={openInvoiceId} onBack={() => openInvoice(null)} />
-
-  const today = todayISO()
-  const st = (i: Invoice) => displayStatus(i, today, isFullyCredited(i, invoices, invoiceLines))
-  const clientNames = new Map(clients.map((c) => [c.id, clientDisplayName(c)]))
-  const facts = invoices.map((i) => ({ invoice: i, facts: { number: i.number, title: i.title, issueDate: i.issue_date, clientId: i.client_id, clientName: clientNames.get(i.client_id ?? '') ?? '', status: st(i), kind: i.kind } }))
-  const shown = facts.filter((x) => docMatches(x.facts, filters)).map((x) => x.invoice)
-  const actionsOf = (i: Invoice): RowAction[] => {
-    const draft = isInvoiceDraft(i)
-    return [
-      { label: 'Ouvrir', onClick: () => openInvoice(i.id) },
-      ...(!draft && i.kind !== 'credit'
-        ? [{ label: 'Créer un avoir', onClick: async () => { if (await askConfirm('Créer un avoir qui annule cette facture ?')) runRowAction(() => createCredit(i.id), 'Avoir créé : il annule cette facture.') } }]
-        : []),
-      {
-        label: 'Supprimer', danger: true, disabled: !draft, hint: 'Une facture émise ne peut pas être supprimée : corrige-la par un avoir.',
-        onClick: async () => { if (await askConfirm('Supprimer ce brouillon ? Il sera effacé pour de bon.')) runRowAction(() => deleteDraftInvoice(i.id), 'Brouillon supprimé.') },
-      },
-    ]
-  }
-  return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold">Factures</h1>
-        <div className="flex-1" />
-        <NewDepositButton />
-        <button className={primary + ' flex items-center gap-1'} onClick={() => void createStandardInvoice()} aria-label="Nouvelle facture" title="Nouvelle facture"><Plus size={14} /></button>
-      </div>
-      <DocFilterBar filters={filters} onChange={setFilters} docs={facts.map((x) => x.facts)} shown={shown.length} noun="factures" statusLabels={DISPLAY_LABELS} kindLabels={KIND_LABELS} clientNames={clientNames} />
-      <p className="mb-3 text-xs text-[var(--fg-muted)]">Les factures d'acompte et de solde se créent depuis un devis accepté (section Devis).</p>
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">
-            <th className="py-2 pr-3 font-semibold">Numéro</th>
-            <th className="pr-3 font-semibold">Type</th>
-            <th className="pr-3 font-semibold">Client</th>
-            <th className="pr-3 font-semibold">Date</th>
-            <th className="pr-3 font-semibold">Échéance</th>
-            <th className="pr-3 text-right font-semibold">Total</th>
-            <th className="pl-3 font-semibold">Statut</th>
-            <RowMenuHead />
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((i) => {
-            const client = clients.find((c) => c.id === i.client_id)
-            const total = invoiceTotalCents(invoiceLines.filter((l) => l.invoice_id === i.id))
-            const status = st(i)
-            return (
-              <tr key={i.id} onClick={() => openInvoice(i.id)} className="group cursor-pointer border-b border-[var(--border)] hover:bg-[var(--bg-hover)]">
-                <td className="py-2 pr-3 font-medium">{i.number ?? <span className="font-normal text-[var(--fg-muted)]">Sans numéro</span>}</td>
-                <td className="pr-3">{KIND_LABELS[i.kind]}</td>
-                <td className="pr-3">{client ? clientDisplayName(client) : <span className="text-[var(--fg-muted)]">—</span>}</td>
-                <td className="pr-3">{formatDateFr(i.issue_date)}</td>
-                <td className="pr-3">{i.kind === 'credit' ? '—' : formatDateFr(i.due_date)}</td>
-                <td className="pr-3 text-right tabular-nums">{formatEuros(total)}</td>
-                <td className="pl-3"><Chip label={DISPLAY_LABELS[status]} color={DISPLAY_COLORS[status]} /></td>
-                <RowMenu label={i.number ?? 'ce brouillon'} actions={actionsOf(i)} />
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      {shown.length === 0 && (invoices.length === 0
-        ? <EmptyState icon={<Receipt size={24} />} title="Aucune facture pour le moment" hint="Une facture émise reçoit son numéro définitif : en cas d'erreur, on la corrige par un avoir." action={{ label: 'Nouvelle facture', onClick: () => void createStandardInvoice() }} />
-        : <p className="py-4 text-sm text-[var(--fg-muted)]">Aucune facture ne correspond.</p>)}
-    </div>
-  )
+  const { openInvoiceId, openInvoice, show } = useApp()
+  if (openInvoiceId) return <InvoiceEditor key={openInvoiceId} id={openInvoiceId} onBack={() => { openInvoice(null); show('documents') }} />
+  return <DocumentsView />
 }
 
 // ───────────────────────── Éditeur ─────────────────────────
@@ -274,7 +204,7 @@ function InvoiceEditor({ id, onBack }: { id: string; onBack: () => void }) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-5xl px-12 py-8">
-        <button className="mb-3 flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:underline" onClick={onBack}><ArrowLeft size={14} /> Toutes les factures</button>
+        <button className="mb-3 flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:underline" onClick={onBack}><ArrowLeft size={14} /> Devis et factures</button>
         <div className="mb-2 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold">{invoice.number ?? `${credit ? 'Nouvel' : 'Nouvelle'} ${KIND_LABELS[invoice.kind].toLowerCase()}`}</h1>
           <Chip label={KIND_LABELS[invoice.kind]} color="#e8deee" />

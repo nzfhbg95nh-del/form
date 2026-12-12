@@ -1742,3 +1742,14 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Un nouveau client ouvre directement sa page ; la recherche Ctrl+K ouvre aussi la page du client.
 - Calculs testés (src/lib/clientSummary.test.ts, 4 tests).
 - Reste : lot 3 (Devis et factures réunis), lot 4 (Encaissements, Tarifs dans Réglages).
+
+## 2026-12-12 — Mon entreprise, lot 3 : « Devis et factures » réunis
+- Dans la barre latérale, « Devis » et « Factures » deviennent une seule entrée : « Devis et factures ».
+- Pastilles en haut : Tout, Devis, Factures, Brouillons, Impayées (avec leur nombre ; « Impayées » en rouge s'il y en a).
+- Dans « Tout » et « Devis », chaque devis porte ses factures (acompte, solde, avoirs) : une flèche les déplie en dessous.
+- La colonne « État » d'un devis dit où il en est : Brouillon, Envoyé, Refusé, À facturer, Acompte facturé, Facturé, Payé, avec une petite barre (vert : encaissé, bleu : facturé) et un lien « Facturer l'acompte » / « Facturer le solde » quand c'est la suite logique.
+- « Impayées » montre le reste à encaisser et les jours de retard.
+- Les filtres (Statut, Type, Année, Client, recherche) marchent sur les deux ; la pastille et les filtres sont gardés quand on ouvre un document puis qu'on revient.
+- Boutons « + Devis », « + Facture » et « % » (facture d'acompte) en haut à droite. Le lien retour d'un devis ou d'une facture s'appelle « Devis et factures ».
+- Calculs testés (src/lib/documents.test.ts, 5 tests : avancement d'un devis, avoirs, liste par pastille).
+- Reste : lot 4 (Encaissements, Tarifs dans Réglages, nettoyage).

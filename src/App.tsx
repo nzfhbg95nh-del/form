@@ -20,6 +20,7 @@ const LibraryPage = lazy(() => import('@/biblio/LibraryPage').then((m) => ({ def
 const LibraryOverlays = lazy(() => import('@/biblio/LibraryPage').then((m) => ({ default: m.LibraryOverlays })))
 const ClientsView = lazy(() => import('@/components/BusinessViews').then((m) => ({ default: m.ClientsView })))
 const ServicesView = lazy(() => import('@/components/BusinessViews').then((m) => ({ default: m.ServicesView })))
+const DocumentsView = lazy(() => import('@/components/DocumentsView').then((m) => ({ default: m.DocumentsView })))
 const InvoicesView = lazy(() => import('@/components/InvoicesView').then((m) => ({ default: m.InvoicesView })))
 const PaymentsView = lazy(() => import('@/components/PaymentsView').then((m) => ({ default: m.PaymentsView })))
 const QuotesView = lazy(() => import('@/components/QuotesView').then((m) => ({ default: m.QuotesView })))
@@ -211,6 +212,7 @@ export default function App() {
             {view === 'services' && <ServicesView />}
             {view === 'quotes' && <QuotesView />}
             {view === 'invoices' && <InvoicesView />}
+            {view === 'documents' && <DocumentsView />}
             {view === 'payments' && <PaymentsView />}
             {view === 'dashboard' && <DashboardView />}
             {libraryOpened && <div className="h-full" hidden={view !== 'library'}><LibraryPage active={view === 'library'} /></div>}

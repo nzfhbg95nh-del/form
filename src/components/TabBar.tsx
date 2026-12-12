@@ -11,7 +11,7 @@ import { pageLink } from '@/lib/windowActions'
 
 const VIEW_ICONS: Record<string, React.ReactNode> = {
   home: <Home size={14} />, trash: <Trash2 size={14} />, settings: <Settings size={14} />, clients: <Users size={14} />, services: <Briefcase size={14} />,
-  quotes: <FileSignature size={14} />, invoices: <Receipt size={14} />, payments: <Banknote size={14} />, dashboard: <LayoutDashboard size={14} />,
+  quotes: <FileSignature size={14} />, invoices: <Receipt size={14} />, documents: <FileSignature size={14} />, payments: <Banknote size={14} />, dashboard: <LayoutDashboard size={14} />,
 }
 const LIBRARY_ICONS: Record<string, React.ReactNode> = { all: <LayoutGrid size={14} />, collections: <FolderOpen size={14} />, moodboards: <Images size={14} />, map: <MapIcon size={14} /> }
 

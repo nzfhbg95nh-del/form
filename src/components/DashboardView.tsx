@@ -193,7 +193,7 @@ export function DashboardView() {
           hint={lateTotal > 0 ? `dont ${formatEuros(lateTotal)} en retard` : 'Aucun retard'}
         />
         <Figure
-          label="Devis en attente" value={formatEuros(data.quotes.waitingCents)} onClick={() => show('quotes')}
+          label="Devis en attente" value={formatEuros(data.quotes.waitingCents)} onClick={() => show('documents')}
           hint={`${data.quotes.waiting} devis envoyé${data.quotes.waiting > 1 ? 's' : ''}`}
         />
       </div>

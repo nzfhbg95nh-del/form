@@ -8,6 +8,7 @@ const TITLES: Record<string, string> = {
   services: 'Tarifs',
   quotes: 'Devis',
   invoices: 'Factures',
+  documents: 'Devis et factures',
   payments: 'Paiements',
   dashboard: 'Vue d\'ensemble',
 }

@@ -35,7 +35,7 @@ export type SettingsPageId =
 /** Les parties de « Mon entreprise » (chacune est une entrée des Réglages). */
 export type CompanyPanelId = 'identity' | 'billing' | 'taxes' | 'reminders' | 'cgv'
 
-export type View = 'home' | 'page' | 'trash' | 'settings' | 'clients' | 'services' | 'quotes' | 'invoices' | 'payments' | 'dashboard' | 'library'
+export type View = 'home' | 'page' | 'trash' | 'settings' | 'clients' | 'services' | 'quotes' | 'invoices' | 'documents' | 'payments' | 'dashboard' | 'library'
 
 /** L'écran à afficher pour l'onglet actif : une page, ou un écran (et sa page de bibliothèque) pour un onglet « view: ». */
 /** Une référence ouverte dans son propre onglet (« view:ref:<id du bloc> ») : la bibliothèque, avec la vue détail de cette image. */

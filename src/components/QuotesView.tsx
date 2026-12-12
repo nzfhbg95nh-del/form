@@ -1,21 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DocFilterBar } from '@/components/DocFilterBar'
-import { docMatches, NO_DOC_FILTERS, type DocFilters } from '@/lib/docFilters'
-import { EmptyState } from '@/components/States'
-import { ArrowLeft, ChevronDown, ChevronUp, FileSignature, Plus, Trash2 } from 'lucide-react'
+import { DocumentsView } from '@/components/DocumentsView'
+import { ArrowLeft, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import { centsToInput, clientDisplayName, formatEuros, parseEuros, parseSignedEuros, UNITS } from '@/lib/business'
 import { vatMention } from '@/lib/company'
 import { DISPLAY_COLORS, DISPLAY_LABELS, displayStatus, invoiceTotalCents, KIND_LABELS } from '@/lib/invoices'
 import { todayISO } from '@/lib/backup'
 import { isFullyCredited } from '@/lib/payments'
 import {
-  blockersToSend, depositCents, formatDateFr, formatQuantity, isDraft, lineTotalCents, newLine, parseQuantity, parseSnapshot,
+  blockersToSend, depositCents, formatQuantity, isDraft, lineTotalCents, newLine, parseQuantity, parseSnapshot,
   quoteTotalCents, STATUS_COLORS, STATUS_LABELS, addDays,
 } from '@/lib/quotes'
 import type { QuotePdfData } from '@/lib/pdf/quotePdf'
 import { savePdf } from '@/lib/pdf/savePdf'
 import { cn } from '@/lib/utils'
-import { RowMenu, RowMenuHead, runRowAction, type RowAction } from '@/components/RowMenu'
 import { useApp } from '@/store/app'
 import type { Quote, QuoteLine, QuoteStatus } from '@/lib/types'
 import { askConfirm } from '@/lib/confirm'
@@ -40,72 +37,9 @@ function Row({ label, children, className }: { label: string; children: React.Re
 // ───────────────────────── Liste ─────────────────────────
 
 export function QuotesView() {
-  const { quotes, quoteLines, clients, openQuoteId, openQuote, createQuote, duplicateQuote, deleteDraftQuote, setQuoteStatus } = useApp()
-  const [filters, setFilters] = useState<DocFilters>(NO_DOC_FILTERS)
-  if (openQuoteId) return <QuoteEditor key={openQuoteId} id={openQuoteId} onBack={() => openQuote(null)} />
-
-  const clientNames = new Map(clients.map((c) => [c.id, clientDisplayName(c)]))
-  const facts = quotes.map((q) => ({ quote: q, facts: { number: q.number, title: q.title, issueDate: q.issue_date, clientId: q.client_id, clientName: clientNames.get(q.client_id ?? '') ?? '', status: q.status } }))
-  const shown = facts.filter((x) => docMatches(x.facts, filters)).map((x) => x.quote)
-  const actionsOf = (q: Quote): RowAction[] => {
-    const draft = isDraft(q)
-    const statuses = draft ? [] : (['accepted', 'refused', 'sent'] as const).filter((s) => s !== q.status)
-    return [
-      { label: 'Ouvrir', onClick: () => openQuote(q.id) },
-      { label: 'Dupliquer', onClick: () => runRowAction(() => duplicateQuote(q.id)) },
-      ...statuses.map((s) => ({
-        label: s === 'accepted' ? 'Marquer accepté' : s === 'refused' ? 'Marquer refusé' : 'Remettre « envoyé »',
-        onClick: () => runRowAction(() => setQuoteStatus(q.id, s), s === 'accepted' ? 'Devis marqué accepté.' : s === 'refused' ? 'Devis marqué refusé.' : 'Devis remis en « envoyé ».'),
-      })),
-      {
-        label: 'Supprimer', danger: true, disabled: !draft, hint: 'Un devis envoyé ne peut pas être supprimé.',
-        onClick: async () => { if (await askConfirm('Supprimer ce brouillon ? Il sera effacé pour de bon.')) runRowAction(() => deleteDraftQuote(q.id), 'Brouillon supprimé.') },
-      },
-    ]
-  }
-  return (
-    <div className="mx-auto max-w-5xl px-12 py-10">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold">Devis</h1>
-        <div className="flex-1" />
-        <button className={primary + ' flex items-center gap-1'} onClick={() => void createQuote()} aria-label="Nouveau devis" title="Nouveau devis"><Plus size={14} /></button>
-      </div>
-      <DocFilterBar filters={filters} onChange={setFilters} docs={facts.map((x) => x.facts)} shown={shown.length} noun="devis" statusLabels={STATUS_LABELS} clientNames={clientNames} />
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">
-            <th className="py-2 pr-3 font-semibold">Numéro</th>
-            <th className="pr-3 font-semibold">Client</th>
-            <th className="pr-3 font-semibold">Objet</th>
-            <th className="pr-3 font-semibold">Date</th>
-            <th className="pr-3 text-right font-semibold">Total</th>
-            <th className="pl-3 font-semibold">Statut</th>
-            <RowMenuHead />
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((q) => {
-            const client = clients.find((c) => c.id === q.client_id)
-            const total = quoteTotalCents(quoteLines.filter((l) => l.quote_id === q.id))
-            return (
-              <tr key={q.id} onClick={() => openQuote(q.id)} className="group cursor-pointer border-b border-[var(--border)] hover:bg-[var(--bg-hover)]">
-                <td className="py-2 pr-3 font-medium">{q.number ?? <span className="text-[var(--fg-muted)]">Brouillon</span>}</td>
-                <td className="pr-3">{client ? clientDisplayName(client) : <span className="text-[var(--fg-muted)]">—</span>}</td>
-                <td className="max-w-xs truncate pr-3">{q.title}</td>
-                <td className="pr-3">{formatDateFr(q.issue_date)}</td>
-                <td className="pr-3 text-right tabular-nums">{formatEuros(total)}</td>
-                <td className="pl-3"><StatusChip status={q.status} /></td>
-                <RowMenu label={q.number ?? 'ce brouillon'} actions={actionsOf(q)} />
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      {shown.length === 0 && (quotes.length === 0
-        ? <EmptyState icon={<FileSignature size={24} />} title="Aucun devis pour le moment" hint="Un devis envoyé reçoit son numéro définitif. Tu peux le dupliquer ou le transformer en facture ensuite." action={{ label: 'Nouveau devis', onClick: () => void createQuote() }} />
-        : <p className="py-4 text-sm text-[var(--fg-muted)]">Aucun devis ne correspond à ces filtres.</p>)}
-    </div>
-  )
+  const { openQuoteId, openQuote, show } = useApp()
+  if (openQuoteId) return <QuoteEditor key={openQuoteId} id={openQuoteId} onBack={() => { openQuote(null); show('documents') }} />
+  return <DocumentsView />
 }
 
 // ───────────────────────── Ligne de devis ─────────────────────────
@@ -271,7 +205,7 @@ function QuoteEditor({ id, onBack }: { id: string; onBack: () => void }) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-5xl px-12 py-8">
-        <button className="mb-3 flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:underline" onClick={onBack}><ArrowLeft size={14} /> Tous les devis</button>
+        <button className="mb-3 flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:underline" onClick={onBack}><ArrowLeft size={14} /> Devis et factures</button>
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold">{quote.number ?? 'Nouveau devis'}</h1>
           <StatusChip status={quote.status} />

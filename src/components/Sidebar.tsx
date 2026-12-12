@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlockMove } from '@/store/blockMove'
 import {
-  Banknote, Briefcase, CheckSquare, ChefHat, ChevronDown, FileSignature, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, FolderOpen, Receipt, ChevronRight, Clock, Database, FileText, MoreHorizontal, Moon, Pin, Plus, Search, Settings, Sun, Trash2, Users, Home, RotateCw } from 'lucide-react'
+  Banknote, Briefcase, CheckSquare, ChefHat, ChevronDown, FileSignature, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, FolderOpen, ChevronRight, Clock, Database, FileText, MoreHorizontal, Moon, Pin, Plus, Search, Settings, Sun, Trash2, Users, Home, RotateCw } from 'lucide-react'
 import { LibraryStatus } from '@/biblio/components/LibraryStatus'
 import { recentBoards } from '@/biblio/lib/moodboardList'
 import { useGrid } from '@/biblio/store/grid'
@@ -374,11 +374,8 @@ export function Sidebar() {
         <Item active={view === 'services'} onClick={() => show('services')} onNewTab={newTabMenu('services')}>
           <Briefcase size={14} /> Tarifs
         </Item>
-        <Item active={view === 'quotes'} onClick={() => show('quotes')} onNewTab={newTabMenu('quotes')}>
-          <FileSignature size={14} /> Devis
-        </Item>
-        <Item active={view === 'invoices'} onClick={() => show('invoices')} onNewTab={newTabMenu('invoices')}>
-          <Receipt size={14} /> Factures
+        <Item active={view === 'documents' || view === 'quotes' || view === 'invoices'} onClick={() => show('documents')} onNewTab={newTabMenu('documents')}>
+          <FileSignature size={14} /> Devis et factures
         </Item>
         <Item active={view === 'payments'} onClick={() => show('payments')} onNewTab={newTabMenu('payments')}>
           <Banknote size={14} /> Paiements

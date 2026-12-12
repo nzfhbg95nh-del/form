@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, Briefcase, ChefHat, Database, FilePlus2, FileSignature, FileText, FolderOpen, Home, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, Receipt, Rows3, Search, Settings, Trash2, Users } from 'lucide-react'
+import { Banknote, Briefcase, ChefHat, Database, FilePlus2, FileSignature, FileText, FolderOpen, Home, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, Rows3, Search, Settings, Trash2, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { searchBusiness } from '@/lib/business'
 import { coverStyle } from '@/components/PagePickers'
@@ -28,8 +28,7 @@ const SCREENS: Screen[] = [
   { id: 'dashboard', title: 'Vue d\'ensemble', icon: LayoutDashboard, view: 'dashboard' },
   { id: 'clients', title: 'Clients', icon: Users, view: 'clients' },
   { id: 'services', title: 'Tarifs', icon: Briefcase, view: 'services' },
-  { id: 'quotes', title: 'Devis', icon: FileSignature, view: 'quotes' },
-  { id: 'invoices', title: 'Factures', icon: Receipt, view: 'invoices' },
+  { id: 'documents', title: 'Devis et factures', icon: FileSignature, view: 'documents' },
   { id: 'payments', title: 'Paiements', icon: Banknote, view: 'payments' },
   { id: 'lib-all', title: 'Tout (bibliothèque)', icon: LayoutGrid, view: 'library', lib: 'all' },
   { id: 'lib-collections', title: 'Collections', icon: FolderOpen, view: 'library', lib: 'collections' },

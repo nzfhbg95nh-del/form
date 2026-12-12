@@ -266,11 +266,11 @@ function WidgetBody({ widget }: { widget: Widget }) {
   if (widget.type === 'summary') {
     const due = receivables(invoices, invoiceLines, payments, today).reduce((s, r) => s + r.remaining, 0)
     const waiting = pendingQuotes(quotes, quoteLines)
-    const cells: { label: string; value: string; hint?: string; view: 'payments' | 'invoices' | 'quotes' }[] = [
+    const cells: { label: string; value: string; hint?: string; view: 'payments' | 'documents' }[] = [
       { label: 'Encaissé ce mois-ci', value: formatEuros(collectedForMonth(payments, year, month)), view: 'payments' },
       { label: `Encaissé en ${year}`, value: formatEuros(collectedForYear(payments, year)), view: 'payments' },
-      { label: 'À encaisser', value: formatEuros(due), view: 'invoices' },
-      { label: 'Devis en attente', value: String(waiting.waiting), hint: waiting.waiting > 0 ? formatEuros(waiting.waitingCents) : undefined, view: 'quotes' },
+      { label: 'À encaisser', value: formatEuros(due), view: 'payments' },
+      { label: 'Devis en attente', value: String(waiting.waiting), hint: waiting.waiting > 0 ? formatEuros(waiting.waitingCents) : undefined, view: 'documents' },
     ]
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
