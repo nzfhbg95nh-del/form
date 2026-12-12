@@ -388,11 +388,19 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
 
   // Espace : déplacer la toile avec la souris. Même si le focus est resté sur un bouton (barre latérale, onglets, outils), Espace ne doit pas l'activer.
   useEffect(() => {
-    const editable = (t: EventTarget | null) => t instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable || !!t.closest('[role="dialog"]'))
+    // Seuls les champs où l'on écrit du texte gardent l'Espace. Un sélecteur de couleur, l'épaisseur du trait ou un menu
+    // déroulant qui a gardé le focus ne doivent pas obliger à cliquer sur la toile avant de pouvoir la déplacer.
+    const TEXT_TYPES = ['text', 'search', 'email', 'url', 'tel', 'password', '']
+    const editable = (t: EventTarget | null) => t instanceof HTMLElement && (
+      t.tagName === 'TEXTAREA' || t.isContentEditable || (t instanceof HTMLInputElement && TEXT_TYPES.includes(t.type)) || !!t.closest('[role="dialog"]')
+    )
     const down = (e: KeyboardEvent) => {
       if (e.key !== ' ' || editable(e.target)) return
       e.preventDefault()
-      setSpaceDown(true)
+      // Le petit champ qui avait le focus (couleur, épaisseur…) le rend : les raccourcis de la toile remarchent aussi.
+      const active = document.activeElement
+      if (active instanceof HTMLInputElement || active instanceof HTMLSelectElement) active.blur()
+      if (!e.repeat) setSpaceDown(true)
     }
     const up = (e: KeyboardEvent) => {
       if (e.key !== ' ' || editable(e.target)) return

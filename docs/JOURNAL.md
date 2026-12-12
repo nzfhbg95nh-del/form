@@ -1760,3 +1760,7 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Textes mis à jour : « tableau de bord » → « Vue d'ensemble » dans les réglages des plafonds et la notification URSSAF.
 - La barre latérale « Mon entreprise » passe de 6 entrées à 4 : Vue d'ensemble, Clients, Devis et factures, Encaissements.
 - Refonte « Mon entreprise » terminée (lots 1 à 4).
+
+## 2026-12-12 — Moodboards : Espace fait apparaître la main tout de suite
+- Avant : après avoir choisi une couleur ou une épaisseur dans la barre d'outils, ce petit champ gardait le focus et Espace était ignoré tant qu'on n'avait pas cliqué sur la toile.
+- Maintenant, seuls les champs où l'on écrit du texte (note, nom du moodboard…) gardent l'Espace ; partout ailleurs, Espace fait apparaître la main immédiatement et rend le focus à la toile.
