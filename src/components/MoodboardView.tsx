@@ -14,7 +14,7 @@ import {
 import { extractPalette, mergePalettes, readableOn } from '@/lib/palette'
 import { ColorStrip } from '@/components/ColorStrip'
 import { pixelColor } from '@/lib/imageColor'
-import { ArrowLeft, ChevronUp, ImageDown, LibraryBig, Lock, MoreHorizontal, PenTool, Ruler } from 'lucide-react'
+import { ArrowLeft, ChevronUp, ImageDown, LibraryBig, Link2, Lock, MoreHorizontal, PenTool, Ruler, StickyNote } from 'lucide-react'
 import { imagesLabel } from '@/biblio/lib/moodboardList.ts'
 import { useLibraryNav } from '@/biblio/store/nav'
 import { LibraryPicker } from '@/components/LibraryPicker'
@@ -225,6 +225,16 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
   const [moreOpen, setMoreOpen] = useState(false)
   const [canvasHelp, setCanvasHelp] = useState(false)
   const [libPicker, setLibPicker] = useState(false)
+  // Le bas de la barre du haut (elle passe sur deux lignes dans une fenêtre étroite) : la barre d'outils se place dessous.
+  const topBar = useRef<HTMLDivElement>(null)
+  const [barBottom, setBarBottom] = useState(48)
+  useEffect(() => {
+    const el = topBar.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setBarBottom(el.offsetTop + el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   // La barre d'outils est là par défaut ; « Dessin » ou son ✕ la range (le choix est retenu).
   const [drawOpen, setDrawOpen] = useState(() => { try { return localStorage.getItem('form-board-draw') !== 'closed' } catch { return true } })
   const [arrangeOpen, setArrangeOpen] = useState(false)
@@ -692,8 +702,9 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
   }, [addFiles, addNote, commitItems, viewCenter])
 
   // ── Palette de couleurs ──
+  // Calculée aussi quand la barre d'outils est là : ses couleurs se cliquent sous le remplissage et le contour.
   useEffect(() => {
-    if (!paletteOpen) return
+    if (!paletteOpen && !drawShown) return
     let cancelled = false
     const imgs = (selected.length > 0 ? selected : items).filter((i) => i.kind === 'image' && i.assetId && assets[i.assetId])
     const t = window.setTimeout(async () => {
@@ -710,7 +721,7 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
       if (!cancelled) setPalette(mergePalettes(lists, 10))
     }, 250)
     return () => { cancelled = true; window.clearTimeout(t) }
-  }, [paletteOpen, selected, items, assets])
+  }, [paletteOpen, drawShown, selected, items, assets])
 
   // ── Pointeur : déplacer, redimensionner, sélectionner, naviguer ──
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -1485,7 +1496,7 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
           <button className={bar} title="Tout afficher (F)" onClick={() => fitTo(items)} aria-label="Ajuster"><Expand size={14} /></button>
         </div>
       ) : (
-      <div data-ui className="pointer-events-none absolute left-3 right-3 top-3 flex flex-wrap items-center gap-2">
+      <div ref={topBar} data-ui className="pointer-events-none absolute left-3 right-3 top-3 flex flex-wrap items-center gap-2">
         {/* Où l'on est : retour à la liste, le nom (modifiable) et le nombre d'images */}
         <div className={group}>
           <button className={item} title="Revenir à la liste des moodboards" aria-label="Revenir aux moodboards" onClick={backToList}><ArrowLeft size={14} /></button>
@@ -1550,7 +1561,7 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
       <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const at = fileAt.current ?? viewCenter(); fileAt.current = null; void addFiles(Array.from(e.target.files ?? []), at); e.target.value = '' }} />
 
       {linkInput !== null && (
-        <div data-ui className="absolute left-14 top-14 flex max-w-[24rem] flex-col gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2 shadow-[var(--shadow-lift)]">
+        <div data-ui className="absolute left-24 top-16 flex max-w-[24rem] flex-col gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2 shadow-[var(--shadow-lift)]">
           <input
             autoFocus
             value={linkInput}
@@ -1573,7 +1584,7 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
       )}
 
       {importing && (
-        <div data-ui className="absolute left-14 top-14 z-40 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] shadow-[var(--shadow-lift)]">
+        <div data-ui className="absolute left-24 top-16 z-40 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] shadow-[var(--shadow-lift)]">
           Téléchargement en cours…
           <button className={bar} onClick={() => void invoke('saver_stop')}>Arrêter</button>
         </div>
@@ -1746,7 +1757,23 @@ export function MoodboardView({ board, compact = false }: { board: ObjectRow; co
         )
       })()}
 
-      {!compact && drawShown && <VectorToolbar tool={tool} onTool={setTool} paint={paint} onPaint={changePaint} onClose={() => toggleDraw(false)} />}
+      {!compact && drawShown && (
+        <VectorToolbar
+          tool={tool}
+          onTool={setTool}
+          paint={paint}
+          onPaint={changePaint}
+          onClose={() => toggleDraw(false)}
+          minTop={barBottom + 10}
+          palette={palette}
+          actions={[
+            { id: 'note', label: 'Note', icon: <StickyNote size={18} />, onClick: () => addNote(viewCenter()) },
+            { id: 'image', label: 'Images de l’ordinateur', icon: <ImagePlus size={18} />, onClick: () => { fileAt.current = null; fileInput.current?.click() } },
+            { id: 'library', label: 'Images de la bibliothèque', icon: <LibraryBig size={18} />, onClick: () => setLibPicker(true) },
+            { id: 'link', label: 'Lien (Pinterest, Instagram, autre)', icon: <Link2 size={18} />, onClick: () => { linkAt.current = viewCenter(); setLinkInput('') } },
+          ]}
+        />
+      )}
 
       {/* Zoom et message */}
       {!compact && (

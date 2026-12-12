@@ -1707,3 +1707,14 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - La fenêtre « Ajouter depuis la bibliothèque » défile de nouveau à la molette et se ferme (✕, Annuler, clic à côté). Elle était posée dans la toile, qui prenait la molette et les clics pour elle.
 - La barre d'outils de gauche est de nouveau affichée d'office (choix de Victor). Le bouton « Outils » (avant « Dessin ») la range ou la remet.
 - Reste : améliorer la barre d'outils (plan à valider).
+
+## 2026-12-12 — Moodboards : renommer sur la carte, barre d'outils améliorée
+- La grande fenêtre « Modifier » est supprimée.
+  - Le nom se change en cliquant dessus, sous la carte (Entrée pour garder, Échap pour annuler) ; « Renommer » dans le menu ⋯ fait pareil.
+  - « Changer la couverture… » ouvre les images du moodboard, avec « Depuis l'ordinateur… » et « Revenir aux images les plus récentes ».
+- La barre d'outils de gauche est améliorée, sans retirer d'outil :
+  - quatre familles séparées par un fin trait : sélection, dessin, texte et formes, transformer ;
+  - une famille « moodboard » en bas : Note, Images de l'ordinateur, Images de la bibliothèque, Lien ;
+  - une bulle tout de suite au survol, avec le nom de l'outil et sa touche ;
+  - sous le remplissage et le contour, les dernières couleurs choisies et celles des images, à cliquer ;
+  - la barre reste toujours sous la barre du haut, même quand celle-ci passe sur deux lignes.

@@ -29,6 +29,21 @@ export const BAR_GROUPS: BarTool[][] = GROUP_FIRST.map((first) => {
   return g.filter((t) => !HIDDEN.has(t.id)).map((t) => ({ ...t, tool: OURS[t.id] ?? t.id }))
 }).filter((g) => g.length > 0)
 
+/** Les familles de la barre, séparées par un fin trait : sélection, dessin, texte et formes, transformer. */
+const FAMILIES: string[][] = [
+  ['selection', 'directSelection', 'magicWand', 'lasso'],
+  ['pen', 'curvature', 'paintbrush', 'shaper', 'eraser'],
+  ['type', 'lineSegment', 'rectangle'],
+  ['rotate', 'scale', 'crop', 'eyedropper', 'hand'],
+]
+const FAMILY_OF = (g: BarTool[]) => { const i = FAMILIES.findIndex((f) => f.includes(g[0].id)); return i < 0 ? FAMILIES.length : i }
+
+/** Une action du moodboard posée dans la barre (Note, Image, Lien) : ce n'est pas un outil, un clic la fait tout de suite. */
+export interface BarAction { id: string; label: string; icon: React.ReactNode; onClick: () => void }
+
+const RECENT_KEY = 'form-vc-recent-colors'
+const readRecent = (): string[] => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((c) => typeof c === 'string').slice(0, 8) : [] } catch { return [] } }
+
 /** Touche → outil (« p », « shift+c »…), d'après les raccourcis de VectorCraft. */
 export const SHORTCUTS: Record<string, string> = (() => {
   const map: Record<string, string> = {}
@@ -63,7 +78,32 @@ const ACTIVE = 'var(--bg)'
  * choisi du groupe (petit triangle dans le coin) ; un appui long (ou un clic droit) ouvre la liste des outils du groupe, avec leur raccourci.
  * En bas : remplissage et contour, couleur / dégradé / aucun.
  */
-export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool: string; onTool: (t: string) => void; paint: PaintStyle; onPaint: (p: PaintStyle) => void; /** Présent : ✕ referme la barre (le moodboard la replie). */ onClose?: () => void }) {
+export function VectorToolbar({ tool, onTool, paint, onPaint, onClose, actions = [], palette = [], minTop = 60 }: {
+  tool: string; onTool: (t: string) => void; paint: PaintStyle; onPaint: (p: PaintStyle) => void
+  /** Présent : ✕ referme la barre (le moodboard la replie). */ onClose?: () => void
+  /** Les actions du moodboard (Note, Image, Lien), dans leur propre famille en bas des outils. */ actions?: BarAction[]
+  /** Les couleurs des images du moodboard, à cliquer sous le remplissage et le contour. */ palette?: string[]
+  /** La barre ne monte jamais plus haut (pour rester sous la barre du haut du moodboard). */ minTop?: number
+}) {
+  // Les dernières couleurs choisies sont retenues d'une fois sur l'autre.
+  const [recent, setRecent] = useState<string[]>(readRecent)
+  const remember = (c: string | null) => {
+    if (!c || !/^#[0-9a-f]{6}$/i.test(c)) return
+    setRecent((r) => {
+      const next = [c.toLowerCase(), ...r.filter((x) => x !== c.toLowerCase())].slice(0, 8)
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* sans importance */ }
+      return next
+    })
+  }
+  // La bulle au survol : tout de suite (celle de Windows met une seconde), avec le nom et la touche.
+  const [tip, setTip] = useState<{ text: string; key: string | null; x: number; y: number } | null>(null)
+  const tipTimer = useRef<number | undefined>(undefined)
+  const showTip = (el: HTMLElement, text: string, key: string | null) => {
+    window.clearTimeout(tipTimer.current)
+    const r = el.getBoundingClientRect()
+    tipTimer.current = window.setTimeout(() => setTip({ text, key, x: r.right + 8, y: r.top + r.height / 2 }), 120)
+  }
+  const hideTip = () => { window.clearTimeout(tipTimer.current); setTip(null) }
   const [chosen, setChosen] = useState<Record<number, string>>({})
   // La liste d'un groupe : sa position à l'écran (la barre défile, la liste ne doit pas être coupée par elle).
   const [open, setOpen] = useState<{ i: number; x: number; y: number } | null>(null)
@@ -81,9 +121,10 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     try {
       const v = JSON.parse(localStorage.getItem('form-vc-toolbar') ?? 'null')
+      // Jamais sur la barre du haut (nom, Ajouter…) : au moins 60 px sous le bord.
       if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) return v
     } catch { /* sans importance */ }
-    return { x: 12, y: 56 }
+    return { x: 12, y: 0 }
   })
   const posRef = useRef(pos)
   posRef.current = pos
@@ -94,11 +135,11 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
     if (!box || !area) return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
-    const start = { px: e.clientX, py: e.clientY, x: posRef.current.x, y: posRef.current.y }
+    const start = { px: e.clientX, py: e.clientY, x: posRef.current.x, y: Math.max(minTop, posRef.current.y) }
     const move = (ev: PointerEvent) => {
       const maxX = Math.max(0, area.clientWidth - 40)
       const maxY = Math.max(0, area.clientHeight - 40)
-      setPos({ x: Math.min(maxX, Math.max(0, start.x + ev.clientX - start.px)), y: Math.min(maxY, Math.max(0, start.y + ev.clientY - start.py)) })
+      setPos({ x: Math.min(maxX, Math.max(0, start.x + ev.clientX - start.px)), y: Math.min(maxY, Math.max(minTop, start.y + ev.clientY - start.py)) })
     }
     const up = () => {
       window.removeEventListener('pointermove', move)
@@ -122,14 +163,14 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
 
   if (hidden) {
     return (
-      <button data-ui title="Afficher la barre d'outils" aria-label="Afficher la barre d'outils" onClick={() => setHidden(false)} className="absolute z-30 rounded border px-2 py-1 text-xs shadow-sm" style={{ left: pos.x, top: pos.y, background: PANEL, color: ICON, borderColor: PANEL_EDGE }}>
+      <button data-ui title="Afficher la barre d'outils" aria-label="Afficher la barre d'outils" onClick={() => setHidden(false)} className="absolute z-30 rounded border px-2 py-1 text-xs shadow-sm" style={{ left: pos.x, top: Math.max(minTop, pos.y), background: PANEL, color: ICON, borderColor: PANEL_EDGE }}>
         »
       </button>
     )
   }
 
   return (
-    <div ref={boxRef} data-ui data-scroll className="absolute z-30 flex max-h-[calc(100%-200px)] flex-col overflow-hidden rounded-2xl shadow-[var(--shadow-lift)]" style={{ left: pos.x, top: pos.y, background: 'color-mix(in srgb, var(--bg-side) 35%, var(--bg))', border: `1px solid ${PANEL_EDGE}`, color: ICON, width: single ? 40 : 66 }}>
+    <div ref={boxRef} data-ui data-scroll className="absolute z-30 flex max-h-[calc(100%-200px)] flex-col overflow-hidden rounded-2xl shadow-[var(--shadow-lift)]" style={{ left: pos.x, top: Math.max(minTop, pos.y), background: 'color-mix(in srgb, var(--bg-side) 35%, var(--bg))', border: `1px solid ${PANEL_EDGE}`, color: ICON, width: single ? 40 : 66 }}>
       {/* En-tête : replier (deux colonnes ↔ une colonne), masquer, poignée */}
       <div className="flex items-center justify-between px-1.5 pt-1 text-[11px] text-[var(--fg-muted)]">
         <button title={single ? 'Deux colonnes' : 'Une colonne'} aria-label={single ? 'Deux colonnes' : 'Une colonne'} onClick={() => setSingle(!single)} className="rounded px-0.5 hover:bg-[var(--bg-hover)]">{single ? '»' : '«'}</button>
@@ -140,13 +181,17 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
         <span className="h-1 w-8 rounded-full bg-[var(--border)] transition-colors group-hover:bg-[var(--fg-muted)]" />
       </div>
 
-      <div data-scroll className={'grid min-h-0 flex-1 gap-[2px] overflow-y-auto overflow-x-hidden p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' + (single ? 'grid-cols-1' : 'grid-cols-2')} style={{ alignContent: 'start' }}>
-        {BAR_GROUPS.map((g, i) => {
+      <div data-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {[...FAMILIES.map((_, k) => k), FAMILIES.length].map((fam) => {
+          const any = BAR_GROUPS.some((g) => FAMILY_OF(g) === fam)
+          if (!any) return null
+          return (
+            <div key={fam} className={'grid gap-[2px] ' + (single ? 'grid-cols-1' : 'grid-cols-2') + (fam > 0 ? ' mt-1 border-t pt-1' : '')} style={{ borderColor: PANEL_EDGE }}>
+        {BAR_GROUPS.map((g, i) => [g, i] as const).filter(([g]) => FAMILY_OF(g) === fam).map(([g, i]) => {
           const t = shown(g, i)
           return (
             <div key={g[0].id} className="relative">
               <button
-                title={`${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`}
                 aria-label={t.label}
                 aria-pressed={isActive(g)}
                 onPointerDown={g.length > 1 ? (e) => {
@@ -157,12 +202,13 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
                 } : undefined}
                 onPointerUp={() => window.clearTimeout(timer.current)}
                 onPointerLeave={() => window.clearTimeout(timer.current)}
+                onPointerDownCapture={hideTip}
                 onContextMenu={g.length > 1 ? (e) => { e.preventDefault(); openAt(i, e.currentTarget) } : undefined}
                 onClick={() => { if (fired.current) { fired.current = false; return } onTool(t.tool) }}
                 className="flex h-8 w-8 items-center justify-center rounded-xl"
                 style={{ background: isActive(g) ? ACTIVE : 'transparent', color: isActive(g) ? 'var(--accent)' : ICON, boxShadow: isActive(g) ? 'var(--shadow-soft)' : undefined }}
-                onMouseEnter={(e) => { if (!isActive(g)) e.currentTarget.style.background = HOVER }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = isActive(g) ? ACTIVE : 'transparent' }}
+                onMouseEnter={(e) => { if (!isActive(g)) e.currentTarget.style.background = HOVER; showTip(e.currentTarget, t.label.replace(/^Outil /, ''), t.shortcut) }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = isActive(g) ? ACTIVE : 'transparent'; hideTip() }}
               >
                 <ToolIcon svg={t.svg} />
               </button>
@@ -194,6 +240,26 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
             </div>
           )
         })}
+            </div>
+          )
+        })}
+        {actions.length > 0 && (
+          <div className={'mt-1 grid gap-[2px] border-t pt-1 ' + (single ? 'grid-cols-1' : 'grid-cols-2')} style={{ borderColor: PANEL_EDGE }}>
+            {actions.map((a) => (
+              <button
+                key={a.id}
+                aria-label={a.label}
+                onClick={() => { hideTip(); a.onClick() }}
+                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-[var(--bg-hover)]"
+                style={{ color: ICON }}
+                onMouseEnter={(e) => showTip(e.currentTarget, a.label, null)}
+                onMouseLeave={hideTip}
+              >
+                {a.icon}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Remplissage et contour, comme dans la barre d'Illustrator */}
@@ -227,8 +293,8 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
           </button>
           {!single && <button title="Permuter le remplissage et le contour (Maj+X)" aria-label="Permuter" onClick={swap} className="absolute -right-1 -top-1 text-sm leading-none hover:text-white">↷</button>}
           {!single && <button title="Remplissage et contour par défaut (D)" aria-label="Par défaut" onClick={() => onPaint(DEFAULT_PAINT)} className="absolute -bottom-1 -left-1 h-3 w-3 border border-[var(--border)] bg-white text-[0px]" style={{ outline: '2px solid #000', outlineOffset: -4 }}>d</button>}
-          <input ref={fillInput} type="color" className="sr-only" tabIndex={-1} value={paint.fill ?? '#ffffff'} onChange={(e) => onPaint({ ...paint, fill: e.target.value })} aria-hidden />
-          <input ref={strokeInput} type="color" className="sr-only" tabIndex={-1} value={paint.stroke ?? '#000000'} onChange={(e) => onPaint({ ...paint, stroke: e.target.value, sw: paint.sw > 0 ? paint.sw : 1 })} aria-hidden />
+          <input ref={fillInput} type="color" className="sr-only" tabIndex={-1} value={paint.fill ?? '#ffffff'} onChange={(e) => onPaint({ ...paint, fill: e.target.value })} onBlur={(e) => remember(e.target.value)} aria-hidden />
+          <input ref={strokeInput} type="color" className="sr-only" tabIndex={-1} value={paint.stroke ?? '#000000'} onChange={(e) => onPaint({ ...paint, stroke: e.target.value, sw: paint.sw > 0 ? paint.sw : 1 })} onBlur={(e) => remember(e.target.value)} aria-hidden />
         </div>
         {/* Aucun : supprime le fond (ou le contour) de ce qui est choisi, il devient transparent. S'applique à ce qui est actif : remplissage ou contour. */}
         <div className="flex items-center justify-center gap-1.5">
@@ -249,11 +315,37 @@ export function VectorToolbar({ tool, onTool, paint, onPaint, onClose }: { tool:
             <span aria-hidden className="absolute left-0 top-1/2 h-[2px] w-[150%] origin-left -rotate-45 bg-red-600" />
           </button>
         </div>
+        {/* Les couleurs à cliquer : les dernières choisies, puis celles des images. Elles vont au remplissage ou au contour (celui qui est devant). */}
+        {(() => {
+          const colors = [...recent, ...palette.map((c) => c.toLowerCase()).filter((c) => !recent.includes(c))].slice(0, single ? 6 : 12)
+          if (colors.length === 0) return null
+          return (
+            <div className={'grid gap-[3px] ' + (single ? 'grid-cols-1' : 'grid-cols-3')}>
+              {colors.map((c, k) => (
+                <button
+                  key={c + k}
+                  aria-label={`${active === 'fill' ? 'Remplissage' : 'Contour'} ${c}`}
+                  className="h-4 w-4 rounded-[4px] border border-[var(--border)]"
+                  style={{ background: c }}
+                  onMouseEnter={(e) => showTip(e.currentTarget, `${k < recent.length ? 'Récente' : 'Des images'} : ${c}`, null)}
+                  onMouseLeave={hideTip}
+                  onClick={() => { remember(c); onPaint(active === 'fill' ? { ...paint, fill: c } : { ...paint, stroke: c, sw: paint.sw > 0 ? paint.sw : 1 }) }}
+                />
+              ))}
+            </div>
+          )
+        })()}
         <label className="flex items-center gap-1 text-[11px] opacity-80" title="Épaisseur du contour (pt)">
           <input type="number" min={0} max={100} step={0.5} value={paint.sw} onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onPaint({ ...paint, sw: Math.max(0, v), stroke: paint.stroke ?? '#000000' }) }} className={(single ? 'w-8 px-0.5' : 'w-9 px-1') + ' rounded border border-[var(--border)] bg-transparent py-0.5 text-xs outline-none focus:border-[var(--accent)]'} style={{ color: ICON }} aria-label="Épaisseur du contour (pt)" />
           {!single && 'pt'}
         </label>
       </div>
+      {tip && (
+        <div role="tooltip" className="pointer-events-none fixed z-[80] flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 text-xs shadow-lg" style={{ left: tip.x, top: tip.y, background: 'var(--fg)', color: 'var(--bg)' }}>
+          {tip.text}
+          {tip.key && <kbd className="rounded px-1 font-sans text-[10px] opacity-70" style={{ border: '1px solid currentColor' }}>{tip.key.replace('Shift+', 'Maj+')}</kbd>}
+        </div>
+      )}
     </div>
   )
 }
