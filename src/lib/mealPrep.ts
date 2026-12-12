@@ -391,15 +391,6 @@ export function suggestIdeas(candidates: CandidateRecipe[], count = 3, month = n
   return out
 }
 
-/** Où placer les trois recettes d'une idée dans la semaine : deux repas chacune du lundi au mercredi, puis un chacune jeudi et vendredi. */
-export const IDEA_SLOTS: { recipe: number; day: number; meal: Meal }[] = [
-  { recipe: 0, day: 0, meal: 'midi' }, { recipe: 1, day: 0, meal: 'soir' },
-  { recipe: 2, day: 1, meal: 'midi' }, { recipe: 0, day: 1, meal: 'soir' },
-  { recipe: 1, day: 2, meal: 'midi' }, { recipe: 2, day: 2, meal: 'soir' },
-  { recipe: 0, day: 3, meal: 'midi' }, { recipe: 1, day: 3, meal: 'soir' },
-  { recipe: 2, day: 4, meal: 'midi' },
-]
-
 // ───────────────────────── Mes meal preps (composés par Victor) ─────────────────────────
 
 export const MEAL_PREPS_SETTING = 'meal_preps'
@@ -470,26 +461,4 @@ export function suggestCompanions(selected: CandidateRecipe[], candidates: Candi
     out.push({ id: c.id, title: c.title, score, reasons, warning })
   }
   return out.sort((a, b) => b.score - a.score).slice(0, count)
-}
-
-/** Les cases de la semaine où répartir les plats d'un meal prep (du lundi au vendredi, midi et soir), à tour de rôle. */
-export function prepSlots(recipeIds: string[]): { recipeId: string; day: number; meal: Meal }[] {
-  if (recipeIds.length === 0) return []
-  const slots: { day: number; meal: Meal }[] = []
-  for (let day = 0; day < 5; day++) for (const meal of ['midi', 'soir'] as Meal[]) slots.push({ day, meal })
-  return slots.map((s, i) => ({ ...s, recipeId: recipeIds[i % recipeIds.length] }))
-}
-
-/**
- * Les repas d'un meal prep à partir d'un jour donné, sur `days` jours (midi et soir), les plats à tour de rôle.
- * Les dates peuvent déborder sur la semaine suivante (un meal prep de 3 jours lancé un samedi).
- */
-export function prepMeals(recipeIds: string[], start: Date, days: number): { date: Date; meal: Meal; recipeId: string }[] {
-  if (recipeIds.length === 0) return []
-  const out: { date: Date; meal: Meal; recipeId: string }[] = []
-  for (let d = 0; d < days; d++) {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d)
-    for (const meal of ['midi', 'soir'] as Meal[]) out.push({ date, meal, recipeId: recipeIds[out.length % recipeIds.length] })
-  }
-  return out
 }

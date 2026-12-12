@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { ChefHat, Clock, Flame, Snowflake, Sparkles, Refrigerator, Sun, Archive } from 'lucide-react'
+import { ChefHat, Clock, Flame, Snowflake, Refrigerator, Sun, Archive } from 'lucide-react'
 import { CheckBox } from '@/components/CheckBox'
 import { parseContent } from '@/lib/content'
 import { parseValues } from '@/lib/database'
 import { dishTitle } from '@/lib/vegTitle'
-import { buildSession, fmtMinutes, readSteps, suggestIdeas, type CandidateRecipe, type PrepRecipe, type StorageLine } from '@/lib/mealPrep'
+import { buildSession, fmtMinutes, readSteps, type PrepRecipe, type StorageLine } from '@/lib/mealPrep'
 import { DAY_NAMES, type MealPlan } from '@/lib/mealPlan'
 import { RECIPE } from '@/lib/recipes'
 import { shoppingLines } from '@/lib/shoppingList'
@@ -39,19 +39,14 @@ function Section({ n, title, children }: { n: number; title: string; children: R
  * Le meal prep de la semaine : une seule séance de cuisine pour tous les repas prévus (mise en place commune, cuissons en lot, ordre),
  * puis où ranger chaque plat (frigo, congélateur, jour même) et comment le réchauffer. Et des idées de meal prep avec les recettes de Victor.
  */
-export function MealPrepView({ plan, week, byId, rows, onUseIdea, showIdeas = true }: {
-  /** Les idées de meal prep sous la séance (cachées dans « Ma semaine », où elles font doublon avec « Aujourd'hui »). */
-  showIdeas?: boolean
+export function MealPrepView({ plan, week, byId }: {
   plan: MealPlan
   week: string
   byId: Map<string, ObjectRow>
-  rows: ObjectRow[]
-  onUseIdea: (recipeIds: string[], people: number) => void
 }) {
   const select = useApp((s) => s.select)
   const [prepDay, setPrepDay] = useState(-1)
   const [done, setDone] = useState<Set<string>>(new Set())
-  const [people, setPeople] = useState(1)
   const [open, setOpen] = useState<Set<string>>(new Set())
 
   // Les recettes de la semaine, une fois chacune (avec tous leurs repas et le total des personnes).
@@ -79,16 +74,6 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea, showIdeas = tr
 
   const session = useMemo(() => (recipes.length > 0 ? buildSession(recipes, prepDay) : null), [recipes, prepDay])
 
-  // Les idées : toutes les recettes de la base, lues une fois.
-  const ideas = useMemo(() => {
-    const candidates: CandidateRecipe[] = rows.map((row) => {
-      const blocks = parseContent(row.content) ?? []
-      const t = parseValues(row.properties)[RECIPE.type]
-      return { id: row.id, title: dishTitle(row), lines: shoppingLines(blocks).lines, steps: readSteps(blocks).steps, type: typeof t === 'string' ? t : null }
-    })
-    return suggestIdeas(candidates, 3, new Date().getMonth() + 1)
-  }, [rows])
-
   const toggle = (key: string) => setDone((d) => { const n = new Set(d); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const task = (key: string, text: string, recipesUsing: string[]) => (
     <li key={key} className="flex items-start gap-2.5 rounded-md px-2 py-1 hover:bg-[var(--bg-hover)]">
@@ -105,43 +90,12 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea, showIdeas = tr
     </li>
   )
 
-  const ideaCards = (
-    <div>
-      <div className="section-title flex-wrap">
-        <h3 className="mr-auto flex items-center gap-2"><Sparkles size={16} /> Idées de meal prep avec tes recettes</h3>
-        <span className="text-sm text-[var(--fg-soft)]">pour</span>
-        <span className="flex items-center rounded-md border border-[var(--border)] text-sm">
-          <button className="px-2" aria-label="Une personne de moins" onClick={() => setPeople((p) => Math.max(1, p - 1))}>−</button>
-          <span className="min-w-[4.5rem] text-center tabular-nums">{people} pers.</span>
-          <button className="px-2" aria-label="Une personne de plus" onClick={() => setPeople((p) => Math.min(10, p + 1))}>+</button>
-        </span>
-      </div>
-      {ideas.length === 0 ? (
-        <p className="text-sm text-[var(--fg-soft)]">Pas encore assez de recettes avec des ingrédients et des étapes pour proposer un meal prep.</p>
-      ) : (
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-          {ideas.map((idea) => (
-            <div key={idea.ids.join()} className="flex flex-col rounded-xl border border-[var(--border)] p-3">
-              <ul className="mb-2 space-y-0.5 text-sm font-medium">
-                {idea.ids.map((id, i) => <li key={id}><button className="text-left hover:underline" onClick={() => select(id)}>{idea.titles[i]}</button></li>)}
-              </ul>
-              {idea.shared.length > 0 && <p className="text-xs text-[var(--fg-soft)]">En commun : {idea.shared.join(', ')}</p>}
-              {idea.reasons.length > 0 && <p className="text-xs text-[var(--fg-soft)]">{idea.reasons.join(' · ')}</p>}
-              <button className="btn btn-primary mt-3 self-start" onClick={() => onUseIdea(idea.ids, people)}>Mettre dans cette semaine</button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-
   if (!session) {
     return (
       <div className="max-w-4xl">
         <p className="mb-6 rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-soft)]">
-          Ajoute des recettes dans le planning : Form prépare une seule séance de cuisine pour toute la semaine. Ou pars d’une idée ci-dessous.
+          Ajoute des recettes dans le planning : Form prépare une seule séance de cuisine pour toute la semaine. Les idées de meal prep sont sur l’écran Cuisine.
         </p>
-        {showIdeas && ideaCards}
       </div>
     )
   }
@@ -229,7 +183,6 @@ export function MealPrepView({ plan, week, byId, rows, onUseIdea, showIdeas = tr
         <p className="mt-2 text-xs text-[var(--fg-soft)]">Repères prudents pour un frigo à 4 °C : laisser tiédir moins d’une heure avant de mettre au frais, en boîtes fermées.</p>
       </Section>
 
-      {showIdeas && <div className="border-t border-[var(--border)] pt-5">{ideaCards}</div>}
     </div>
   )
 }

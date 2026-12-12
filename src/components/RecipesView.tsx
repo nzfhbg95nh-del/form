@@ -3,7 +3,7 @@ import { TabRail } from '@/components/TabRail'
 import { FilterChips, SearchField, SearchFilterBar } from '@/components/SearchFilters'
 import { SegmentedBar } from '@/components/SettingsUi'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, MoreHorizontal, PenLine, Plus, Smile, Trash2, X } from 'lucide-react'
-import { WeekPlanner, type PlannerTab } from '@/components/WeekPlanner'
+import { WeekPlanner } from '@/components/WeekPlanner'
 import { KitchenHome } from '@/components/KitchenHome'
 import { Icon } from '@/components/Icon'
 import { LibraryImagePicker } from '@/biblio/components/LibraryImagePicker'
@@ -208,7 +208,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
  * La page « Recettes » : d'abord la liste des catégories (avec leur emoji), puis, dans une catégorie, la galerie de ses recettes
  * (photo + titre). Un clic sur une carte ouvre la recette. « Sans catégorie » se règle comme les autres lignes.
  */
-type Section = 'recettes' | PlannerTab
+type Section = 'recettes' | 'plan'
 // L'onglet ouvert reste le même quand on revient d'une recette (le temps que l'app est ouverte).
 let lastSection: Section = 'recettes'
 const SECTIONS: [Section, string][] = [['recettes', 'Cuisine'], ['plan', 'Ma semaine']]
@@ -319,7 +319,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
   if (section !== 'recettes') return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="px-6 pt-8">{tabs}</div>
-      <WeekPlanner rows={rows} tab={section} onTab={setSection} />
+      <WeekPlanner rows={rows} />
     </div>
   )
 

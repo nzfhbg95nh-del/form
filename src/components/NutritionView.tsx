@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, ListPlus } from 'lucide-react'
-import { TabRail } from '@/components/TabRail'
 import { getFoodIndex, NUTRITION_MATCHES_SETTING, parseMatches } from '@/components/RecipeNutritionPanel'
 import { parseContent } from '@/lib/content'
 import { parseValues } from '@/lib/database'
@@ -45,11 +44,10 @@ const LEVEL: Record<Advice['level'], { icon: React.ReactNode; color: string }> =
  * Nutrition de la semaine : le bilan des repas du planning (une personne, midi + soir) avec des conseils pour une alimentation sans viande,
  * et le suivi quotidien (ce qu'on a vraiment mangé, écrit librement). Repères adultes ANSES / EFSA : pas un avis médical.
  */
-export function NutritionView({ plan, week, byId, rows, only }: { plan: MealPlan; week: string; byId: Map<string, ObjectRow>; rows: ObjectRow[]; /** Une seule partie, sans onglets (dans « Ma semaine »). */ only?: 'bilan' | 'suivi' }) {
+export function NutritionView({ plan, week, byId, rows, only }: { plan: MealPlan; week: string; byId: Map<string, ObjectRow>; rows: ObjectRow[]; /** La partie affichée (chacune a sa section repliable dans « Ma semaine »). */ only: 'bilan' | 'suivi' }) {
   const repo = useApp((s) => s.repo)
   const select = useApp((s) => s.select)
-  const [chosen, setPart] = useState<'bilan' | 'suivi'>('bilan')
-  const part = only ?? chosen
+  const part = only
   const [index, setIndex] = useState<FoodIndex | null>(null)
   const [manual, setManual] = useState<Record<string, number | null>>({})
   const [journal, setJournal] = useState<Record<string, string>>({})
@@ -105,16 +103,12 @@ export function NutritionView({ plan, week, byId, rows, only }: { plan: MealPlan
   const kcalRef = REFERENCES[0]
   const dayPct = today.totals.kcal !== undefined ? Math.round((today.totals.kcal / kcalRef.daily) * 100) : 0
 
-  const tabs = only ? null : (
-    <TabRail className="mb-4" label="Nutrition" items={[{ id: 'bilan', label: 'Bilan de la semaine' }, { id: 'suivi', label: 'Suivi quotidien' }]} value={part} onChange={setPart} />
-  )
 
-  if (!index) return <div className="max-w-4xl">{tabs}<p className="text-sm text-[var(--fg-soft)]">Chargement de la table Ciqual…</p></div>
+  if (!index) return <div className="max-w-4xl"><p className="text-sm text-[var(--fg-soft)]">Chargement de la table Ciqual…</p></div>
 
   if (part === 'suivi') {
     return (
       <div className="max-w-4xl">
-        {tabs}
         <div className="mb-4 flex gap-1 overflow-x-auto pb-1" role="listbox" aria-label="Jour">
           {dayStrip(new Date(), 13, 6).map((d) => {
             const k = dayKey(d)
@@ -174,7 +168,6 @@ export function NutritionView({ plan, week, byId, rows, only }: { plan: MealPlan
 
   return (
     <div className="max-w-4xl">
-      {tabs}
       {report.meals === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--fg-soft)]">Ajoute des repas dans le planning : le bilan et les conseils de la semaine apparaîtront ici.</p>
       ) : (

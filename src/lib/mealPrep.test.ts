@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSession, keepInfo, ovenTemp, parseSavedPreps, prepMeals, prepSlots, readSteps, stepsMinutes, suggestCompanions, suggestIdeas, twins, type PrepRecipe } from './mealPrep'
+import { buildSession, keepInfo, ovenTemp, parseSavedPreps, readSteps, stepsMinutes, suggestCompanions, suggestIdeas, twins, type PrepRecipe } from './mealPrep'
 
 const t = (text: string) => [{ type: 'text', text, styles: {} }]
 
@@ -168,11 +168,6 @@ describe('composer son meal prep', () => {
   it('un plat croustillant reste possible mais avec une réserve', () => {
     expect(suggestCompanions([chana], pool, 11).find((x) => x.id === 'katsu')?.warning).toMatch(/jour même/)
   })
-  it('répartit les plats sur la semaine, à tour de rôle', () => {
-    const s = prepSlots(['a', 'b'])
-    expect(s).toHaveLength(10)
-    expect(s.slice(0, 3)).toEqual([{ day: 0, meal: 'midi', recipeId: 'a' }, { day: 0, meal: 'soir', recipeId: 'b' }, { day: 1, meal: 'midi', recipeId: 'a' }])
-  })
   it('relit les meal preps enregistrés', () => {
     expect(parseSavedPreps(JSON.stringify([{ id: '1', name: 'Semaine indienne', recipeIds: ['a', 2], portions: 99 }, { nimp: 1 }]))).toEqual([{ id: '1', name: 'Semaine indienne', recipeIds: ['a'], portions: 30, createdAt: '' }])
   })
@@ -203,11 +198,5 @@ describe('meal prep de 3 jours', () => {
     expect(ideas.length).toBeGreaterThan(0)
     expect(ideas.every((i) => i.ids.length === 2)).toBe(true)
     if (ideas.length > 1) expect(ideas[1].ids.filter((id) => ideas[0].ids.includes(id))).toEqual([])
-  })
-  it('6 repas sur 3 jours à partir d’un samedi, qui débordent sur la semaine suivante', () => {
-    const m = prepMeals(['a', 'b'], new Date(2026, 10, 28), 3)
-    expect(m).toHaveLength(6)
-    expect(m.map((x) => x.recipeId)).toEqual(['a', 'b', 'a', 'b', 'a', 'b'])
-    expect(m[5].date.getDate()).toBe(30)
   })
 })

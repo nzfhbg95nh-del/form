@@ -1597,3 +1597,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Les données ne changent pas : le journal, les correspondances Ciqual et les meal preps enregistrés se relisent comme avant.
 - Vu dans l'aperçu : le bilan se déplie sous la grille, avec ses jauges et ses conseils.
 - Reste : lot 6 (nettoyage de l'ancien code).
+
+## 2026-12-12 — Cuisine repensée, lot 6 : nettoyage
+- Retiré de la séance de cuisine (Ma semaine) : le bloc « Idées de meal prep avec tes recettes », qui faisait doublon avec l'écran Cuisine.
+- Retiré de Ma semaine et de Nutrition : le code des anciens onglets.
+- Retiré : trois anciennes fonctions de placement des meal preps, remplacées au lot 1 par le placement « sans rien écraser ». Leurs 2 tests sont partis avec elles.
+- Gardés, car ils servent encore : l'accueil (affiché dans l'écran Cuisine) et le composeur « Mes meal preps » (en bas de Ma semaine).
+- 1013 tests passent. Vu dans l'aperçu : Ma semaine s'affiche, sans l'ancien bloc d'idées.
+- La refonte de la Cuisine (lots 1 à 6) est terminée. Rien n'est envoyé : la bêta attend le « Envoie » de Victor.

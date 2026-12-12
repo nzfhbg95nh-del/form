@@ -30,7 +30,6 @@ const ENTRY_MIME = 'application/x-form-plan-entry'
 /** Victor cuisine pour lui seul : un repas ajouté compte 1 personne (réglable repas par repas). */
 const DEFAULT_PEOPLE = 1
 
-export type PlannerTab = 'plan'
 
 /** Une section repliable en bas de « Ma semaine » ; ouverte ou fermée, elle le reste d'une visite à l'autre. */
 function Fold({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -51,7 +50,7 @@ function Fold({ id, title, children }: { id: string; title: string; children: Re
  * Le planning des repas de la semaine : 7 jours × midi / soir. On y glisse les recettes de la colonne de gauche (ou « + » dans une case),
  * on règle le nombre de personnes de chaque repas, on déplace un repas d'une case à l'autre en le glissant.
  */
-export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: PlannerTab; onTab: (t: PlannerTab) => void }) {
+export function WeekPlanner({ rows }: { rows: ObjectRow[] }) {
   const repo = useApp((s) => s.repo)
   const select = useApp((s) => s.select)
   useLibrary((s) => s.root + s.ready) // les photos rangées dans la bibliothèque s'affichent une fois son dossier connu
@@ -60,8 +59,6 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
   const [week, setWeek] = useState(() => weekKey(new Date()))
   const [picker, setPicker] = useState<{ day: number; meal: Meal; x: number; y: number } | null>(null)
   const [over, setOver] = useState<string | null>(null)
-  void onTab
-  void tab
   // La séance de cuisine et « Mes meal preps » se déplient à la demande.
   const [showSession, setShowSession] = useState(false)
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
@@ -251,7 +248,7 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
             <CookList groups={groups} byId={byId} onOpen={select} />
             {showSession && groups.length > 0 && (
               <div className="mt-5 rounded-xl bg-[var(--bg-side)] p-4">
-                <MealPrepView plan={plan} week={week} byId={byId} rows={rows} onUseIdea={(ids, people) => applyIdea(ids, people)} showIdeas={false} />
+                <MealPrepView plan={plan} week={week} byId={byId} />
               </div>
             )}
           </section>
