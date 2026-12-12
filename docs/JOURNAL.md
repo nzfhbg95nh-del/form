@@ -1605,3 +1605,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Gardés, car ils servent encore : l'accueil (affiché dans l'écran Cuisine) et le composeur « Mes meal preps » (en bas de Ma semaine).
 - 1013 tests passent. Vu dans l'aperçu : Ma semaine s'affiche, sans l'ancien bloc d'idées.
 - La refonte de la Cuisine (lots 1 à 6) est terminée. Rien n'est envoyé : la bêta attend le « Envoie » de Victor.
+
+## 2026-12-12 — Page recette, lot 1 : le haut de la page
+- Sous le titre, une ligne de pastilles cliquables : catégorie, temps (« 35 min »), cuisine du monde, source (« Instagram », avec un bouton pour l'ouvrir). Une pastille vide s'affiche « + Temps », « + Cuisine »… Un clic ouvre une petite fenêtre pour la modifier.
+- Version végé : une pastille verte « Version végé » mène à la section végé de la recette. Une pastille orange « Pas encore végé » apparaît quand la recette contient de la viande sans version écrite, et mène aux pistes de remplacement.
+- Note et Difficulté ne s'affichent plus. Leurs valeurs restent enregistrées.
+- Une barre juste sous les pastilles : « Pour − 4 + personnes » (les quantités suivent, Ctrl+Z annule), « Revenir à N » ou « Recette écrite pour N », et « Ajouter à ma semaine ». L'ancien cadre « Pour N personnes » est masqué dans la page mais reste enregistré, et il garde le nombre choisi.
+- La couverture est moins haute.
+- Vu dans l'aperçu avec une fausse recette au poulet qui a une version végé : pastilles, choix d'une cuisine, passage de 4 à 5 personnes avec les quantités recalculées.
+- Reste : lot 2 (lire en cuisinant, avec un interrupteur Originale / Végé), puis lot 3 (bas de page et recettes vides).

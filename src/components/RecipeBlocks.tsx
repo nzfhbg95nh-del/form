@@ -40,18 +40,7 @@ function Portions({ editor, block }: { editor: Ed; block: AnyBlock }) {
     return Number.isFinite(v) && v > 0 ? Math.round(v) : null
   })
 
-  const change = (next: number) => {
-    const n = Math.min(99, Math.max(1, Math.round(next)))
-    if (n === current) return
-    const factor = scaleFactor(current, n)
-    for (const line of extractIngredients(editor.document as unknown as unknown[])) {
-      const scaled = scaleLine(line.text, factor)
-      if (scaled !== line.text) editor.updateBlock(line.id as never, { content: scaled } as never)
-    }
-    editor.updateBlock(block.id as never, { props: { servings: n } } as never)
-    // Une nouvelle recette partira avec ce nombre de personnes. Les « Portions de base » de la recette, elles, ne changent pas.
-    void useApp.getState().repo?.setSetting('recipe_people', String(n))
-  }
+  const change = (next: number) => changePortions(editor, next)
 
   return (
     <div contentEditable={false} className="flex w-full flex-wrap items-center gap-3 rounded-md bg-[var(--bg-hover)] px-3 py-2 text-sm">
@@ -70,6 +59,33 @@ function Portions({ editor, block }: { editor: Ed; block: AnyBlock }) {
       </span>
     </div>
   )
+}
+
+/** Le nombre de personnes choisi dans la recette (bloc « Pour N personnes »), ou null s'il n'y a pas de bloc. */
+export function currentPortions(editor: Ed): number | null {
+  const block = (editor.document as unknown as AnyBlock[]).find((b) => b.type === 'portions')
+  return block ? Math.max(1, Number(block.props.servings) || 4) : null
+}
+
+/**
+ * Passe la recette à `next` personnes : les quantités de la liste « Ingrédients » sont recalculées sur place (Ctrl+Z annule).
+ * Sans bloc « Pour N personnes », on part de `fallback` personnes et le bloc est ajouté en tête de page pour s'en souvenir.
+ */
+export function changePortions(editor: Ed, next: number, fallback = 4) {
+  const n = Math.min(99, Math.max(1, Math.round(next)))
+  const doc = editor.document as unknown as AnyBlock[]
+  const block = doc.find((b) => b.type === 'portions')
+  const current = block ? Math.max(1, Number(block.props.servings) || 4) : fallback
+  if (n === current && block) return
+  const factor = scaleFactor(current, n)
+  for (const line of extractIngredients(editor.document as unknown as unknown[])) {
+    const scaled = scaleLine(line.text, factor)
+    if (scaled !== line.text) editor.updateBlock(line.id as never, { content: scaled } as never)
+  }
+  if (block) editor.updateBlock(block.id as never, { props: { servings: n } } as never)
+  else if (doc[0]) editor.insertBlocks([{ type: 'portions', props: { servings: n } }] as never, doc[0].id as never, 'before')
+  // Une nouvelle recette partira avec ce nombre de personnes. Les « Portions de base » de la recette, elles, ne changent pas.
+  void useApp.getState().repo?.setSetting('recipe_people', String(n))
 }
 
 export const createPortionsBlock = createReactBlockSpec(

@@ -37,14 +37,15 @@ function TextLike({ type, value, onChange }: { type: 'text' | 'number' | 'url'; 
 }
 
 function OptionPicker({
-  col, value, onChange, onCreateOption,
+  col, value, onChange, onCreateOption, autoOpen = false,
 }: {
   col: Column
   value: unknown
   onChange: (v: unknown) => void
   onCreateOption: (label: string) => string
+  autoOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(autoOpen)
   const [text, setText] = useState('')
   const multi = col.type === 'multiselect'
   const options = col.options ?? []
@@ -182,12 +183,14 @@ function FilePicker({ value, onChange }: { value: unknown; onChange: (v: unknown
 }
 
 export function PropertyEditor({
-  col, value, onChange, onCreateOption,
+  col, value, onChange, onCreateOption, autoOpen,
 }: {
   col: Column
   value: unknown
   onChange: (v: unknown) => void
   onCreateOption: (label: string) => string
+  /** Une liste de choix s'ouvre tout de suite (quand l'éditeur est déjà dans une petite fenêtre). */
+  autoOpen?: boolean
 }) {
   switch (col.type) {
     case 'checkbox':
@@ -207,7 +210,7 @@ export function PropertyEditor({
       )
     case 'select':
     case 'multiselect':
-      return <OptionPicker col={col} value={value} onChange={onChange} onCreateOption={onCreateOption} />
+      return <OptionPicker col={col} value={value} onChange={onChange} onCreateOption={onCreateOption} autoOpen={autoOpen} />
     case 'relation':
       return <RelationPicker col={col} value={value} onChange={onChange} />
     case 'file':

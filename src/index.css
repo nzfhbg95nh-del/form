@@ -444,3 +444,6 @@ html.form-block-dragging .form-similar-drop:hover { transform: scale(1.15); back
 /* « Voir dans Tout » : un cadre bleu qui pulse autour de l'image retrouvée, puis s'efface. */
 .form-reveal { box-shadow: 0 0 0 3px var(--accent); animation: form-reveal 2.6s ease-out forwards; }
 @keyframes form-reveal { 0%, 60% { opacity: 1; } 15%, 45% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { opacity: 0; } }
+
+/* Page recette : le bloc « Pour N personnes » est remplacé par la barre sous le titre (le bloc reste dans la page, il garde le nombre choisi). */
+.recipe-page .bn-block-outer:has(> .bn-block > .node-portions) { display: none; }

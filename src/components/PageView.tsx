@@ -7,7 +7,7 @@ import { PAGE_TEMPLATES } from '@/lib/templates'
 import { FindBar } from '@/components/FindBar'
 import { addOption } from '@/components/DatabaseView'
 import { PropertyEditor } from '@/components/PropertyEditor'
-import { PlanRecipeButton } from '@/components/AddToWeek'
+import { RecipeBar, RecipeProps } from '@/components/RecipeHeader'
 import { allColumns, cellValue, parseSchema } from '@/lib/database'
 import { PageEditor } from '@/components/PageEditor'
 import { Backlinks, PageOutline } from '@/components/PageOutline'
@@ -308,7 +308,7 @@ export function PageView({ pageId }: { pageId?: string }) {
           </button>
         </div>
       </div>
-      {page.cover && <div className={(isRecipe ? 'h-64' : 'h-48') + ' w-full'} style={coverStyle(page.cover)} />}
+      {page.cover && <div className={(isRecipe ? 'h-44' : 'h-48') + ' w-full'} style={coverStyle(page.cover)} />}
       <div
         className={'page-body mx-auto px-[var(--page-pad)] py-8 ' + (ui.wide ? 'max-w-none' : 'max-w-[900px]') + (ui.small ? ' page-small' : '') + (photoInBody ? ' recipe-cover-on' : '')}
         style={{ '--bn-font-family': pageFontFamily(ui.font), fontFamily: pageFontFamily(ui.font) } as React.CSSProperties}
@@ -353,6 +353,8 @@ export function PageView({ pageId }: { pageId?: string }) {
           const db = objects.find((o) => o.id === page.parent_id)
           if (!db) return null
           const schema = parseSchema(db.properties)
+          // Une recette : une ligne de pastilles sous le titre, puis la barre « Pour N personnes » et « Ajouter à ma semaine ».
+          if (isRecipe) return <><RecipeProps page={page} db={db} schema={schema} /><RecipeBar key={page.id} page={page} editorRef={editorRef} /></>
           return (
             <div className="mt-4 border-b border-[var(--border)] pb-3">
               {allColumns(schema).filter((c) => c.id !== 'title').map((c) => (
@@ -384,9 +386,8 @@ export function PageView({ pageId }: { pageId?: string }) {
             </div>
           )
         })()}
-        {isRecipe && <div className="mt-4"><PlanRecipeButton row={page} /></div>}
         {isRecipe && <RecipeVegBanner page={page} />}
-        <div className="-mx-[var(--page-pad)]">
+        <div className={'-mx-[var(--page-pad)]' + (isRecipe ? ' recipe-page' : '')}>
           <PageEditor key={page.id} editable={!ui.locked} pageId={page.id} initial={page.content} editorRef={editorRef} onChange={(json) => saveLater({ content: json })} />
         </div>
         {isRecipe && <RecipeNutritionPanel page={page} />}
