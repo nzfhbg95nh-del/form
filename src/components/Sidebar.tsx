@@ -366,7 +366,7 @@ export function Sidebar() {
         <CollapsibleLabel id="company" collapsed={!!collapsed.company} toggle={toggleSection}>Mon entreprise</CollapsibleLabel>
         <Collapse open={!collapsed.company}>
         <Item active={view === 'dashboard'} onClick={() => show('dashboard')} onNewTab={newTabMenu('dashboard')}>
-          <LayoutDashboard size={14} /> Tableau de bord
+          <LayoutDashboard size={14} /> Vue d'ensemble
         </Item>
         <Item active={view === 'clients'} onClick={() => show('clients')} onNewTab={newTabMenu('clients')}>
           <Users size={14} /> Clients

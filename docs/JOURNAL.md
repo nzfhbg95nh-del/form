@@ -1718,3 +1718,16 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
   - une bulle tout de suite au survol, avec le nom de l'outil et sa touche ;
   - sous le remplissage et le contour, les dernières couleurs choisies et celles des images, à cliquer ;
   - la barre reste toujours sous la barre du haut, même quand celle-ci passe sur deux lignes.
+
+## 2026-12-12 — Mon entreprise, lot 1 : « Vue d'ensemble »
+- « Tableau de bord » devient « Vue d'ensemble » (barre latérale, recherche, onglets).
+- En haut, une liste « À faire » qui se remplit toute seule, la plus urgente d'abord :
+  - factures en retard (« Relancer » après le délai de relance des réglages, sinon « Ouvrir ») ;
+  - déclaration URSSAF de la période terminée (en tête quand il reste 7 jours ou moins ; « Déclarer » ouvre autoentrepreneur.urssaf.fr) ;
+  - devis acceptés pas encore facturés, avec le reste à facturer (« Facturer l'acompte » ou « Facturer le solde ») ;
+  - brouillons de factures à émettre ;
+  - devis envoyés sans réponse depuis 7 jours (« Accepté » ou ✕ refusé, après confirmation).
+- À côté : les tâches du jour. En dessous : les chiffres sur une ligne (cliquables vers Paiements et Devis) et le graphique des encaissements (mois en cours mis en avant).
+- Plafonds et cotisations sont repliés, avec un résumé sur une ligne ; les plafonds s'ouvrent d'office s'ils approchent du seuil.
+- Calcul « À faire » et « reste à facturer » testés (src/lib/todo.test.ts, 8 tests).
+- Reste : lot 2 (page client), lot 3 (Devis et factures réunis), lot 4 (Encaissements, Tarifs dans Réglages).

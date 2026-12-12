@@ -25,7 +25,7 @@ interface Screen {
 const SCREENS: Screen[] = [
   { id: 'home', title: 'Accueil', icon: Home, view: 'home' },
   { id: 'recipes', title: 'Recettes', icon: ChefHat, recipes: true },
-  { id: 'dashboard', title: 'Tableau de bord', icon: LayoutDashboard, view: 'dashboard' },
+  { id: 'dashboard', title: 'Vue d\'ensemble', icon: LayoutDashboard, view: 'dashboard' },
   { id: 'clients', title: 'Clients', icon: Users, view: 'clients' },
   { id: 'services', title: 'Tarifs', icon: Briefcase, view: 'services' },
   { id: 'quotes', title: 'Devis', icon: FileSignature, view: 'quotes' },

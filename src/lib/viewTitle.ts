@@ -9,7 +9,7 @@ const TITLES: Record<string, string> = {
   quotes: 'Devis',
   invoices: 'Factures',
   payments: 'Paiements',
-  dashboard: 'Tableau de bord',
+  dashboard: 'Vue d\'ensemble',
 }
 
 const LIBRARY_TITLES: Record<string, string> = { all: 'Tout', collections: 'Collections', moodboards: 'Moodboards', map: 'Carte' }
