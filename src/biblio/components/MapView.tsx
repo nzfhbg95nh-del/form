@@ -52,6 +52,40 @@ interface Drawn {
 
 type Drag = { type: 'pan'; sx: number; sy: number; view: View; moved: boolean }
 
+/** La mini-carte : taille et marge intérieure (en pixels d'écran). */
+const MINI_W = 176
+const MINI_H = 124
+const MINI_PAD = 8
+/** Sa place en bas à gauche ; rien si la carte est trop petite. */
+const miniRect = (w: number, h: number) => (w < 420 || h < 300 ? null : { x: 12, y: h - MINI_H - 12, w: MINI_W, h: MINI_H })
+
+/** Le dessin des points de la mini-carte, fait une fois par carte (et par thème). */
+const miniCache = new WeakMap<object, { dark: boolean; img: HTMLCanvasElement; minX: number; minY: number; scale: number }>()
+function miniFor(P: { x: Float32Array; y: Float32Array; ids: string[] }, dark: boolean) {
+  const hit = miniCache.get(P)
+  if (hit && hit.dark === dark) return hit
+  if (P.ids.length === 0) return null
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (let i = 0; i < P.ids.length; i++) {
+    if (P.x[i] < minX) minX = P.x[i]
+    if (P.x[i] > maxX) maxX = P.x[i]
+    if (P.y[i] < minY) minY = P.y[i]
+    if (P.y[i] > maxY) maxY = P.y[i]
+  }
+  const scale = Math.min((MINI_W - 2 * MINI_PAD) / Math.max(1, maxX - minX), (MINI_H - 2 * MINI_PAD) / Math.max(1, maxY - minY))
+  const dpr = window.devicePixelRatio || 1
+  const img = document.createElement('canvas')
+  img.width = Math.round(MINI_W * dpr)
+  img.height = Math.round(MINI_H * dpr)
+  const g = img.getContext('2d')!
+  g.scale(dpr, dpr)
+  g.fillStyle = dark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.4)'
+  for (let i = 0; i < P.ids.length; i++) g.fillRect(MINI_PAD + (P.x[i] - minX) * scale - 0.6, MINI_PAD + (P.y[i] - minY) * scale - 0.6, 1.2, 1.2)
+  const out = { dark, img, minX, minY, scale }
+  miniCache.set(P, out)
+  return out
+}
+
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 /** Un lot de points prêts à dessiner, à partir de la carte enregistrée et des blocs qui existent encore. */
@@ -450,21 +484,8 @@ export function MapView() {
       c.globalAlpha = 1
       drawn.current.push({ i, x, y, w: d.w, h: d.h })
     }
-    for (const i of shown) paint(i, dim ? 0.3 : 1)
+    for (const i of shown) paint(i, dim ? 0.55 : 1)
 
-    // lignes entre l'image regardée et ses voisines
-    if (focusIdx !== undefined) {
-      c.strokeStyle = '#f0a31a'
-      c.globalAlpha = 0.55
-      c.lineWidth = 1.2
-      for (const j of aroundIdx) {
-        c.beginPath()
-        c.moveTo(px(focusIdx), py(focusIdx))
-        c.lineTo(px(j), py(j))
-        c.stroke()
-      }
-      c.globalAlpha = 1
-    }
     for (const i of forced) {
       if (i === focusIdx) continue
       paint(i, 1)
@@ -483,8 +504,37 @@ export function MapView() {
     if (focusIdx !== undefined) ring(focusIdx, dark ? '#ffffff' : '#111111', 3)
     if (hoverIdx !== undefined && hoverIdx !== focusIdx) ring(hoverIdx, '#f0a31a', 2.5)
 
-    // le nom des îlots, quand on voit la carte de loin
-    const fade = Math.max(0, Math.min(1, (1.4 - z) / 0.5))
+    // Les voisines hors de l'écran : une petite flèche orange au bord, dans leur direction (plus de longs traits à travers la carte).
+    {
+      const pad = 16
+      c.fillStyle = '#f0a31a'
+      for (const j of aroundIdx) {
+        const x = px(j)
+        const y = py(j)
+        if (x >= 0 && y >= 0 && x <= w && y <= h) continue
+        const dx = x - w / 2
+        const dy = y - h / 2
+        const k = Math.min((w / 2 - pad) / Math.max(1e-6, Math.abs(dx)), (h / 2 - pad) / Math.max(1e-6, Math.abs(dy)))
+        const ax = w / 2 + dx * k
+        const ay = h / 2 + dy * k
+        const a = Math.atan2(dy, dx)
+        c.save()
+        c.translate(ax, ay)
+        c.rotate(a)
+        c.beginPath()
+        c.moveTo(9, 0)
+        c.lineTo(-6, -7)
+        c.lineTo(-6, 7)
+        c.closePath()
+        c.globalAlpha = 0.9
+        c.fill()
+        c.restore()
+      }
+      c.globalAlpha = 1
+    }
+
+    // le nom des îlots : bien lisible de loin, et encore quand on se rapproche un peu
+    const fade = Math.max(0, Math.min(1, (2.6 - z) / 0.8))
     if (fade > 0) {
       c.textAlign = 'center'
       c.textBaseline = 'middle'
@@ -503,6 +553,39 @@ export function MapView() {
         c.fillText(name, x, y)
       })
       c.globalAlpha = 1
+    }
+
+    // la mini-carte, en bas à gauche : toutes les images en points, et le cadre de ce qu'on voit
+    const m = miniRect(w, h)
+    const mini = miniFor(P, dark)
+    if (m && mini) {
+      c.globalAlpha = 1
+      c.fillStyle = dark ? 'rgba(30,30,30,.92)' : 'rgba(255,255,255,.92)'
+      c.strokeStyle = dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.12)'
+      c.lineWidth = 1
+      c.beginPath()
+      c.roundRect(m.x, m.y, m.w, m.h, 8)
+      c.fill()
+      c.stroke()
+      c.drawImage(mini.img, m.x, m.y, m.w, m.h)
+      const toMx = (wx: number) => m.x + MINI_PAD + (wx - mini.minX) * mini.scale
+      const toMy = (wy: number) => m.y + MINI_PAD + (wy - mini.minY) * mini.scale
+      // le cadre visible, coupé au bord de la mini-carte
+      const x0 = Math.max(m.x, toMx(-view.x / z))
+      const y0 = Math.max(m.y, toMy(-view.y / z))
+      const x1 = Math.min(m.x + m.w, toMx((w - view.x) / z))
+      const y1 = Math.min(m.y + m.h, toMy((h - view.y) / z))
+      if (x1 > x0 && y1 > y0) {
+        c.strokeStyle = '#2f80ed'
+        c.lineWidth = 1.5
+        c.strokeRect(x0, y0, Math.max(3, x1 - x0), Math.max(3, y1 - y0))
+      }
+      if (focusIdx !== undefined) {
+        c.fillStyle = '#f0a31a'
+        c.beginPath()
+        c.arc(toMx(P.x[focusIdx]), toMy(P.y[focusIdx]), 3, 0, Math.PI * 2)
+        c.fill()
+      }
     }
   }, [tileImage])
 
@@ -591,6 +674,18 @@ export function MapView() {
     setMenu(null)
     anim.current = null
     const p = local(e)
+    // Un clic sur la mini-carte y emmène la carte (au même zoom).
+    const P0 = ptsRef.current
+    const { w, h } = sizeRef.current
+    const m = miniRect(w, h)
+    const mini = P0 ? miniFor(P0, window.matchMedia('(prefers-color-scheme: dark)').matches) : null
+    if (m && mini && p.x >= m.x && p.x <= m.x + m.w && p.y >= m.y && p.y <= m.y + m.h) {
+      const wx = mini.minX + (p.x - m.x - MINI_PAD) / mini.scale
+      const wy = mini.minY + (p.y - m.y - MINI_PAD) / mini.scale
+      const z = viewRef.current.zoom
+      flyTo({ zoom: z, x: w / 2 - wx * z, y: h / 2 - wy * z })
+      return
+    }
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
@@ -608,7 +703,9 @@ export function MapView() {
       dirty.current = true
       return
     }
-    const t = tileAt(p)
+    const mr = miniRect(sizeRef.current.w, sizeRef.current.h)
+    const overMini = !!mr && p.x >= mr.x && p.x <= mr.x + mr.w && p.y >= mr.y && p.y <= mr.y + mr.h
+    const t = overMini ? undefined : tileAt(p)
     const id = t ? ptsRef.current!.ids[t.i] : null
     if (id !== hoverRef.current) {
       hoverRef.current = id

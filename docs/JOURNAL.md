@@ -1651,3 +1651,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
   - **Mon chemin** : les 12 dernières images visitées (un clic y retourne), un bouton « ← Retour » pour l'image d'avant, et « Effacer le chemin ».
 - Vérifié : tsc et 1018 tests. Dans l'aperçu, la colonne vide s'affiche à côté de la carte. **Pas vu avec une image choisie** : la carte a besoin des fichiers de la bibliothèque, absents de l'aperçu. À regarder dans la bêta.
 - Reste : lot 2 (la carte elle-même), lot 3 (barre du haut).
+
+## 2026-12-12 — Carte de la bibliothèque, lot 2 : la carte elle-même
+- Les longs traits orange entre l'image choisie et ses voisines sont retirés. Les voisines restent entourées d'orange.
+- Une voisine hors de l'écran est signalée par une petite flèche orange au bord de la carte, dans sa direction.
+- Quand une image est choisie, les autres images sont moins effacées qu'avant (opacité 55 % au lieu de 30 %).
+- Le nom des zones reste affiché plus longtemps quand on zoome. Il ne disparaît qu'une fois bien rapproché.
+- Une mini-carte en bas à gauche montre toutes les images en points, le cadre bleu de ce qu'on voit, et un point orange sur l'image choisie. Un clic sur la mini-carte y emmène la carte, au même zoom.
+- Vérifié : tsc et 1018 tests. **Pas vu dans l'aperçu**, parce que la carte a besoin des fichiers de la bibliothèque. À regarder dans la bêta.
+- Reste : lot 3 (barre du haut : recherche, filtres, zones, menu ⋯).
