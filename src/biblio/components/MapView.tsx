@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Dices, Equal, Expand, ExternalLink, LayoutGrid, Map as MapIcon, Palette, Plus, RefreshCw, Shapes, X } from 'lucide-react'
+import { ChevronLeft, Dices, Equal, Expand, ExternalLink, LayoutGrid, Map as MapIcon, MapPin, MoreHorizontal, Palette, Plus, RefreshCw, Search, Shapes, X } from 'lucide-react'
 import { loadColorIndex, paletteDistance, type ColorIndex } from '@/biblio/lib/colors.ts'
 import { computeMap, loadMap, type MapData } from '@/biblio/lib/mapData.ts'
 import { kmeans2d, labelClusters, mulberry32, nearestByVector, spreadApart } from '@/biblio/lib/mapLayout.ts'
@@ -12,6 +12,8 @@ import { useApp } from '@/store/app'
 import { useMapRequest } from '@/biblio/store/map.ts'
 import { useToast } from '@/biblio/store/toast.ts'
 import { BlockMenu } from './BlockMenu.tsx'
+import { FilterBar } from './FilterBar.tsx'
+import { activeCount } from '@/biblio/lib/filters.ts'
 
 /** L'icône de chacune des quatre façons de continuer le voyage sur la carte. */
 const STEP_ICONS: Record<StepKind, typeof Equal> = { same: Equal, different: Shapes, colors: Palette, surprise: Dices }
@@ -173,6 +175,26 @@ export function MapView() {
   ptsRef.current = pts
   const focusRef = useRef(focus)
   focusRef.current = focus
+  // La recherche et les filtres sont ceux de la grille « Tout » : les images qui y répondent restent allumées, les autres s'effacent.
+  const filters = useGrid((s) => s.filters)
+  const shownBlocks = useGrid((s) => s.shown)
+  const filtering = activeCount({ ...filters, shuffle: 0 }) > 0
+  const matchIdx = useMemo(() => {
+    if (!filtering || !pts) return null
+    const set = new Set<number>()
+    for (const b of shownBlocks) { const i = pts.index.get(b.id); if (i !== undefined) set.add(i) }
+    return set
+  }, [filtering, shownBlocks, pts])
+  const matchRef = useRef(matchIdx)
+  matchRef.current = matchIdx
+  useEffect(() => { dirty.current = true }, [matchIdx])
+  // Les zones de la carte (avec leur nombre d'images), pour y aller d'un clic.
+  const zones = useMemo(() => {
+    if (!pts) return []
+    const count = new Map<number, number>()
+    for (let i = 0; i < pts.cluster.length; i++) count.set(pts.cluster[i], (count.get(pts.cluster[i]) ?? 0) + 1)
+    return pts.names.map((name, k) => ({ k, name, count: count.get(k) ?? 0 })).filter((z) => z.name && z.count > 0).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  }, [pts])
   const aroundRef = useRef(around)
   aroundRef.current = around
   const trailRef = useRef(trail)
@@ -452,16 +474,21 @@ export function MapView() {
     for (const i of forced) occupied.add(key(i))
     const shown: number[] = []
     const margin = tile
-    for (let o = 0; o < P.order.length; o++) {
-      const i = P.order[o]
-      const x = sx(i)
-      const y = sy(i)
-      if (x < -margin || y < -margin || x > w + margin || y > h + margin) continue
-      if (forced.has(i)) continue
-      const k = key(i)
-      if (occupied.has(k)) continue
-      occupied.add(k)
-      shown.push(i)
+    const match = matchRef.current
+    // Avec une recherche, les images trouvées passent devant : chaque case de la grille montre d'abord une image trouvée.
+    for (const pass of match ? [true, false] : [null]) {
+      for (let o = 0; o < P.order.length; o++) {
+        const i = P.order[o]
+        if (pass !== null && match!.has(i) !== pass) continue
+        const x = sx(i)
+        const y = sy(i)
+        if (x < -margin || y < -margin || x > w + margin || y > h + margin) continue
+        if (forced.has(i)) continue
+        const k = key(i)
+        if (occupied.has(k)) continue
+        occupied.add(k)
+        shown.push(i)
+      }
     }
     const dim = focusId !== null
     // L'image regardée et ses voisines peuvent être presque au même endroit : on les écarte un peu à l'écran pour qu'elles ne se
@@ -484,7 +511,7 @@ export function MapView() {
       c.globalAlpha = 1
       drawn.current.push({ i, x, y, w: d.w, h: d.h })
     }
-    for (const i of shown) paint(i, dim ? 0.55 : 1)
+    for (const i of shown) paint(i, match && !match.has(i) ? 0.12 : dim ? 0.55 : 1)
 
     for (const i of forced) {
       if (i === focusIdx) continue
@@ -758,6 +785,21 @@ export function MapView() {
     if (id) useGrid.getState().open(id)
   }
 
+  /** Cadre les images trouvées par la recherche. */
+  const fitMatches = () => {
+    const m = matchRef.current
+    if (!m || m.size === 0) return
+    flyTo(viewFor([...m], 60, 2, false))
+  }
+  /** Va sur une zone : au zoom où son nom et ses images se lisent. */
+  const goZone = (k: number) => {
+    const P = ptsRef.current
+    if (!P) return
+    const { w, h } = sizeRef.current
+    const z = Math.max(viewRef.current.zoom, 1.2)
+    flyTo({ zoom: z, x: w / 2 - P.centers[2 * k] * z, y: h / 2 - P.centers[2 * k + 1] * z })
+  }
+
   const fitAll = () => {
     const P = ptsRef.current
     if (!P) return
@@ -794,10 +836,24 @@ export function MapView() {
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <button className="btn" onClick={fitAll} disabled={status !== 'ready'} aria-label="Tout voir" title="Tout voir"><Expand size={15} /></button>
-          <button className="btn" onClick={() => void compute()} disabled={status === 'computing' || status === 'loading'} title="Replacer toutes les images (utile après de nombreux ajouts)" aria-label="Recalculer"><RefreshCw size={15} /></button>
+          {matchIdx && (
+            <button className="btn btn-sm" onClick={fitMatches} disabled={matchIdx.size === 0} title="Cadrer les images trouvées">
+              <Search size={14} /> {matchIdx.size === 0 ? 'Rien trouvé sur la carte' : `Voir les ${matchIdx.size.toLocaleString('fr-FR')} trouvées`}
+            </button>
+          )}
+          <MenuButton label="Zones" icon={<MapPin size={14} />} disabled={zones.length === 0} items={zones.map((z) => ({ label: z.name, hint: z.count.toLocaleString('fr-FR'), onClick: () => goZone(z.k) }))} />
+          <MenuButton
+            label="Plus d'actions"
+            iconOnly
+            icon={<MoreHorizontal size={15} />}
+            items={[
+              { label: 'Tout voir', icon: <Expand size={14} />, onClick: fitAll, disabled: status !== 'ready' },
+              { label: 'Replacer toutes les images', hint: 'après de nombreux ajouts', icon: <RefreshCw size={14} />, onClick: () => void compute(), disabled: status === 'computing' || status === 'loading' },
+            ]}
+          />
         </div>
       </div>
+      {status === 'ready' && <FilterBar />}
 
       <div className="flex min-h-0 flex-1">
       <div ref={wrap} className="relative min-w-0 flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
@@ -957,6 +1013,42 @@ export function MapView() {
       </div>
 
       {menu && <BlockMenu x={menu.x} y={menu.y} blockIds={menu.ids} onClose={() => setMenu(null)} />}
+    </div>
+  )
+}
+
+/** Un bouton qui ouvre une petite liste ; un choix la referme (clic à côté ou Échap aussi). */
+function MenuButton({ label, icon, items, iconOnly = false, disabled = false }: {
+  label: string
+  icon: React.ReactNode
+  items: { label: string; hint?: string; icon?: React.ReactNode; onClick: () => void; disabled?: boolean }[]
+  iconOnly?: boolean
+  disabled?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', down)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [open])
+  return (
+    <div ref={ref} className="relative">
+      <button className={'btn btn-sm' + (iconOnly ? ' w-8 justify-center !px-0' : '')} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined} onClick={() => setOpen((o) => !o)}>
+        {icon}{!iconOnly && <> {label}</>}
+      </button>
+      {open && (
+        <div role="menu" className="form-menu absolute right-0 top-full z-30 mt-1 max-h-[60vh] w-64 overflow-y-auto p-1">
+          {items.map((it) => (
+            <button key={it.label} role="menuitem" disabled={it.disabled} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] disabled:opacity-40" onClick={() => { setOpen(false); it.onClick() }}>
+              {it.icon}<span className="min-w-0 flex-1 truncate">{it.label}</span>{it.hint && <span className="text-xs text-[var(--fg-soft)]">{it.hint}</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

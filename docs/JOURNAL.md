@@ -1660,3 +1660,12 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Une mini-carte en bas à gauche montre toutes les images en points, le cadre bleu de ce qu'on voit, et un point orange sur l'image choisie. Un clic sur la mini-carte y emmène la carte, au même zoom.
 - Vérifié : tsc et 1018 tests. **Pas vu dans l'aperçu**, parce que la carte a besoin des fichiers de la bibliothèque. À regarder dans la bêta.
 - Reste : lot 3 (barre du haut : recherche, filtres, zones, menu ⋯).
+
+## 2026-12-12 — Carte de la bibliothèque, lot 3 : la barre du haut
+- Sous le titre « Carte », on retrouve la même barre de recherche et de filtres que dans « Tout » : recherche (auteur ou ce qu'on voit), couleur, type, format, date. Ce sont les mêmes filtres : ce qui est filtré dans « Tout » l'est aussi sur la carte.
+- Les images qui répondent restent allumées et passent devant leurs voisines. Les autres s'effacent presque entièrement.
+- Le bouton « Voir les N trouvées » cadre les images trouvées. S'il n'y en a aucune, il affiche « Rien trouvé sur la carte ».
+- Le menu « Zones » liste les zones de la carte par ordre alphabétique, avec leur nombre d'images. Un clic y emmène la carte.
+- Le menu « ⋯ » regroupe « Tout voir » et « Replacer toutes les images ».
+- Vérifié : tsc, 1018 tests, et l'ouverture du menu « ⋯ » dans l'aperçu. **La recherche sur la carte et les zones n'ont pas été vues**, parce qu'elles ont besoin des fichiers de la bibliothèque. À regarder dans la bêta.
+- La refonte de la carte (lots 1 à 3) est terminée. Rien n'est envoyé.
