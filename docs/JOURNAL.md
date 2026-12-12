@@ -1731,3 +1731,14 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Plafonds et cotisations sont repliés, avec un résumé sur une ligne ; les plafonds s'ouvrent d'office s'ils approchent du seuil.
 - Calcul « À faire » et « reste à facturer » testés (src/lib/todo.test.ts, 8 tests).
 - Reste : lot 2 (page client), lot 3 (Devis et factures réunis), lot 4 (Encaissements, Tarifs dans Réglages).
+
+## 2026-12-12 — Mon entreprise, lot 2 : une vraie page par client
+- Cliquer sur un client ouvre sa page (plus de petite fenêtre) :
+  - en haut, quatre chiffres : encaissé cette année (et depuis le début), facturé (avoirs déduits), ce qu'il te doit (en rouge s'il y a du retard), devis en attente ;
+  - l'historique complet, du plus récent au plus ancien : devis, factures, paiements reçus, avec leur statut ; filtres Tout / Devis / Factures / Paiements ; un clic ouvre le document ;
+  - à droite, les coordonnées (e-mail cliquable) avec un crayon pour les modifier ;
+  - boutons « + Devis » et « + Facture » : le document est créé avec ce client déjà choisi.
+- La liste des clients montre la ville, l'encaissé de l'année, ce que chacun te doit et la date de la dernière activité.
+- Un nouveau client ouvre directement sa page ; la recherche Ctrl+K ouvre aussi la page du client.
+- Calculs testés (src/lib/clientSummary.test.ts, 4 tests).
+- Reste : lot 3 (Devis et factures réunis), lot 4 (Encaissements, Tarifs dans Réglages).

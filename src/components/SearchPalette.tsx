@@ -121,7 +121,8 @@ export function SearchPalette() {
       const screen = entry.type === 'client' ? 'clients' : 'services'
       if (newTab) openViewTab(screen)
       else show(screen)
-      setEditing({ kind: entry.type, id: entry.id })
+      if (entry.type === 'client') useApp.getState().openClient(entry.id)
+      else setEditing({ kind: entry.type, id: entry.id })
     }
   }
 

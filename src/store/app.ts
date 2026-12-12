@@ -116,7 +116,7 @@ interface AppState {
   addPayment(payment: Payment): Promise<void>
   deletePayment(id: string): Promise<void>
   openInvoice(id: string | null): void
-  createStandardInvoice(): Promise<void>
+  createStandardInvoice(clientId?: string): Promise<void>
   createDepositInvoice(quoteId: string): Promise<void>
   createFinalInvoice(quoteId: string): Promise<void>
   createCredit(invoiceId: string): Promise<void>
@@ -125,7 +125,10 @@ interface AppState {
   deleteDraftInvoice(id: string): Promise<void>
   setCompany(company: Company): void
   openQuote(id: string | null): void
-  createQuote(): Promise<void>
+  /** Fiche client ouverte dans l'écran Clients (null : la liste). */
+  openClientId: string | null
+  openClient(id: string | null): void
+  createQuote(clientId?: string): Promise<void>
   saveQuoteDraft(quote: Quote, lines: QuoteLine[]): Promise<void>
   issueQuote(id: string): Promise<void>
   setQuoteStatus(id: string, status: Exclude<QuoteStatus, 'draft'>): Promise<void>
@@ -353,6 +356,7 @@ export const useApp = create<AppState>((set, get) => ({
   quotes: [],
   quoteLines: [],
   openQuoteId: null,
+  openClientId: null,
   invoices: [],
   invoiceLines: [],
   openInvoiceId: null,
@@ -607,7 +611,7 @@ export const useApp = create<AppState>((set, get) => ({
     const { tabs } = get()
     refOpenedByTab = false // l'onglet d'une image devient un écran : sa vue détail n'est plus liée à l'onglet
     const id = viewTabId(view, view === 'library' ? useLibraryNav.getState().page : undefined)
-    set({ view, tabs: openTab(tabs, id, false), selectedId: null })
+    set({ view, tabs: openTab(tabs, id, false), selectedId: null, ...(view === 'clients' ? { openClientId: null } : {}) })
   },
 
   openViewTab(view, libPage) {
@@ -655,8 +659,10 @@ export const useApp = create<AppState>((set, get) => ({
     set({ payments, invoices: await repo.listInvoices() })
   },
 
-  async createStandardInvoice() {
-    await createDraft(set, get, newStandardInvoice(get().company, todayISO()))
+  async createStandardInvoice(clientId) {
+    const draft = newStandardInvoice(get().company, todayISO())
+    if (clientId) draft.invoice.client_id = clientId
+    await createDraft(set, get, draft)
   },
   async createDepositInvoice(quoteId) {
     const { quotes, quoteLines, company } = get()
@@ -725,10 +731,15 @@ export const useApp = create<AppState>((set, get) => ({
     set({ openQuoteId: id, view: 'quotes' })
   },
 
-  async createQuote() {
+  openClient(id) {
+    set({ openClientId: id, view: 'clients' })
+  },
+
+  async createQuote(clientId) {
     const repo = get().repo
     if (!repo) return
     const quote = newQuote(get().company, todayISO())
+    if (clientId) quote.client_id = clientId
     await repo.saveQuoteDraft(quote, [])
     set((s) => ({ quotes: [quote, ...s.quotes], openQuoteId: quote.id, view: 'quotes' }))
   },
