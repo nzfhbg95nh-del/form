@@ -1639,3 +1639,15 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - La pastille végé du haut ouvre cette section. En « Modifier », la pastille « Version végé » mène directement à la section écrite dans la page.
 - Vu dans l'aperçu : une recette vide (encadré, curseur bien placé) et une recette au poulet (« Pas encore végé » ouvre la section du bas).
 - La refonte de la page recette (lots 1 à 3) est terminée. Rien n'est envoyé.
+
+## 2026-12-12 — Carte de la bibliothèque, lot 1 : la colonne de droite
+- Le panneau ne flotte plus par-dessus la carte : c'est une colonne fixe à droite, de la couleur des panneaux de l'app. La carte prend la place qui reste.
+- Sans image choisie, la colonne affiche « Explorer la carte » et explique comment s'en servir (clic, double-clic, molette, glisser).
+- Avec une image choisie, de haut en bas :
+  - la source, puis le nom (@compte ou tableau), puis « par … » et la date, comme dans le panneau des images. Un clic sur l'image l'ouvre ;
+  - trois boutons écrits en toutes lettres : « Ouvrir », « Ajouter à… », « Voir dans Tout » ;
+  - **Continuer** : les 4 sauts avec leur nom (Similaire, Un peu différent, Mêmes couleurs, Surprends-moi) ;
+  - **Images proches**, avec leur nombre ;
+  - **Mon chemin** : les 12 dernières images visitées (un clic y retourne), un bouton « ← Retour » pour l'image d'avant, et « Effacer le chemin ».
+- Vérifié : tsc et 1018 tests. Dans l'aperçu, la colonne vide s'affiche à côté de la carte. **Pas vu avec une image choisie** : la carte a besoin des fichiers de la bibliothèque, absents de l'aperçu. À regarder dans la bêta.
+- Reste : lot 2 (la carte elle-même), lot 3 (barre du haut).

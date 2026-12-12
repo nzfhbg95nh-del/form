@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Dices, Equal, Expand, ExternalLink, LayoutGrid, Map as MapIcon, Palette, RefreshCw, Shapes, X } from 'lucide-react'
+import { ChevronLeft, Dices, Equal, Expand, ExternalLink, LayoutGrid, Map as MapIcon, Palette, Plus, RefreshCw, Shapes, X } from 'lucide-react'
 import { loadColorIndex, paletteDistance, type ColorIndex } from '@/biblio/lib/colors.ts'
 import { computeMap, loadMap, type MapData } from '@/biblio/lib/mapData.ts'
 import { kmeans2d, labelClusters, mulberry32, nearestByVector, spreadApart } from '@/biblio/lib/mapLayout.ts'
-import { fileUrl, thumbPath } from '@/biblio/lib/media.ts'
+import { fileUrl, formatDate, thumbPath } from '@/biblio/lib/media.ts'
 import { boundsOf, clampZoom, fitView, zoomAt, type View } from '@/biblio/lib/viewMath.ts'
 import { pickStep, STEP_LABELS, type StepKind } from '@/biblio/lib/voyage.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
@@ -22,8 +22,9 @@ const AROUND = 12
 const NEAR_RADIUS = 600
 /** Zoom minimal quand on va sur une image (une vignette fait alors au moins 40 pixels). */
 const MIN_FOCUS_ZOOM = 1
-/** Largeur du panneau de droite (pour cadrer la carte dans la place qui reste). */
-const PANEL_W = 300
+/** Les dernières images visitées montrées dans « Mon chemin ». */
+const TRAIL_SHOWN = 12
+const SOURCE_LABEL = { instagram: 'Instagram', pinterest: 'Pinterest', manual: 'Ajoutée à la main' } as const
 /** Taille (en pixels) à partir de laquelle on charge l'image en grand plutôt que la petite version. */
 const BIG_TILE = 110
 
@@ -185,7 +186,8 @@ export function MapView() {
     if (!P || idxs.length === 0) return null
     const { w, h } = sizeRef.current
     const rect = boundsOf(idxs.map((i) => ({ x: P.x[i] - 20, y: P.y[i] - 20, w: 40, h: 40 })))
-    const room = { w: Math.max(200, w - (withPanel ? PANEL_W + 24 : 0)), h: Math.max(200, h) }
+    void withPanel
+    const room = { w: Math.max(200, w), h: Math.max(200, h) }
     return fitView(rect, room, padding, maxZoom)
   }, [])
 
@@ -283,6 +285,15 @@ export function MapView() {
       return
     }
     focusOn(P.ids[next])
+  }
+
+  /** ← : revient à l'image d'avant dans le chemin (et l'oublie, comme le bouton Précédent d'un navigateur). */
+  const goBack = () => {
+    const t = trailRef.current
+    if (t.length < 2) return
+    const prev = t[t.length - 2]
+    setTrail(t.slice(0, -1))
+    focusOn(prev, true, false)
   }
 
   const focusOnRef = useRef(focusOn)
@@ -691,7 +702,8 @@ export function MapView() {
         </div>
       </div>
 
-      <div ref={wrap} className="relative min-h-0 flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
+      <div className="flex min-h-0 flex-1">
+      <div ref={wrap} className="relative min-w-0 flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
         <canvas
           ref={canvas}
           className="absolute inset-0 h-full w-full"
@@ -746,65 +758,105 @@ export function MapView() {
           </div>
         )}
 
-        {focus && focusBlock && (
-          <div className="absolute right-3 top-3 flex w-[300px] flex-col overflow-hidden rounded-xl border shadow-lg" style={{ background: 'var(--bg)', borderColor: 'var(--border)', bottom: 12 }}>
-            <div className="flex items-center gap-2 border-b px-3 py-2" style={{ borderColor: 'var(--border)' }}>
-              <div className="min-w-0 flex-1 truncate text-sm font-semibold">{label(focus)}</div>
-              <button className="rounded p-1 hover:bg-[var(--bg-hover)]" onClick={() => { setFocus(null); setAround([]) }} aria-label="Fermer"><X size={16} /></button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto p-3">
-              {/* Un cadre de taille fixe : l'image s'y loge sans changer sa hauteur, les boutons dessous ne bougent pas d'une image à l'autre. */}
-              <div className="flex h-56 w-full items-center justify-center overflow-hidden rounded-lg" style={{ background: 'var(--bg-hover)' }}>
-                {thumbOf(focus) && <img src={thumbOf(focus)!} alt="" className="max-h-full max-w-full rounded-md object-contain" draggable={false} />}
+        </div>
+
+        {/* La colonne de droite : l'image regardée, ce qu'on peut en faire, où aller ensuite, et le chemin parcouru. */}
+        <aside className="flex w-[300px] shrink-0 flex-col overflow-y-auto overscroll-contain border-l px-5 py-5 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }} aria-label="Image choisie">
+          {focus && focusBlock ? (
+            <>
+              <div className="flex items-start gap-1">
+                <div className="min-w-0 flex-1">
+                  <div className="settings-hint text-[13px]">{SOURCE_LABEL[focusBlock.source]}</div>
+                  <div className="text-lg font-semibold tracking-tight break-words">{label(focus)}</div>
+                  <div className="settings-hint mt-0.5 flex flex-wrap gap-x-3 text-sm">
+                    {focusBlock.source === 'pinterest' && <span>par {focusBlock.owner}</span>}
+                    {focusBlock.publishedAt && <span>{formatDate(focusBlock.publishedAt)}</span>}
+                  </div>
+                </div>
+                <button className="panel-icon" onClick={() => { setFocus(null); setAround([]) }} aria-label="Fermer" title="Fermer"><X size={16} /></button>
               </div>
-              <div className="mt-3 flex gap-2">
-                <button className="btn flex-1" onClick={() => useGrid.getState().open(focus)}><ExternalLink size={15} /> Ouvrir</button>
-                <button className="btn flex-1" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left - 230, y: r.bottom + 6, ids: [focus] }) }}>Ajouter à…</button>
+              {/* Un cadre de taille fixe : l'image s'y loge sans changer sa hauteur, les boutons dessous ne bougent pas d'une image à l'autre. */}
+              <button className="mt-3 flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg" style={{ background: 'var(--bg-hover)' }} onClick={() => useGrid.getState().open(focus)} title="Ouvrir l'image">
+                {thumbOf(focus) && <img src={thumbOf(focus)!} alt="" className="max-h-full max-w-full rounded-md object-contain" draggable={false} />}
+              </button>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <button className="btn btn-sm" onClick={() => useGrid.getState().open(focus)}><ExternalLink size={14} /> Ouvrir</button>
+                <button className="btn btn-sm" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left - 60, y: r.bottom + 6, ids: [focus] }) }}><Plus size={14} /> Ajouter à…</button>
                 <button
-                  className="btn w-9 shrink-0 justify-center !p-0"
-                  title="Voir dans Tout : la grille défile jusqu'à cette image"
-                  aria-label="Voir dans Tout"
+                  className="btn btn-sm"
+                  title="La grille « Tout » défile jusqu'à cette image"
                   onClick={() => {
                     useGrid.getState().revealInAll(focus)
                     useLibraryNav.getState().go('all')
                     useApp.getState().show('library')
                   }}
                 >
-                  <LayoutGrid size={15} />
+                  <LayoutGrid size={14} /> Voir dans Tout
                 </button>
               </div>
-              {/* Les quatre façons de continuer le voyage : de simples icônes ; le nom s'affiche au survol. */}
-              <div className="mt-3 grid grid-cols-4 gap-2">
+
+              <h3 className="section-title mt-6">Continuer</h3>
+              {/* Les quatre façons de continuer le voyage, avec leur nom. */}
+              <div className="grid grid-cols-2 gap-1.5">
                 {(Object.keys(STEP_LABELS) as StepKind[]).map((k) => {
                   const StepIcon = STEP_ICONS[k]
                   return (
-                    <button key={k} className="btn justify-center" title={STEP_LABELS[k]} aria-label={STEP_LABELS[k]} onClick={() => void step(k)}>
-                      <StepIcon size={18} />
+                    <button key={k} className="btn btn-sm justify-start" onClick={() => void step(k)}>
+                      <StepIcon size={15} className="shrink-0" /> <span className="truncate">{STEP_LABELS[k]}</span>
                     </button>
                   )
                 })}
               </div>
-              <div className="mb-1.5 mt-4 flex items-center justify-between">
-                <div className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>Autour de celle-ci</div>
-              </div>
+
+              <h3 className="section-title mt-6">Images proches <span className="text-sm font-normal text-[var(--fg-soft)]">{around.length}</span></h3>
               <div className="grid grid-cols-3 gap-1.5">
                 {around.map((id) => (
-                  <div
+                  <button
                     key={id}
-                    className="group relative aspect-square cursor-pointer overflow-hidden rounded-md"
+                    className="relative aspect-square overflow-hidden rounded-md"
                     style={{ background: 'var(--bg-hover)' }}
+                    title="Clic : aller à cette image · double-clic : l'ouvrir"
                     onMouseEnter={() => { hoverRef.current = id; dirty.current = true }}
                     onMouseLeave={() => { hoverRef.current = null; dirty.current = true }}
                     onClick={() => focusOn(id)}
                     onDoubleClick={() => useGrid.getState().open(id)}
                   >
                     {thumbOf(id) && <img src={thumbOf(id)!} alt="" className="h-full w-full object-cover" loading="lazy" />}
-                  </div>
+                  </button>
                 ))}
               </div>
+            </>
+          ) : (
+            <div className="text-sm">
+              <div className="text-lg font-semibold tracking-tight">Explorer la carte</div>
+              <p className="settings-hint mt-1">Les images qui se ressemblent sont côte à côte. Clique sur une image pour voir ses voisines et continuer de proche en proche. Double-clic pour l'ouvrir.</p>
+              <p className="settings-hint mt-2">Molette pour zoomer, glisser pour te déplacer.</p>
             </div>
-          </div>
-        )}
+          )}
+
+          {trail.length > 0 && (
+            <>
+              <div className="section-title mt-6">
+                <h3 className="mr-auto">Mon chemin <span className="text-sm font-normal text-[var(--fg-soft)]">{trail.length}</span></h3>
+                <button className="btn btn-sm" disabled={trail.length < 2} onClick={goBack} title="Revenir à l'image d'avant"><ChevronLeft size={14} /> Retour</button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {trail.slice(-TRAIL_SHOWN).reverse().map((id, k) => (
+                  <button
+                    key={`${id}-${k}`}
+                    className={'h-11 w-11 overflow-hidden rounded-md ' + (id === focus ? 'ring-2 ring-[var(--accent)]' : '')}
+                    style={{ background: 'var(--bg-hover)' }}
+                    title={label(id)}
+                    onClick={() => focusOn(id, true, false)}
+                  >
+                    {thumbOf(id) && <img src={thumbOf(id)!} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                  </button>
+                ))}
+              </div>
+              <button className="mt-2 text-xs text-[var(--fg-soft)] hover:text-[var(--fg)]" onClick={() => setTrail(focus ? [focus] : [])}>Effacer le chemin</button>
+            </>
+          )}
+        </aside>
       </div>
 
       {menu && <BlockMenu x={menu.x} y={menu.y} blockIds={menu.ids} onClose={() => setMenu(null)} />}
