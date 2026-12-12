@@ -11,7 +11,7 @@ import { contributionPlan } from '@/lib/contributions'
 import { receivables } from '@/lib/payments'
 import { formatDateFr } from '@/lib/quotes'
 import { findDueTasks } from '@/lib/reminders'
-import { businessTodos, type TodoItem } from '@/lib/todo'
+import { businessTodos, todoText, type TodoItem } from '@/lib/todo'
 import { askConfirm } from '@/lib/confirm'
 import { Figure, FigureStrip, Notice, Screen, ScreenHeader } from '@/components/Screen'
 import { cn } from '@/lib/utils'
@@ -286,31 +286,7 @@ function TodoRow({ item: t, client, number, draftTitle, plan, onOpen, onChase, o
   onAnswer: (status: 'accepted' | 'refused') => void
 }) {
   const Icon = ICONS[t.kind]
-  const urgent = (t.kind === 'late_invoice' && t.chase) || (t.kind === 'declaration' && t.days <= 7)
-  let title = ''
-  let detail = ''
-  switch (t.kind) {
-    case 'late_invoice':
-      title = `Facture ${number} impayée`
-      detail = `${client}, en retard de ${t.days} j`
-      break
-    case 'declaration':
-      title = `Déclarer ${plan.toDeclare?.label ?? ''} à l'URSSAF`
-      detail = `Avant le ${formatDateFr(plan.toDeclare?.deadline ?? '')}, dans ${t.days} j`
-      break
-    case 'quote_to_bill':
-      title = `Devis ${number} accepté, à facturer`
-      detail = `${client}, reste ${formatEuros(t.amountCents)} à facturer`
-      break
-    case 'draft_invoice':
-      title = 'Brouillon de facture à émettre'
-      detail = [client, draftTitle].filter(Boolean).join(', ')
-      break
-    case 'quote_waiting':
-      title = `Devis ${number} sans réponse`
-      detail = `${client}, envoyé il y a ${t.days} j`
-      break
-  }
+  const { title, detail, urgent } = todoText(t, { client, number, draftTitle, declare: plan.toDeclare, formatEuros, formatDate: formatDateFr })
   return (
     <li className="group flex items-center gap-3 border-b border-[var(--border)] py-2 last:border-b-0">
       <Icon size={16} className={cn('shrink-0', urgent ? 'text-danger' : 'text-[var(--fg-muted)]')} />

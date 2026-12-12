@@ -203,7 +203,7 @@ export function CollectionsView({ onOpen }: { onOpen: (c: CollectionCard) => voi
           <>
             <Section
               title="Mes collections"
-              empty={searching ? undefined : 'Aucune pour l\'instant. Crée-en une avec « Nouvelle collection », ou fais un clic droit sur une image : « Ajouter à… ».'}
+              empty={searching ? undefined : 'Aucune pour l\'instant. Crée-en une avec « + », ou clic droit sur une image › « Ajouter à… ».'}
               cards={sections.mine}
               thumbsDir={thumbsDir}
               onOpen={onOpen}

@@ -4,7 +4,7 @@ import type { ContributionPlan } from './contributions'
 import { creditFromInvoice, depositFromQuote, finalFromQuote, newInvoiceLine, newStandardInvoice } from './invoices'
 import { newPayment } from './payments'
 import { newLine, newQuote } from './quotes'
-import { businessTodos, remainingToBillCents } from './todo'
+import { businessTodos, remainingToBillCents, todoText } from './todo'
 import type { Invoice, InvoiceLine, Quote, QuoteLine } from './types'
 
 const company = { ...defaultCompany(), siret: '73282932000074' }
@@ -114,5 +114,18 @@ describe('liste « À faire »', () => {
 
     const relaxed = businessTodos({ ...base, quotes: [q], quoteLines: lines, plan: { ...plan, daysLeft: 20 } })
     expect(relaxed.map((t) => t.kind)).toEqual(['quote_to_bill', 'declaration'])
+  })
+})
+
+describe('todoText', () => {
+  const ctx = { client: 'Studio Marcel', number: 'F-2026-014', formatEuros: (c: number) => `${c / 100} €`, formatDate: (d: string) => d }
+  it('facture en retard à relancer : urgente', () => {
+    const r = todoText({ kind: 'late_invoice', id: 'i', clientId: 'c', amountCents: 45000, days: 9, chase: true, rank: 1 }, ctx)
+    expect(r).toEqual({ title: 'Facture F-2026-014 impayée', detail: 'Studio Marcel, en retard de 9 j', urgent: true })
+  })
+  it('devis à facturer : montant restant dans le détail', () => {
+    const r = todoText({ kind: 'quote_to_bill', id: 'q', clientId: 'c', amountCents: 168000, days: 0, next: 'final', rank: 2 }, { ...ctx, number: 'D-2026-004' })
+    expect(r.detail).toBe('Studio Marcel, reste 1680 € à facturer')
+    expect(r.urgent).toBe(false)
   })
 })

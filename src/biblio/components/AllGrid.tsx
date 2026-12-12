@@ -331,7 +331,7 @@ export function AllGrid({ active, onBack }: { active: boolean; onBack: () => voi
             )}
             {aiPending > 0 && imageSearch.ids !== null && (
               <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                {nf.format(aiPending)} image{aiPending > 1 ? 's' : ''} pas encore analysée{aiPending > 1 ? 's' : ''} par l'IA : elle{aiPending > 1 ? 's' : ''} ne peu{aiPending > 1 ? 'vent' : 't'} pas encore apparaître ici. L'analyse se fait toute seule (Réglages &gt; Bibliothèque &gt; IA).
+                {nf.format(aiPending)} image{aiPending > 1 ? 's' : ''} pas encore analysée{aiPending > 1 ? 's' : ''} : elle{aiPending > 1 ? 's' : ''} apparaîtr{aiPending > 1 ? 'ont' : 'a'} ici une fois l'analyse finie.
               </div>
             )}
           </div>

@@ -115,7 +115,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
       <button className="btn" onClick={onBack}><ChevronLeft size={15} /> Réglages</button>
       <h1 className="mt-4 text-3xl font-bold">Doublons</h1>
       <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
-        Form cherche les images en double dans ta bibliothèque. Rien n'est supprimé sans ton accord : à la fin, les images que tu as choisies partent dans la <b>Corbeille Windows</b>, où tu peux les récupérer.
+        Form repère les images en double. Rien n'est supprimé sans ton accord, et ce que tu supprimes va dans la <b>Corbeille Windows</b>.
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">

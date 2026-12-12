@@ -111,3 +111,23 @@ export function businessTodos(input: TodoInput): TodoItem[] {
 
   return items.sort((a, b) => a.rank - b.rank || b.amountCents - a.amountCents)
 }
+
+/** Les deux lignes de texte d'une chose à faire (titre et détail), identiques sur l'Accueil et la Vue d'ensemble. */
+export function todoText(
+  t: TodoItem,
+  ctx: { client: string; number: string; draftTitle?: string; declare?: { label: string; deadline: string } | null; formatEuros: (c: number) => string; formatDate: (iso: string) => string },
+): { title: string; detail: string; urgent: boolean } {
+  const urgent = (t.kind === 'late_invoice' && !!t.chase) || (t.kind === 'declaration' && t.days <= 7)
+  switch (t.kind) {
+    case 'late_invoice':
+      return { urgent, title: `Facture ${ctx.number} impayée`, detail: `${ctx.client}, en retard de ${t.days} j` }
+    case 'declaration':
+      return { urgent, title: `Déclarer ${ctx.declare?.label ?? ''} à l'URSSAF`, detail: `Avant le ${ctx.formatDate(ctx.declare?.deadline ?? '')}, dans ${t.days} j` }
+    case 'quote_to_bill':
+      return { urgent, title: `Devis ${ctx.number} accepté, à facturer`, detail: `${ctx.client}, reste ${ctx.formatEuros(t.amountCents)} à facturer` }
+    case 'draft_invoice':
+      return { urgent, title: 'Brouillon de facture à émettre', detail: [ctx.client, ctx.draftTitle].filter(Boolean).join(', ') }
+    case 'quote_waiting':
+      return { urgent, title: `Devis ${ctx.number} sans réponse`, detail: `${ctx.client}, envoyé il y a ${t.days} j` }
+  }
+}

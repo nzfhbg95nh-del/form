@@ -1786,3 +1786,9 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Barre latérale : « Récentes » perd sa petite horloge, pour ressembler aux autres titres (Favoris, Pages) et ne plus avoir l'air d'une liste à part.
 - Écrans vides et chargements unifiés (icône, phrase, conseil) : Corbeille des images, Doublons, Tri, galerie des Recettes (« Pas encore de recette » + où cliquer), chargement de la table Ciqual.
 - Reste : lot D (petites améliorations).
+
+## 2026-12-12 — Tour complet de l'appli, lot D : petites améliorations
+- Accueil : le widget « Résumé de l'activité » (qui répétait les chiffres de la Vue d'ensemble) devient « Mon entreprise : à faire » : les 4 choses les plus urgentes (facture à relancer, devis à facturer, devis sans réponse, déclaration URSSAF), un clic ouvre la facture ou le devis, et un lien vers la Vue d'ensemble avec ce qui reste à encaisser.
+- Le texte de chaque « chose à faire » est écrit à un seul endroit (`todoText`, testé), identique sur l'Accueil et la Vue d'ensemble.
+- Textes d'aide raccourcis : Doublons, images pas encore analysées par l'IA, collections vides.
+- Le tour de l'appli (lots A à D) est terminé.

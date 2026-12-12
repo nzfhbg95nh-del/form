@@ -3,22 +3,21 @@ import { AlertCircle, ArrowDown, ArrowUp, CalendarDays, ChefHat, History, ImageP
 import { Icon } from '@/components/Icon'
 import { InspirationWidget, LateInvoicesWidget, MemoriesWidget, QuickDropWidget, RecentBoardsWidget, RecipeOfDayWidget, TriageWidget } from '@/components/HomeWidgets'
 import { todayISO } from '@/lib/backup'
-import { formatEuros } from '@/lib/business'
-import { collectedForMonth, collectedForYear, pendingQuotes, yearMonthOf } from '@/lib/dashboard'
+import { clientDisplayName, formatEuros } from '@/lib/business'
 import {
   addWidget, databaseRows, favoritePages, greeting, moveWidget, parseWidgets, recentPages, removeWidget, reorderWidget, serializeWidgets, toggleHalf, WIDGET_TYPES,
   type Widget, type WidgetType,
 } from '@/lib/home'
 import { lastEditText, displayTitle } from '@/lib/lastEdit'
 import { isoDate, monthGrid, parseSchema } from '@/lib/database'
-import { upcomingDeadlines } from '@/lib/contributions'
+import { contributionPlan, upcomingDeadlines } from '@/lib/contributions'
+import { businessTodos, todoText } from '@/lib/todo'
 import { cleanTime, collectEvents, groupByDate, KIND_LABELS, shiftIso, upcomingByDate, weekDays, type CalendarEvent, type CalendarKind } from '@/lib/homeCalendar'
 import { receivables } from '@/lib/payments'
 import { formatDateFr } from '@/lib/quotes'
 import { findDueTasks } from '@/lib/reminders'
 import type { ObjectRow } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { Figure, FigureStrip } from '@/components/Screen'
 import { useApp } from '@/store/app'
 
 const SETTING = 'home_widgets'
@@ -251,9 +250,8 @@ function CalendarWidget() {
 }
 
 function WidgetBody({ widget }: { widget: Widget }) {
-  const { objects, payments, invoices, invoiceLines, quotes, quoteLines, select, show } = useApp()
+  const { objects, payments, invoices, invoiceLines, quotes, quoteLines, clients, company, select, show, openInvoice, openQuote } = useApp()
   const today = todayISO()
-  const { year, month } = yearMonthOf(today)
   const none = (text: string) => <p className="text-sm text-[var(--fg-muted)]">{text}</p>
 
   if (widget.type === 'recents') {
@@ -265,18 +263,45 @@ function WidgetBody({ widget }: { widget: Widget }) {
     return pages.length === 0 ? none('Clique sur l’étoile en haut d’une page pour l’ajouter ici.') : <div className="flex flex-wrap gap-3">{pages.map((p) => <PageCard key={p.id} page={p} />)}</div>
   }
   if (widget.type === 'summary') {
+    // Les chiffres vivent dans la Vue d'ensemble ; ici, seulement ce qui demande une action.
+    const plan = contributionPlan(payments, today, {
+      ratePercent: company.contributionRatePercent,
+      liberatory: company.liberatoryTax,
+      liberatoryRatePercent: company.liberatoryRatePercent,
+      period: company.contributionPeriod,
+    })
+    const todos = businessTodos({ quotes, quoteLines, invoices, invoiceLines, payments, plan, today, reminderAfterDays: company.reminderAfterDays })
     const due = receivables(invoices, invoiceLines, payments, today).reduce((s, r) => s + r.remaining, 0)
-    const waiting = pendingQuotes(quotes, quoteLines)
-    const cells: { label: string; value: string; hint?: string; view: 'payments' | 'documents' }[] = [
-      { label: 'Encaissé ce mois-ci', value: formatEuros(collectedForMonth(payments, year, month)), view: 'payments' },
-      { label: `Encaissé en ${year}`, value: formatEuros(collectedForYear(payments, year)), view: 'payments' },
-      { label: 'À encaisser', value: formatEuros(due), view: 'payments' },
-      { label: 'Devis en attente', value: String(waiting.waiting), hint: waiting.waiting > 0 ? formatEuros(waiting.waitingCents) : undefined, view: 'documents' },
-    ]
+    const clientName = (id: string | null) => {
+      const c = id ? clients.find((x) => x.id === id) : undefined
+      return c ? clientDisplayName(c) : 'Sans client'
+    }
     return (
-      <FigureStrip>
-        {cells.map((c) => <Figure key={c.label} label={c.label} value={c.value} hint={c.hint} onClick={() => show(c.view)} />)}
-      </FigureStrip>
+      <div>
+        {todos.length === 0 && none('Rien à faire côté entreprise : tout est à jour.')}
+        {todos.slice(0, 4).map((t) => {
+          const number = t.kind === 'late_invoice' || t.kind === 'draft_invoice' ? invoices.find((i) => i.id === t.id)?.number ?? '' : quotes.find((q) => q.id === t.id)?.number ?? ''
+          const draftTitle = t.kind === 'draft_invoice' ? invoices.find((i) => i.id === t.id)?.title ?? '' : ''
+          const { title, detail, urgent } = todoText(t, { client: clientName(t.clientId), number, draftTitle, declare: plan.toDeclare, formatEuros, formatDate: formatDateFr })
+          const open = () => {
+            if (t.kind === 'declaration') show('dashboard')
+            else if (t.kind === 'late_invoice' || t.kind === 'draft_invoice') openInvoice(t.id)
+            else openQuote(t.id)
+          }
+          return (
+            <button key={`${t.kind}-${t.id}`} onClick={open} className="flex w-full items-center gap-3 rounded px-2 py-1.5 text-left hover:bg-[var(--bg-hover)]">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm">{title}</span>
+                <span className={cn('block truncate text-xs', urgent ? 'text-danger' : 'text-[var(--fg-muted)]')}>{detail}</span>
+              </span>
+              {t.kind !== 'quote_to_bill' && t.amountCents > 0 && <span className="shrink-0 text-sm tabular-nums">{formatEuros(t.amountCents)}</span>}
+            </button>
+          )
+        })}
+        <button onClick={() => show('dashboard')} className="mt-1 px-2 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)] hover:underline">
+          {todos.length > 4 ? `Voir les ${todos.length} choses à faire` : 'Ouvrir la Vue d’ensemble'}{due > 0 ? ` · ${formatEuros(due)} à encaisser` : ''}
+        </button>
+      </div>
     )
   }
   if (widget.type === 'tasks') {
