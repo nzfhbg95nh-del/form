@@ -208,10 +208,10 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
  * La page « Recettes » : d'abord la liste des catégories (avec leur emoji), puis, dans une catégorie, la galerie de ses recettes
  * (photo + titre). Un clic sur une carte ouvre la recette. « Sans catégorie » se règle comme les autres lignes.
  */
-type Section = 'recettes' | 'plan'
+type Section = 'accueil' | 'recettes' | 'plan'
 // L'onglet ouvert reste le même quand on revient d'une recette (le temps que l'app est ouverte).
-let lastSection: Section = 'recettes'
-const SECTIONS: [Section, string][] = [['recettes', 'Cuisine'], ['plan', 'Ma semaine']]
+let lastSection: Section = 'accueil'
+const SECTIONS: [Section, string][] = [['accueil', 'Accueil'], ['recettes', 'Recettes'], ['plan', 'Ma semaine']]
 
 /** Les onglets de la cuisine, toujours en haut de la page Recettes. */
 function KitchenTabs({ section, onChange }: { section: Section; onChange: (s: Section) => void }) {
@@ -316,24 +316,31 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
     }
   }
 
-  if (section !== 'recettes') return (
+  // ── Accueil : la saison, les idées du jour et les meal preps ──
+  if (section === 'accueil') return (
+    <div className="px-6 py-8">
+      {tabs}
+      <h1 className="py-1 text-3xl font-bold leading-[1.3]">Accueil</h1>
+      <p className="mb-6 text-sm text-[var(--fg-soft)]">{(() => { const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1) })()}</p>
+      <KitchenHome rows={rows} onGo={() => setSection('plan')} />
+    </div>
+  )
+
+  if (section === 'plan') return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="px-6 pt-8">{tabs}</div>
       <WeekPlanner rows={rows} />
     </div>
   )
 
-  // ── Accueil des recettes : la liste des catégories ──
+  // ── Recettes : toutes les recettes, en galerie avec leurs photos ──
   return (
     <div className="px-6 py-8">
       {tabs}
-      <div className="mb-1 flex flex-wrap items-center gap-3">
-        <h1 className="flex-1 py-1 text-3xl font-bold leading-[1.3]">Cuisine</h1>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="flex-1 py-1 text-3xl font-bold leading-[1.3]">Recettes</h1>
         <button className="btn btn-primary" onClick={() => setChoosing(true)}><Plus size={15} /> Nouvelle recette</button>
       </div>
-      <p className="mb-6 text-sm text-[var(--fg-soft)]">{(() => { const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1) })()}</p>
-
-      <KitchenHome rows={rows} onGo={() => setSection('plan')} />
 
       {managing && (
         <div className="fixed inset-0 z-[45] flex items-start justify-center form-overlay pt-[10vh]" onMouseDown={() => setManaging(false)}>
@@ -444,9 +451,9 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
         </div>
       )}
 
-      <section aria-label="Mes recettes">
+      <section aria-label="Toutes les recettes">
         <div className="section-title flex-wrap">
-          <h2>Mes recettes</h2>
+          <h2>Toutes les recettes</h2>
           <span className="text-sm font-normal text-[var(--fg-soft)]">{gallery.length}{gallery.length !== rows.length ? ` / ${rows.length}` : ''}</span>
         </div>
         {/* Les catégories en pastilles : un clic n'affiche que celle-là ; « Gérer » pour les renommer, les ranger, en créer. */}

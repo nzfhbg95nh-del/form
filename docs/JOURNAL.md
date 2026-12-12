@@ -1669,3 +1669,9 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Le menu « ⋯ » regroupe « Tout voir » et « Replacer toutes les images ».
 - Vérifié : tsc, 1018 tests, et l'ouverture du menu « ⋯ » dans l'aperçu. **La recherche sur la carte et les zones n'ont pas été vues**, parce qu'elles ont besoin des fichiers de la bibliothèque. À regarder dans la bêta.
 - La refonte de la carte (lots 1 à 3) est terminée. Rien n'est envoyé.
+
+## 2026-12-12 — Cuisine : trois onglets Accueil, Recettes, Ma semaine
+- À la demande de Victor, l'écran Cuisine est de nouveau séparé en trois onglets : **Accueil**, **Recettes**, **Ma semaine**.
+- **Accueil** (ouvert par défaut) : la date, la saison, la cueillette, les idées du jour et les meal preps.
+- **Recettes** : le bouton « Nouvelle recette », les catégories en pastilles, la recherche et la galerie « Toutes les recettes » avec les photos, puis les Notes rapides repliées.
+- Vu dans l'aperçu : les trois onglets, Accueil sans la galerie, Recettes avec la galerie.
