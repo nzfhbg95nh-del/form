@@ -30,7 +30,22 @@ const ENTRY_MIME = 'application/x-form-plan-entry'
 /** Victor cuisine pour lui seul : un repas ajouté compte 1 personne (réglable repas par repas). */
 const DEFAULT_PEOPLE = 1
 
-export type PlannerTab = 'plan' | 'nutrition'
+export type PlannerTab = 'plan'
+
+/** Une section repliable en bas de « Ma semaine » ; ouverte ou fermée, elle le reste d'une visite à l'autre. */
+function Fold({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  const key = `form-week-fold-${id}`
+  const [open, setOpen] = useState(() => localStorage.getItem(key) === '1')
+  const toggle = () => setOpen((v) => { try { localStorage.setItem(key, v ? '0' : '1') } catch { /* sans importance */ } return !v })
+  return (
+    <section className="mb-2" aria-label={title}>
+      <button className="section-title w-full text-left" aria-expanded={open} onClick={toggle}>
+        <ChevronRight size={16} className="transition-transform" style={{ transform: open ? 'rotate(90deg)' : undefined }} /> {title}
+      </button>
+      {open && <div className="pb-4">{children}</div>}
+    </section>
+  )
+}
 
 /**
  * Le planning des repas de la semaine : 7 jours × midi / soir. On y glisse les recettes de la colonne de gauche (ou « + » dans une case),
@@ -46,9 +61,9 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
   const [picker, setPicker] = useState<{ day: number; meal: Meal; x: number; y: number } | null>(null)
   const [over, setOver] = useState<string | null>(null)
   void onTab
+  void tab
   // La séance de cuisine et « Mes meal preps » se déplient à la demande.
   const [showSession, setShowSession] = useState(false)
-  const [showMine, setShowMine] = useState(false)
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
 
   // Lecture une fois ; les repas dont la recette a été supprimée sont retirés.
@@ -183,9 +198,6 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
         <button className="btn" onClick={() => void clear()} disabled={stats.meals === 0} aria-label="Vider" title="Vider"><Trash2 size={14} /></button>
       </div>
 
-      {tab === 'nutrition' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto"><NutritionView plan={plan} week={week} byId={byId} rows={rows} /></div>
-      ) : (
       <div className="min-h-0 flex-1 overflow-y-auto">
         {/* La grille : 7 jours × midi / soir. */}
         <div className="overflow-x-auto pb-1">
@@ -249,14 +261,19 @@ export function WeekPlanner({ rows, tab, onTab }: { rows: ObjectRow[]; tab: Plan
           </section>
         </div>
 
-        <section className="mt-6" aria-label="Mes meal preps">
-          <button className="section-title w-full text-left" aria-expanded={showMine} onClick={() => setShowMine((v) => !v)}>
-            <ChevronRight size={16} className="transition-transform" style={{ transform: showMine ? 'rotate(90deg)' : undefined }} /> Mes meal preps
-          </button>
-          {showMine && <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => applyIdea(ids, people)} />}
-        </section>
+        {/* Repliés en bas : on les ouvre quand on en a besoin (Form se souvient de ce qui est ouvert). */}
+        <div className="mt-6">
+          <Fold id="nutrition" title="Bilan nutrition de la semaine">
+            <NutritionView plan={plan} week={week} byId={byId} rows={rows} only="bilan" />
+          </Fold>
+          <Fold id="journal" title="Ce que j’ai mangé">
+            <NutritionView plan={plan} week={week} byId={byId} rows={rows} only="suivi" />
+          </Fold>
+          <Fold id="preps" title="Mes meal preps">
+            <MyMealPreps rows={rows} byId={byId} onUse={(ids, people) => applyIdea(ids, people)} />
+          </Fold>
+        </div>
       </div>
-      )}
 
       {picker && (() => {
         // Les plats proposés pour ce repas : de saison, une autre protéine que le reste de la journée, des ingrédients déjà achetés.

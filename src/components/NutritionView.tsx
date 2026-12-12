@@ -45,10 +45,11 @@ const LEVEL: Record<Advice['level'], { icon: React.ReactNode; color: string }> =
  * Nutrition de la semaine : le bilan des repas du planning (une personne, midi + soir) avec des conseils pour une alimentation sans viande,
  * et le suivi quotidien (ce qu'on a vraiment mangé, écrit librement). Repères adultes ANSES / EFSA : pas un avis médical.
  */
-export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week: string; byId: Map<string, ObjectRow>; rows: ObjectRow[] }) {
+export function NutritionView({ plan, week, byId, rows, only }: { plan: MealPlan; week: string; byId: Map<string, ObjectRow>; rows: ObjectRow[]; /** Une seule partie, sans onglets (dans « Ma semaine »). */ only?: 'bilan' | 'suivi' }) {
   const repo = useApp((s) => s.repo)
   const select = useApp((s) => s.select)
-  const [part, setPart] = useState<'bilan' | 'suivi'>('bilan')
+  const [chosen, setPart] = useState<'bilan' | 'suivi'>('bilan')
+  const part = only ?? chosen
   const [index, setIndex] = useState<FoodIndex | null>(null)
   const [manual, setManual] = useState<Record<string, number | null>>({})
   const [journal, setJournal] = useState<Record<string, string>>({})
@@ -104,7 +105,7 @@ export function NutritionView({ plan, week, byId, rows }: { plan: MealPlan; week
   const kcalRef = REFERENCES[0]
   const dayPct = today.totals.kcal !== undefined ? Math.round((today.totals.kcal / kcalRef.daily) * 100) : 0
 
-  const tabs = (
+  const tabs = only ? null : (
     <TabRail className="mb-4" label="Nutrition" items={[{ id: 'bilan', label: 'Bilan de la semaine' }, { id: 'suivi', label: 'Suivi quotidien' }]} value={part} onChange={setPart} />
   )
 

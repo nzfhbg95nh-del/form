@@ -211,7 +211,7 @@ function CategoryChooser({ categories, cover, onCover, onPick, onCreate, onClose
 type Section = 'recettes' | PlannerTab
 // L'onglet ouvert reste le même quand on revient d'une recette (le temps que l'app est ouverte).
 let lastSection: Section = 'recettes'
-const SECTIONS: [Section, string][] = [['recettes', 'Cuisine'], ['plan', 'Ma semaine'], ['nutrition', 'Nutrition']]
+const SECTIONS: [Section, string][] = [['recettes', 'Cuisine'], ['plan', 'Ma semaine']]
 
 /** Les onglets de la cuisine, toujours en haut de la page Recettes. */
 function KitchenTabs({ section, onChange }: { section: Section; onChange: (s: Section) => void }) {

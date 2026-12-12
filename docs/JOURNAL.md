@@ -1590,3 +1590,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Les Notes rapides sont en bas de l'écran et se replient (Form se souvient si elles sont ouvertes).
 - Vu dans l'aperçu avec 4 fausses recettes : écran complet, pastilles et galerie.
 - Reste : lot 5 (Nutrition intégrée à Ma semaine), puis lot 6 (nettoyage).
+
+## 2026-12-12 — Cuisine repensée, lot 5 : la nutrition dans Ma semaine
+- L'onglet Nutrition est retiré. Il reste deux onglets : **Cuisine** et **Ma semaine**.
+- En bas de Ma semaine, trois sections repliables : « Bilan nutrition de la semaine » (les jauges et les conseils), « Ce que j'ai mangé » (le journal du jour) et « Mes meal preps ». Form se souvient de celles qui sont ouvertes.
+- Les données ne changent pas : le journal, les correspondances Ciqual et les meal preps enregistrés se relisent comme avant.
+- Vu dans l'aperçu : le bilan se déplie sous la grille, avec ses jauges et ses conseils.
+- Reste : lot 6 (nettoyage de l'ancien code).
