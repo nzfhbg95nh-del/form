@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Check, Play, Sparkles, Trash2, Undo2, X } from 'lucide-react'
+import { EmptyState, LoadingState } from '@/components/States'
 import { loadTriage, markTriaged, triagePlan, type TriagePost } from '@/biblio/lib/triage.ts'
 import { restoreBlocks, restoreFiles, trashBlocks, trashFiles } from '@/biblio/lib/trash.ts'
 import { fileUrl, originalPath, thumbPath } from '@/biblio/lib/media.ts'
@@ -167,9 +168,9 @@ function TriageScreen() {
 
       <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
         {posts === null ? (
-          <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Ouverture…</p>
+          <LoadingState label="Ouverture…" />
         ) : posts.length === 0 ? (
-          <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Rien de nouveau à trier.</p>
+          <EmptyState icon={<Check size={24} />} title="Rien de nouveau à trier" />
         ) : (
           posts.map((p, pi) => {
             const gone = p.files.filter((f) => removed.has(f.rel)).length

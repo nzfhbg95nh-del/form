@@ -3,6 +3,7 @@ import { TabRail } from '@/components/TabRail'
 import { FilterChips, SearchField, SearchFilterBar } from '@/components/SearchFilters'
 import { SegmentedBar } from '@/components/SettingsUi'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, MoreHorizontal, PenLine, Plus, Smile, Trash2, X } from 'lucide-react'
+import { EmptyState } from '@/components/States'
 import { WeekPlanner } from '@/components/WeekPlanner'
 import { KitchenHome } from '@/components/KitchenHome'
 import { Icon } from '@/components/Icon'
@@ -487,7 +488,7 @@ export function RecipesView({ db, schema }: { db: ObjectRow; schema: Schema }) {
         <div className="grid items-start gap-x-5 gap-y-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
           {gallery.map((row) => card(row, true))}
         </div>
-        {gallery.length === 0 && <p className="mt-4 text-sm text-[var(--fg-soft)]">{rows.length === 0 ? 'Pas encore de recette.' : 'Aucune recette ne correspond.'}</p>}
+        {gallery.length === 0 && <EmptyState title={rows.length === 0 ? 'Pas encore de recette' : 'Aucune recette ne correspond'} hint={rows.length === 0 ? 'Crée ta première recette avec « Nouvelle recette », en haut.' : 'Essaie un autre mot ou enlève un filtre.'} />}
       </section>
 
       <QuickNotes db={db} />

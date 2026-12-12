@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Trash2 } from 'lucide-react'
+import { EmptyState } from '@/components/States'
 import {
   deletionPlan, defaultChoices, DEFAULT_DISTANCE, DISTANCES, inCarousel, scanDuplicates, wastedBytes, type DupeGroup, type DupeMember, type DupeMode, type ScanProgress,
 } from '@/biblio/lib/dupes.ts'
@@ -132,7 +133,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
       </div>
       {error && <p className="mt-4 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
 
-      {groups && groups.length === 0 && <p className="mt-8 text-sm" style={{ color: 'var(--fg-muted)' }}>Aucun doublon trouvé.</p>}
+      {groups && groups.length === 0 && <EmptyState title="Aucun doublon trouvé" hint="Chaque image de ta bibliothèque est unique." />}
       {groups && groups.length > 0 && (
         <>
           <p className="mt-6 text-sm">

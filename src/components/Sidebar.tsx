@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlockMove } from '@/store/blockMove'
 import {
-  Banknote, CheckSquare, ChefHat, ChevronDown, FileSignature, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, FolderOpen, ChevronRight, Clock, Database, FileText, MoreHorizontal, Moon, Pin, Plus, Search, Settings, Sun, Trash2, Users, Home, RotateCw } from 'lucide-react'
+  Banknote, CheckSquare, ChefHat, ChevronDown, FileSignature, Images, LayoutDashboard, LayoutGrid, Map as MapIcon, FolderOpen, ChevronRight, Database, FileText, MoreHorizontal, Moon, Pin, Plus, Search, Settings, Sun, Trash2, Users, Home, RotateCw } from 'lucide-react'
 import { LibraryStatus } from '@/biblio/components/LibraryStatus'
 import { recentBoards } from '@/biblio/lib/moodboardList'
 import { useGrid } from '@/biblio/store/grid'
@@ -420,7 +420,7 @@ export function Sidebar() {
 
         {recents.length > 0 && (
           <>
-            <CollapsibleLabel id="recents" collapsed={!!collapsed.recents} toggle={toggleSection}><span className="inline-flex items-center gap-1"><Clock size={11} /> Récentes</span></CollapsibleLabel>
+            <CollapsibleLabel id="recents" collapsed={!!collapsed.recents} toggle={toggleSection}>Récentes</CollapsibleLabel>
             {!collapsed.recents && recents.map((p) => <ShortcutItem key={p.id} page={p} />)}
           </>
         )}

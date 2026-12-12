@@ -1780,3 +1780,9 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Le rouge « en dur » (une trentaine d'endroits : Réglages, Bibliothèque, aide…) suit maintenant le thème.
 - Messages d'erreur des devis, factures et de l'import Notion : même bandeau que partout.
 - Reste : lot C (corrections), lot D (améliorations).
+
+## 2026-12-12 — Tour complet de l'appli, lot C : corrections
+- Recettes « vides » : vérifié, l'écran s'affiche bien (c'était un chargement lent dans l'aperçu navigateur), rien à corriger.
+- Barre latérale : « Récentes » perd sa petite horloge, pour ressembler aux autres titres (Favoris, Pages) et ne plus avoir l'air d'une liste à part.
+- Écrans vides et chargements unifiés (icône, phrase, conseil) : Corbeille des images, Doublons, Tri, galerie des Recettes (« Pas encore de recette » + où cliquer), chargement de la table Ciqual.
+- Reste : lot D (petites améliorations).

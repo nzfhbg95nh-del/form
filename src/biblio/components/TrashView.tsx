@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ChevronLeft, RotateCcw, Trash2, X } from 'lucide-react'
+import { EmptyState } from '@/components/States'
 import { fileUrl, originalPath, thumbPath } from '@/biblio/lib/media.ts'
 import { loadTrash, type TrashedItem } from '@/biblio/lib/trash.ts'
 import { splitTrashSelection } from '@/biblio/lib/trashPlan.ts'
@@ -98,7 +99,7 @@ export function TrashView({ onBack }: { onBack?: () => void }) {
       </p>
 
       {items === null ? null : items.length === 0 ? (
-        <p className="mt-8 text-sm" style={muted}>Aucune image dans la corbeille.</p>
+        <EmptyState icon={<Trash2 size={24} />} title="Aucune image dans la corbeille" />
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-2">

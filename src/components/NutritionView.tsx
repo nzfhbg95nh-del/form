@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, ListPlus } from 'lucide-react'
+import { LoadingState } from '@/components/States'
 import { getFoodIndex, NUTRITION_MATCHES_SETTING, parseMatches } from '@/components/RecipeNutritionPanel'
 import { parseContent } from '@/lib/content'
 import { parseValues } from '@/lib/database'
@@ -104,7 +105,7 @@ export function NutritionView({ plan, week, byId, rows, only }: { plan: MealPlan
   const dayPct = today.totals.kcal !== undefined ? Math.round((today.totals.kcal / kcalRef.daily) * 100) : 0
 
 
-  if (!index) return <div className="max-w-4xl"><p className="text-sm text-[var(--fg-soft)]">Chargement de la table Ciqual…</p></div>
+  if (!index) return <LoadingState label="Chargement de la table Ciqual…" />
 
   if (part === 'suivi') {
     return (
