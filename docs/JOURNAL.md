@@ -1797,3 +1797,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Accueil : Victor préférait l'ancien « Résumé de l'activité ». Les 4 cartes (encaissé ce mois-ci, encaissé dans l'année, à encaisser, devis en attente) et le grand « Bonsoir » sont revenus tels qu'avant. « Mon entreprise : à faire » reste disponible comme bloc facultatif (Personnaliser > ajouter un widget).
 - Barre latérale : clic droit sur un moodboard (et sur les favoris et pages récentes) ouvre le menu : favoris, renommer (directement dans la barre), dupliquer, exporter en fichier, exporter les images, corbeille, nouvel onglet, aperçu latéral. Pour un moodboard, « Épingler » et « Déplacer vers… » sont masqués (ils n'ont pas de sens ici).
 - Pages : espacement façon Notion. Entrée (nouveau bloc) laisse un peu d'air (3 px au-dessus et en dessous de chaque paragraphe, liste ou case à cocher, + 1 px entre blocs), Maj+Entrée (retour à la ligne dans le même bloc) reste serré. Avant, les deux donnaient le même écart.
+
+## 2026-12-16 — Protéger le compte Instagram de Victor (restrictions signalées)
+- Causes probables : Form faisait ses demandes 2 à 3 fois plus vite que le rythme par défaut de gallery-dl pour Instagram (2 à 5 s au lieu de 6 à 12 s), réessayait quand Instagram refusait, permettait de tout reparcourir d'un coup, et « Arrêter » ne coupait que le lanceur de gallery-dl (le vrai téléchargement pouvait continuer sans être visible).
+- Maintenant (`ig_guard.rs`, testé) : Instagram seulement sur un clic, une fois par jour, 60 nouveaux fichiers au plus (la suite au téléchargement suivant), rythme conseillé, aucune demande refusée n'est retentée. Au premier signe de blocage : arrêt et 7 jours de pause, aussi pour l'import d'un post dans un moodboard.
+- « Arrêter » arrête vraiment tout. Téléchargement automatique et « Tout retélécharger » : Pinterest seulement.
+- Limite : ça réduit le risque, sans le supprimer. Instagram n'autorise pas officiellement ce type d'outil.
+- Pas essayé sur le vrai Instagram (exprès, compte restreint), ni vérifié à l'écran : à regarder dans la bêta.

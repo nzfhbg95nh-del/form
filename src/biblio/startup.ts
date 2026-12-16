@@ -10,7 +10,7 @@ const FOLDERS_SCAN_KEY = 'library_folders_scan'
 
 /**
  * Travail automatique de la bibliothèque, quelques secondes après le lancement de Form, dans la fenêtre principale seulement :
- * - le téléchargement des nouveaux enregistrements Instagram / Pinterest, à son rythme (Réglages > Bibliothèque > Téléchargement) ;
+ * - le téléchargement des nouvelles épingles Pinterest (jamais Instagram), à son rythme (Réglages > Bibliothèque > Téléchargement) ;
  * - la mise à jour : nouveaux fichiers, miniatures, empreintes d'IA, couleurs, texte des vidéos, classement. Rien ne se lance
  *   s'il n'y a rien de nouveau. Son rythme se règle dans Réglages > Bibliothèque > Ma bibliothèque.
  */

@@ -47,30 +47,30 @@ export const DOWNLOAD_LAST_DAY_KEY = 'library_download_last_day'
 /** Ancienne case à cocher (avant le choix d'un rythme). */
 const LEGACY_DOWNLOAD_KEY = 'library_auto_download'
 
-/** Le rythme du téléchargement automatique des nouveaux enregistrements (jamais par défaut). */
+/** Le rythme du téléchargement automatique de Pinterest (jamais par défaut). */
 export const downloadFrequency = async () => parseDownloadFrequency(await getSetting(DOWNLOAD_FREQUENCY_KEY), await getSetting(LEGACY_DOWNLOAD_KEY))
 
 /** Garde (ou efface) le message « connexion à refaire » que les Réglages affichent. */
 export const setAlert = (message: string | null) => setSetting(ALERT_KEY, message ?? '')
 
 /**
- * Téléchargement automatique des nouveaux enregistrements Instagram / Pinterest. Renvoie un message pour Victor
+ * Téléchargement automatique des nouvelles épingles Pinterest. Jamais Instagram : ce site restreint les comptes qui téléchargent
+ * automatiquement, Victor le lance lui-même. Renvoie un message pour Victor
  * (connexion à refaire…) ou null si tout va bien. Ne bloque jamais : un site sans connexion valable est simplement sauté.
  */
 export async function autoDownload(root: string): Promise<string | null> {
   const { settings } = await loadSaverSettings()
+  settings.doIg = false
   const skipped: string[] = []
-  const sites: [Site, boolean][] = [['instagram', settings.doIg], ['pinterest', settings.doPin]]
-  for (const [site, wanted] of sites) {
-    if (!wanted) continue
+  if (settings.doPin) {
+    const site: Site = 'pinterest'
     const status = await loginCheck(site).catch(() => null)
     if (status?.connected && status.cookiesFile) {
       await adoptCookies(site, status.cookiesFile)
-      settings[site === 'instagram' ? 'igCookies' : 'pinCookies'] = status.cookiesFile
+      settings.pinCookies = status.cookiesFile
     } else {
       skipped.push(SITE_NAMES[site])
-      if (site === 'instagram') settings.doIg = false
-      else settings.doPin = false
+      settings.doPin = false
     }
   }
   const message = skipped.length > 0 ? `Connexion à ${skipped.join(' et ')} à refaire (Réglages > Bibliothèque > Téléchargement) : rien n'a été téléchargé de ce site.` : null

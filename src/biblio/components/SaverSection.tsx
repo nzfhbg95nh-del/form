@@ -3,7 +3,7 @@ import { askConfirm } from '@/lib/confirm'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { Download, RotateCcw, Square } from 'lucide-react'
-import { buildJobs, EMPTY_SAVER, loadSaverSettings, saveSaverSettings, type SaverSettings } from '@/biblio/lib/saver.ts'
+import { buildJobs, EMPTY_SAVER, instagramWait, loadSaverSettings, saveSaverSettings, type SaverSettings } from '@/biblio/lib/saver.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
 import { DOWNLOAD_FREQUENCIES, type AutoFrequency } from '@/biblio/lib/autoUpdate.ts'
 import { adoptCookies, ALERT_KEY, DOWNLOAD_FREQUENCY_KEY, DOWNLOAD_LAST_DAY_KEY, downloadFrequency, loginCheck, loginClose, loginImport, loginLabel, loginOpen, SITE_NAMES, type LoginStatus, type Site } from '@/biblio/lib/siteLogin.ts'
@@ -108,9 +108,9 @@ function AutoDownloadOption() {
   return (
     <>
       <SettingRow
-        label="Téléchargement automatique"
+        label="Téléchargement automatique de Pinterest"
         hint={
-          'Quelques secondes après l\'ouverture de Form, quand c\'est le moment, seulement les nouveautés. Il faut être connecté. Instagram n\'aime pas les téléchargements automatiques : une fois par semaine est raisonnable.'
+          'À l\'ouverture de Form, seulement les nouveautés. Instagram n\'est jamais téléchargé tout seul, pour protéger ton compte.'
           + (frequency !== 'never' ? (last ? ` Dernier : ${last.split('-').reverse().join('/')}.` : ' Aucun pour le moment.') : '')
         }
       >
@@ -135,6 +135,7 @@ export function SaverSection() {
   const [lines, setLines] = useState<Line[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [wait, setWait] = useState<string | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -144,21 +145,26 @@ export function SaverSection() {
     })
   }, [])
 
+  // Instagram doit-il attendre ? Relu au début et à la fin de chaque téléchargement.
+  useEffect(() => {
+    void instagramWait().then(setWait).catch(() => undefined)
+  }, [running])
+
   useEffect(() => {
     const offs: (() => void)[] = []
     let gone = false
     const add = (p: Promise<() => void>) => void p.then((off) => (gone ? off() : offs.push(off)))
     add(listen<Line>('saver-line', (e) => setLines((l) => [...l, e.payload].slice(-MAX_LINES))))
     add(listen<{ new: number; skipped: number }>('saver-count', (e) => setCounts(e.payload)))
-    add(listen<{ error: string | null; stopped: boolean; new: number; skipped: number }>('saver-done', (e) => {
+    add(listen<{ error: string | null; stopped: boolean; new: number; skipped: number; notice: string | null }>('saver-done', (e) => {
       const d = e.payload
       setRunning(false)
       setCounts({ new: d.new, skipped: d.skipped })
       if (d.error) setError(d.error)
       setMessage(
-        d.stopped
+        (d.stopped
           ? `Arrêté. ${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''} fichier${d.new > 1 ? 's' : ''} reçu${d.new > 1 ? 's' : ''}.`
-          : `Terminé : ${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''}, ${nf.format(d.skipped)} déjà présent${d.skipped > 1 ? 's' : ''}.`,
+          : `Terminé : ${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''}, ${nf.format(d.skipped)} déjà présent${d.skipped > 1 ? 's' : ''}.`) + (d.notice ? ` ${d.notice}` : ''),
       )
       // De nouveaux fichiers sont arrivés : tout se fait tout seul ensuite (lecture du dossier, miniatures, vidéos, empreintes d'IA, couleurs, classement).
       // L'IA est branchée d'abord, pour qu'elle prenne le relais dès que les miniatures sont prêtes.
@@ -176,10 +182,10 @@ export function SaverSection() {
   const change = (patch: Partial<SaverSettings>) => setS((prev) => ({ ...prev, ...patch }))
 
   const start = async (full = false) => {
-    if (full && !(await askConfirm('Tout retélécharger ?\n\nForm reparcourt tous tes enregistrés Instagram et toutes tes épingles Pinterest. Les fichiers encore présents sont sautés ; ceux qui manquent (« Fichier introuvable ») sont téléchargés de nouveau, à leur place.\n\nÇa peut prendre plusieurs heures : Form fait des pauses pour ne pas te faire bloquer. Tu peux arrêter et reprendre plus tard.', { label: 'Tout retélécharger' }))) return
+    if (full && !(await askConfirm('Tout retélécharger ?\n\nForm reparcourt toutes tes épingles Pinterest (pas Instagram, pour protéger ton compte). Les fichiers encore présents sont sautés ; ceux qui manquent (« Fichier introuvable ») sont téléchargés de nouveau, à leur place.\n\nÇa peut prendre plusieurs heures : Form fait des pauses pour ne pas te faire bloquer. Tu peux arrêter et reprendre plus tard.', { label: 'Tout retélécharger' }))) return
     setError(null)
     setMessage(null)
-    const { jobs, problem } = buildJobs(s)
+    const { jobs, problem } = buildJobs(full ? { ...s, doIg: false } : s)
     if (problem) return setError(problem)
     if (!root) return setError('Le dossier de la bibliothèque est inconnu : choisis-le plus haut dans cette page.')
     setLines([])
@@ -199,13 +205,12 @@ export function SaverSection() {
       <p className="settings-hint mb-10 max-w-[64ch] text-[13px] leading-relaxed">
         Les fichiers arrivent dans « instagram » et « pinterest » de ta bibliothèque ({root || 'dossier non choisi'}). Seules les nouveautés sont téléchargées.
         Tu te connectes à chaque site <b>une seule fois</b>, dans une petite fenêtre de Form : tu tapes ton mot de passe toi-même sur le site, Form ne le voit jamais.
-        Il fait des pauses entre les fichiers pour ne pas gêner ton compte.
       </p>
 
       {loaded && (
         <>
           <SettingsSection title="Instagram">
-            <SettingRow label="Mes enregistrés" hint="Télécharger les publications que tu as enregistrées.">
+            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus, une fois par jour, seulement quand tu cliques. Form s'arrête si Instagram proteste."}>
               <Toggle label="Télécharger mes enregistrés Instagram" checked={s.doIg} onChange={(doIg) => change({ doIg })} disabled={running} />
             </SettingRow>
             <SettingRow label="Pseudo">
@@ -234,7 +239,7 @@ export function SaverSection() {
                 : <button className="btn btn-primary" onClick={() => void start()}><Download size={15} /> Télécharger</button>}
             </SettingRow>
             {!running && (
-              <SettingRow label="Tout retélécharger" hint="Reparcourt tout et retélécharge les fichiers qui manquent.">
+              <SettingRow label="Tout retélécharger Pinterest" hint="Reparcourt tes épingles et retélécharge les fichiers qui manquent.">
                 <button className="btn" onClick={() => void start(true)}><RotateCcw size={15} /> Tout retélécharger</button>
               </SettingRow>
             )}

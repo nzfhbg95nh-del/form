@@ -1,0 +1,175 @@
+// Ménager le compte Instagram de Victor : Instagram n'aime pas les téléchargements automatiques et peut restreindre un compte.
+// Règles : un seul téléchargement par jour, un nombre limité de fichiers à la fois, et au premier signe de blocage on s'arrête net
+// et on laisse le compte tranquille une semaine. L'état est gardé dans un petit fichier, pour tenir même si les Réglages sont fermés.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Manager};
+
+const DAY: i64 = 86_400;
+/// Après un signe de blocage : pas de demande à Instagram pendant ce temps.
+pub const PAUSE: i64 = 7 * DAY;
+/// Nouveaux fichiers Instagram au plus par téléchargement.
+pub const MAX_NEW: usize = 60;
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Guard {
+    /// Instagram a montré un signe de blocage : rien avant cette date (secondes Unix, 0 = pas de pause).
+    pub paused_until: i64,
+    /// Début du dernier téléchargement des enregistrés (0 = jamais).
+    pub last_run: i64,
+    /// Fichiers reçus depuis le dernier téléchargement allé au bout : la suite de la liste se trouve après eux.
+    pub pending: u32,
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Signal {
+    /// Instagram limite ou bloque les demandes.
+    Blocked,
+    /// La connexion n'est plus valable.
+    Login,
+}
+
+/// Ce qu'une ligne de gallery-dl dit de l'état du compte (seulement les messages du site, pas ceux des fichiers).
+pub fn read_signal(line: &str) -> Option<Signal> {
+    let l = line.trim().to_lowercase();
+    if !l.starts_with("[instagram]") {
+        return None;
+    }
+    const BLOCKED: [&str; 8] = ["redirect to challenge", "checkpoint_required", "challenge_required", "feedback_required", "please wait a few minutes", "'401 ", "'403 ", "'429 "];
+    if BLOCKED.iter().any(|w| l.contains(w)) {
+        return Some(Signal::Blocked);
+    }
+    if l.contains("redirect to login") || l.contains("redirect to home") || l.contains("login_required") {
+        return Some(Signal::Login);
+    }
+    None
+}
+
+pub fn is_instagram(url: &str) -> bool {
+    let host = url.split("://").nth(1).unwrap_or(url).split('/').next().unwrap_or("").to_lowercase();
+    host == "instagram.com" || host.ends_with(".instagram.com")
+}
+
+fn days_left(until: i64, now: i64) -> i64 {
+    ((until - now) + DAY - 1) / DAY
+}
+
+impl Guard {
+    /// Pourquoi on ne demande rien à Instagram en ce moment (pause après un blocage), ou rien.
+    pub fn paused(&self, now: i64) -> Option<String> {
+        (self.paused_until > now).then(|| {
+            let d = days_left(self.paused_until, now);
+            format!("Instagram a limité ton compte : Form le laisse tranquille encore {d} jour{}.", if d > 1 { "s" } else { "" })
+        })
+    }
+
+    /// Pareil pour le téléchargement des enregistrés : en plus, un seul par jour.
+    pub fn refusal(&self, now: i64) -> Option<String> {
+        self.paused(now).or_else(|| {
+            (self.last_run > 0 && self.last_run <= now && now - self.last_run < DAY).then(|| {
+                let h = (DAY - (now - self.last_run) + 3599) / 3600;
+                format!("Instagram : un seul téléchargement par jour, pour protéger ton compte. Prochain possible dans {h} h.")
+            })
+        })
+    }
+
+    /// Note la fin d'un téléchargement. `complete` : allé au bout de lui-même, sans erreur.
+    pub fn finish(&mut self, new: usize, complete: bool, blocked: bool, now: i64) {
+        self.pending = if complete { 0 } else { self.pending.saturating_add(new as u32) };
+        if blocked {
+            self.paused_until = now + PAUSE;
+        }
+    }
+}
+
+pub fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+fn file(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("instagram-protection.json"))
+}
+
+fn read(path: &Path) -> Guard {
+    std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
+pub fn load(app: &AppHandle) -> Guard {
+    file(app).map(|p| read(&p)).unwrap_or_default()
+}
+
+pub fn save(app: &AppHandle, g: &Guard) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(g).map_err(|e| e.to_string())?;
+    std::fs::write(file(app)?, text).map_err(|e| format!("Impossible de noter l'état de la protection Instagram : {e}"))
+}
+
+/// Ce que les Réglages affichent : pourquoi Instagram attend, ou rien si un téléchargement est possible.
+#[tauri::command]
+pub fn instagram_wait(app: AppHandle) -> Option<String> {
+    load(&app).refusal(now())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const T: i64 = 1_800_000_000;
+
+    #[test]
+    fn block_messages_are_recognised() {
+        for l in [
+            "[instagram][error] HTTP redirect to challenge page (https://www.instagram.com/challenge/)",
+            "[instagram][warning] '429 Too Many Requests' for 'https://www.instagram.com/api/v1/feed/saved/posts/' (1/1)",
+            "[instagram][error] HttpError: '401 Unauthorized' for 'https://www.instagram.com/api/'",
+        ] {
+            assert_eq!(read_signal(l), Some(Signal::Blocked), "{l}");
+        }
+        assert_eq!(read_signal("[instagram][error] HTTP redirect to login page (https://x)"), Some(Signal::Login));
+    }
+
+    #[test]
+    fn other_lines_are_not_a_block() {
+        assert_eq!(read_signal("[downloader.http][warning] '403 Forbidden' for 'https://cdn'"), None);
+        assert_eq!(read_signal("[pinterest][error] '429 Too Many Requests'"), None);
+        assert_eq!(read_signal("[instagram][warning] post 429abc sans image"), None);
+        assert_eq!(read_signal("C:\\instagram\\challenge\\a.jpg"), None);
+    }
+
+    #[test]
+    fn one_download_a_day() {
+        assert_eq!(Guard::default().refusal(T), None);
+        let g = Guard { last_run: T, ..Guard::default() };
+        assert!(g.refusal(T + 3600).unwrap().contains("23 h"));
+        assert_eq!(g.paused(T + 3600), None);
+        assert_eq!(g.refusal(T + DAY), None);
+    }
+
+    #[test]
+    fn a_block_pauses_a_week() {
+        let mut g = Guard::default();
+        g.finish(5, false, true, T);
+        assert!(g.paused(T).unwrap().contains("7 jours"));
+        assert!(g.refusal(T + 6 * DAY + 1).unwrap().contains("1 jour."));
+        assert_eq!(g.refusal(T + PAUSE), None);
+    }
+
+    #[test]
+    fn the_rest_of_the_list_is_remembered() {
+        let mut g = Guard::default();
+        g.finish(60, false, false, T);
+        g.finish(60, false, false, T);
+        assert_eq!(g.pending, 120);
+        g.finish(3, true, false, T);
+        assert_eq!(g.pending, 0);
+    }
+
+    #[test]
+    fn instagram_addresses() {
+        assert!(is_instagram("https://www.instagram.com/moi/saved/"));
+        assert!(!is_instagram("https://www.pinterest.com/instagram.com/"));
+    }
+}

@@ -182,6 +182,7 @@ pub fn run() {
             biblio::ajouts::ajouts_dir,
             biblio::ajouts::add_images,
             biblio::ajouts::add_image_bytes,
+            biblio::ig_guard::instagram_wait,
             biblio::saver::saver_start,
             biblio::saver::saver_stop,
             biblio::saver::link_fetch,

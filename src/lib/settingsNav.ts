@@ -114,7 +114,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { page: 'library-download', label: 'Instagram', words: 'enregistrés pseudo connexion saver' },
   { page: 'library-download', label: 'Pinterest', words: 'épingles tableaux profil connexion' },
   { page: 'library-download', label: 'Télécharger les nouveautés', words: 'retélécharger' },
-  { page: 'library-download', label: 'Téléchargement automatique', words: 'fréquence semaine' },
+  { page: 'library-download', label: 'Téléchargement automatique de Pinterest', words: 'fréquence semaine' },
   { page: 'library-ai', label: 'Confiance minimale', words: 'ia intelligence artificielle seuil classement type' },
   { page: 'library-ai', label: 'Refaire le classement', words: 'ia type' },
   { page: 'library-ai', label: 'Trier les « Autres »', words: 'ia autres' },

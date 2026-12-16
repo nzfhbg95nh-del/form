@@ -10,6 +10,7 @@ pub mod layout;
 pub mod login;
 pub mod ocr;
 pub mod relocate;
+pub mod ig_guard;
 pub mod saver;
 pub mod scan;
 pub mod thumbs;
