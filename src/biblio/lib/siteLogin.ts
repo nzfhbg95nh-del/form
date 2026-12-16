@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { parseDownloadFrequency } from './autoUpdate.ts'
 import { getSetting, setSetting } from './library.ts'
-import { buildJobs, loadSaverSettings, saveSaverSettings } from './saver.ts'
+import { buildJobs, loadSaverSettings, onlySite, saveSaverSettings } from './saver.ts'
 
 export type Site = 'instagram' | 'pinterest'
 
@@ -44,11 +44,9 @@ export async function adoptCookies(site: Site, file: string) {
 export const ALERT_KEY = 'saver_login_alert'
 export const DOWNLOAD_FREQUENCY_KEY = 'library_download_frequency'
 export const DOWNLOAD_LAST_DAY_KEY = 'library_download_last_day'
-/** Ancienne case à cocher (avant le choix d'un rythme). */
-const LEGACY_DOWNLOAD_KEY = 'library_auto_download'
 
 /** Le rythme du téléchargement automatique de Pinterest (jamais par défaut). */
-export const downloadFrequency = async () => parseDownloadFrequency(await getSetting(DOWNLOAD_FREQUENCY_KEY), await getSetting(LEGACY_DOWNLOAD_KEY))
+export const downloadFrequency = async () => parseDownloadFrequency(await getSetting(DOWNLOAD_FREQUENCY_KEY))
 
 /** Garde (ou efface) le message « connexion à refaire » que les Réglages affichent. */
 export const setAlert = (message: string | null) => setSetting(ALERT_KEY, message ?? '')
@@ -59,8 +57,7 @@ export const setAlert = (message: string | null) => setSetting(ALERT_KEY, messag
  * (connexion à refaire…) ou null si tout va bien. Ne bloque jamais : un site sans connexion valable est simplement sauté.
  */
 export async function autoDownload(root: string): Promise<string | null> {
-  const { settings } = await loadSaverSettings()
-  settings.doIg = false
+  const settings = onlySite((await loadSaverSettings()).settings, 'pinterest')
   const skipped: string[] = []
   if (settings.doPin) {
     const site: Site = 'pinterest'

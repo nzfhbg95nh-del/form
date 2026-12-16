@@ -3,14 +3,14 @@ import { askConfirm } from '@/lib/confirm'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { Download, RotateCcw, Square } from 'lucide-react'
-import { buildJobs, EMPTY_SAVER, instagramWait, loadSaverSettings, saveSaverSettings, type SaverSettings } from '@/biblio/lib/saver.ts'
+import { buildJobs, EMPTY_SAVER, instagramWait, loadSaverSettings, onlySite, saveSaverSettings, type SaverSettings } from '@/biblio/lib/saver.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
 import { DOWNLOAD_FREQUENCIES, type AutoFrequency } from '@/biblio/lib/autoUpdate.ts'
 import { adoptCookies, ALERT_KEY, DOWNLOAD_FREQUENCY_KEY, DOWNLOAD_LAST_DAY_KEY, downloadFrequency, loginCheck, loginClose, loginImport, loginLabel, loginOpen, SITE_NAMES, type LoginStatus, type Site } from '@/biblio/lib/siteLogin.ts'
 import { useAi } from '@/biblio/store/ai.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
 import { useTriage } from '@/biblio/store/triage.ts'
-import { SelectMenu, SettingRow, SettingsSection, Toggle } from '@/components/SettingsUi'
+import { SelectMenu, SettingRow, SettingsSection } from '@/components/SettingsUi'
 
 const nf = new Intl.NumberFormat('fr-FR')
 const input = 'lib-input rounded-lg px-3 py-1.5 text-sm outline-none disabled:opacity-50'
@@ -110,7 +110,8 @@ function AutoDownloadOption() {
       <SettingRow
         label="Téléchargement automatique de Pinterest"
         hint={
-          'À l\'ouverture de Form, seulement les nouveautés. Instagram n\'est jamais téléchargé tout seul, pour protéger ton compte.'
+          (frequency === 'never' ? 'Rien ne se télécharge à l\'ouverture de Form : seulement quand tu cliques.' : 'À l\'ouverture de Form, seulement les nouveautés, au rythme choisi.')
+          + ' Instagram n\'est jamais téléchargé tout seul.'
           + (frequency !== 'never' ? (last ? ` Dernier : ${last.split('-').reverse().join('/')}.` : ' Aucun pour le moment.') : '')
         }
       >
@@ -131,6 +132,7 @@ export function SaverSection() {
   const [s, setS] = useState<SaverSettings>(EMPTY_SAVER)
   const [loaded, setLoaded] = useState(false)
   const [running, setRunning] = useState(false)
+  const [site, setSite] = useState<Site>('instagram')
   const [counts, setCounts] = useState({ new: 0, skipped: 0 })
   const [lines, setLines] = useState<Line[]>([])
   const [message, setMessage] = useState<string | null>(null)
@@ -181,11 +183,12 @@ export function SaverSection() {
 
   const change = (patch: Partial<SaverSettings>) => setS((prev) => ({ ...prev, ...patch }))
 
-  const start = async (full = false) => {
+  const start = async (chosen: Site, full = false) => {
     if (full && !(await askConfirm('Tout retélécharger ?\n\nForm reparcourt toutes tes épingles Pinterest (pas Instagram, pour protéger ton compte). Les fichiers encore présents sont sautés ; ceux qui manquent (« Fichier introuvable ») sont téléchargés de nouveau, à leur place.\n\nÇa peut prendre plusieurs heures : Form fait des pauses pour ne pas te faire bloquer. Tu peux arrêter et reprendre plus tard.', { label: 'Tout retélécharger' }))) return
     setError(null)
     setMessage(null)
-    const { jobs, problem } = buildJobs(full ? { ...s, doIg: false } : s)
+    setSite(chosen)
+    const { jobs, problem } = buildJobs(onlySite(s, chosen))
     if (problem) return setError(problem)
     if (!root) return setError('Le dossier de la bibliothèque est inconnu : choisis-le plus haut dans cette page.')
     setLines([])
@@ -200,52 +203,59 @@ export function SaverSection() {
     }
   }
 
+  // Chaque site a son bouton ; pendant un téléchargement, celui du site choisi devient « Arrêter ».
+  const downloadButton = (of: Site, label: string) => (running && site === of
+    ? <button className="btn" onClick={() => void invoke('saver_stop')}><Square size={14} /> Arrêter</button>
+    : <button className="btn" aria-label={label} onClick={() => void start(of)} disabled={running || (of === 'instagram' && wait !== null)}><Download size={15} /> Télécharger</button>)
+  const result = (of: Site) => {
+    if (site !== of) return null
+    const text = running ? `Téléchargement en cours : ${nf.format(counts.new)} nouveaux, ${nf.format(counts.skipped)} déjà présents.` : message
+    return (
+      <>
+        {text && <p className="pb-3 text-sm" role="status">{text}</p>}
+        {error && <p className="pb-3 text-sm" role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
+      </>
+    )
+  }
+
   return (
     <div>
       <p className="settings-hint mb-10 max-w-[64ch] text-[13px] leading-relaxed">
-        Les fichiers arrivent dans « instagram » et « pinterest » de ta bibliothèque ({root || 'dossier non choisi'}). Seules les nouveautés sont téléchargées.
+        Les fichiers arrivent dans « instagram » et « pinterest » de ta bibliothèque ({root || 'dossier non choisi'}). Rien ne se télécharge sans que tu le demandes : clique sur le bouton du site que tu veux.
         Tu te connectes à chaque site <b>une seule fois</b>, dans une petite fenêtre de Form : tu tapes ton mot de passe toi-même sur le site, Form ne le voit jamais.
       </p>
 
       {loaded && (
         <>
           <SettingsSection title="Instagram">
-            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus, une fois par jour, seulement quand tu cliques. Form s'arrête si Instagram proteste."}>
-              <Toggle label="Télécharger mes enregistrés Instagram" checked={s.doIg} onChange={(doIg) => change({ doIg })} disabled={running} />
+            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus, une fois par jour. Form s'arrête si Instagram proteste."}>
+              {downloadButton('instagram', 'Télécharger mes enregistrés Instagram')}
             </SettingRow>
+            {result('instagram')}
             <SettingRow label="Pseudo">
-              <input className={input + ' w-64'} value={s.igUser} onChange={(e) => change({ igUser: e.target.value })} placeholder="ton pseudo Instagram" disabled={running || !s.doIg} aria-label="Pseudo Instagram" />
+              <input className={input + ' w-64'} value={s.igUser} onChange={(e) => change({ igUser: e.target.value })} placeholder="ton pseudo Instagram" disabled={running} aria-label="Pseudo Instagram" />
             </SettingRow>
-            <LoginRow site="instagram" disabled={running || !s.doIg} onFile={(f) => { if (s.igCookies !== f) { change({ igCookies: f }); void adoptCookies('instagram', f) } }} />
+            <LoginRow site="instagram" disabled={running} onFile={(f) => { if (s.igCookies !== f) { change({ igCookies: f }); void adoptCookies('instagram', f) } }} />
           </SettingsSection>
 
           <SettingsSection title="Pinterest">
-            <SettingRow label="Mes épingles et mes tableaux">
-              <Toggle label="Télécharger mes épingles Pinterest" checked={s.doPin} onChange={(doPin) => change({ doPin })} disabled={running} />
+            <SettingRow label="Mes épingles et mes tableaux" hint="Seulement ce qui n'est pas encore dans la bibliothèque.">
+              {downloadButton('pinterest', 'Télécharger mes épingles Pinterest')}
             </SettingRow>
+            {result('pinterest')}
             <SettingRow label="Lien du profil" hint="Ou le lien d'un seul tableau.">
-              <input className={input + ' w-72'} value={s.pinUrl} onChange={(e) => change({ pinUrl: e.target.value })} placeholder="https://www.pinterest.com/monpseudo/" disabled={running || !s.doPin} aria-label="Lien du profil Pinterest" />
+              <input className={input + ' w-72'} value={s.pinUrl} onChange={(e) => change({ pinUrl: e.target.value })} placeholder="https://www.pinterest.com/monpseudo/" disabled={running} aria-label="Lien du profil Pinterest" />
             </SettingRow>
-            <LoginRow site="pinterest" disabled={running || !s.doPin} onFile={(f) => { if (s.pinCookies !== f) { change({ pinCookies: f }); void adoptCookies('pinterest', f) } }} />
+            <LoginRow site="pinterest" disabled={running} onFile={(f) => { if (s.pinCookies !== f) { change({ pinCookies: f }); void adoptCookies('pinterest', f) } }} />
+            <SettingRow label="Tout retélécharger Pinterest" hint="Reparcourt tes épingles et retélécharge les fichiers qui manquent.">
+              <button className="btn" onClick={() => void start('pinterest', true)} disabled={running}><RotateCcw size={15} /> Tout retélécharger</button>
+            </SettingRow>
+            <AutoDownloadOption />
           </SettingsSection>
 
-          <SettingsSection title="Téléchargement">
-            <SettingRow
-              label="Télécharger les nouveautés"
-              hint={running ? `${nf.format(counts.new)} nouveaux, ${nf.format(counts.skipped)} déjà présents` : message ?? 'Seulement ce qui n\'est pas encore dans la bibliothèque. La bibliothèque se met à jour ensuite.'}
-            >
-              {running
-                ? <button className="btn" onClick={() => void invoke('saver_stop')}><Square size={14} /> Arrêter</button>
-                : <button className="btn btn-primary" onClick={() => void start()}><Download size={15} /> Télécharger</button>}
-            </SettingRow>
-            {!running && (
-              <SettingRow label="Tout retélécharger Pinterest" hint="Reparcourt tes épingles et retélécharge les fichiers qui manquent.">
-                <button className="btn" onClick={() => void start(true)}><RotateCcw size={15} /> Tout retélécharger</button>
-              </SettingRow>
-            )}
+          <SettingsSection title="Après un téléchargement">
+            <p className="settings-hint pb-3 text-[13px] leading-relaxed">La bibliothèque se met à jour toute seule dès que les fichiers sont arrivés.</p>
             {!running && <TriageButton />}
-            <AutoDownloadOption />
-            {error && <p className="pb-3 text-sm" style={{ color: 'var(--red)' }}>{error}</p>}
             {lines.length > 0 && (
               <div ref={logRef} className="mt-2 max-h-56 overflow-auto rounded-lg p-3 font-mono text-xs" style={{ background: 'var(--bg-side)' }} aria-label="Journal du téléchargement">
                 {lines.map((l, i) => (

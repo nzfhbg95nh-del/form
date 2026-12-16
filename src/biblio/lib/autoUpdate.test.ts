@@ -9,11 +9,10 @@ describe('rythme du téléchargement automatique', () => {
   })
 
   it('reprend le rythme choisi, sinon l\'ancienne case (cochée = chaque semaine), sinon jamais', () => {
-    expect(parseDownloadFrequency('monthly', null)).toBe('monthly')
-    expect(parseDownloadFrequency('startup', '1')).toBe('weekly')
-    expect(parseDownloadFrequency(null, '1')).toBe('weekly')
-    expect(parseDownloadFrequency(null, '0')).toBe('never')
-    expect(parseDownloadFrequency(null, null)).toBe('never')
+    expect(parseDownloadFrequency('monthly')).toBe('monthly')
+    expect(parseDownloadFrequency('startup')).toBe('never')
+    expect(parseDownloadFrequency('')).toBe('never')
+    expect(parseDownloadFrequency(null)).toBe('never')
   })
 
   it('se déclenche une semaine après le dernier téléchargement', () => {

@@ -1804,3 +1804,8 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - « Arrêter » arrête vraiment tout. Téléchargement automatique et « Tout retélécharger » : Pinterest seulement.
 - Limite : ça réduit le risque, sans le supprimer. Instagram n'autorise pas officiellement ce type d'outil.
 - Pas essayé sur le vrai Instagram (exprès, compte restreint), ni vérifié à l'écran : à regarder dans la bêta.
+
+## 2026-12-16 — Téléchargements seulement à la demande
+- Réglages > Téléchargement : un bouton « Télécharger » par site (Instagram, Pinterest) à la place des interrupteurs et du bouton commun. Télécharger Pinterest ne touche plus jamais à Instagram.
+- Rien ne se télécharge à l'ouverture de Form, sauf si Victor choisit lui-même un rythme pour Pinterest (« Jamais » par défaut ; l'ancienne case ne compte plus).
+- Vérifié dans ses réglages (Form Travail) : le rythme était déjà sur « Jamais ». Ce qui tourne à chaque ouverture est la mise à jour de la bibliothèque, qui lit seulement le dossier du PC.

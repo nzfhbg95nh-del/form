@@ -26,6 +26,9 @@ export interface SaverJob {
 /** Pourquoi Form ne demande rien à Instagram en ce moment (un téléchargement par jour, pause après un blocage), ou null. Voir `ig_guard.rs`. */
 export const instagramWait = () => invoke<string | null>('instagram_wait')
 
+/** Un bouton par site : ne garde que celui que Victor a choisi. */
+export const onlySite = (s: SaverSettings, site: 'instagram' | 'pinterest'): SaverSettings => ({ ...s, doIg: site === 'instagram', doPin: site === 'pinterest' })
+
 /** Les adresses à télécharger, ou ce qui manque (dit en français simple). Instagram d'abord, comme Form. */
 export function buildJobs(s: SaverSettings): { jobs: SaverJob[]; problem: string | null } {
   const jobs: SaverJob[] = []
