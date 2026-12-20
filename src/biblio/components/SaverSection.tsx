@@ -147,9 +147,12 @@ export function SaverSection() {
     })
   }, [])
 
-  // Instagram doit-il attendre ? Relu au début et à la fin de chaque téléchargement.
+  // Instagram doit-il attendre ? Relu au début et à la fin de chaque téléchargement, puis chaque minute : le bouton se réactive sans rouvrir la page.
   useEffect(() => {
-    void instagramWait().then(setWait).catch(() => undefined)
+    const read = () => void instagramWait().then(setWait).catch(() => undefined)
+    read()
+    const timer = window.setInterval(read, 60_000)
+    return () => window.clearInterval(timer)
   }, [running])
 
   useEffect(() => {
@@ -231,7 +234,7 @@ export function SaverSection() {
       {loaded && (
         <>
           <SettingsSection title="Instagram">
-            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus, une fois par jour. Form s'arrête si Instagram proteste."}>
+            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus à la fois, puis 6 h d'attente. Form s'arrête si Instagram proteste."}>
               {downloadButton('instagram', 'Télécharger mes enregistrés Instagram')}
             </SettingRow>
             {result('instagram')}

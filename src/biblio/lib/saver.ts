@@ -23,7 +23,7 @@ export interface SaverJob {
   cookies: string
 }
 
-/** Pourquoi Form ne demande rien à Instagram en ce moment (un téléchargement par jour, pause après un blocage), ou null. Voir `ig_guard.rs`. */
+/** Pourquoi Form ne demande rien à Instagram en ce moment (un délai entre deux téléchargements, pause après un blocage), ou null. Voir `ig_guard.rs`. */
 export const instagramWait = () => invoke<string | null>('instagram_wait')
 
 /** Un bouton par site : ne garde que celui que Victor a choisi. */

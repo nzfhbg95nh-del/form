@@ -1,5 +1,5 @@
 // Ménager le compte Instagram de Victor : Instagram n'aime pas les téléchargements automatiques et peut restreindre un compte.
-// Règles : un seul téléchargement par jour, un nombre limité de fichiers à la fois, et au premier signe de blocage on s'arrête net
+// Règles : 6 heures entre deux téléchargements, un nombre limité de fichiers à la fois, et au premier signe de blocage on s'arrête net
 // et on laisse le compte tranquille une semaine. L'état est gardé dans un petit fichier, pour tenir même si les Réglages sont fermés.
 
 use serde::{Deserialize, Serialize};
@@ -10,6 +10,8 @@ use tauri::{AppHandle, Manager};
 const DAY: i64 = 86_400;
 /// Après un signe de blocage : pas de demande à Instagram pendant ce temps.
 pub const PAUSE: i64 = 7 * DAY;
+/// Temps à laisser entre deux téléchargements des enregistrés (choix de Victor : moins de 24 h).
+pub const WAIT: i64 = 6 * 3600;
 /// Nouveaux fichiers Instagram au plus par téléchargement.
 pub const MAX_NEW: usize = 60;
 
@@ -91,12 +93,12 @@ impl Guard {
         })
     }
 
-    /// Pareil pour le téléchargement des enregistrés : en plus, un seul par jour.
+    /// Pareil pour le téléchargement des enregistrés : en plus, un délai entre deux.
     pub fn refusal(&self, now: i64) -> Option<String> {
         self.paused(now).or_else(|| {
-            (self.last_run > 0 && self.last_run <= now && now - self.last_run < DAY).then(|| {
-                let h = (DAY - (now - self.last_run) + 3599) / 3600;
-                format!("Instagram : un seul téléchargement par jour, pour protéger ton compte. Prochain possible dans {h} h.")
+            (self.last_run > 0 && self.last_run <= now && now - self.last_run < WAIT).then(|| {
+                let h = (WAIT - (now - self.last_run) + 3599) / 3600;
+                format!("Instagram : 6 h entre deux téléchargements, pour protéger ton compte. Prochain possible dans {h} h.")
             })
         })
     }
@@ -181,12 +183,12 @@ mod tests {
     }
 
     #[test]
-    fn one_download_a_day() {
+    fn six_hours_between_downloads() {
         assert_eq!(Guard::default().refusal(T), None);
         let g = Guard { last_run: T, ..Guard::default() };
-        assert!(g.refusal(T + 3600).unwrap().contains("23 h"));
+        assert!(g.refusal(T + 3600).unwrap().contains("dans 5 h"));
         assert_eq!(g.paused(T + 3600), None);
-        assert_eq!(g.refusal(T + DAY), None);
+        assert_eq!(g.refusal(T + WAIT), None);
     }
 
     #[test]
