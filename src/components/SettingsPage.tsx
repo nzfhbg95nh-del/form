@@ -182,7 +182,7 @@ export function SettingsPage() {
 
         <div className="relative min-w-0 flex-1">
           <button
-            className="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]"
+            className="absolute right-7 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg)]"
             onClick={() => void close()}
             aria-label="Fermer les réglages"
             title="Fermer (Échap)"
