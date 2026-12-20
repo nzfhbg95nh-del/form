@@ -1829,3 +1829,8 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Écrites dans la base de Victor (copie de sûreté faite avant) et dans le dossier « recette » de la bibliothèque.
 - Conversion en grammes : « 45 g de yaourt » au lieu de « d'yaourt ». Rappel pour écrire une recette : un poids entre parenthèses est le poids d'UNE pièce.
 - Reste : 11 vidéos de recettes plus anciennes (octobre, début novembre) n'ont pas encore de fiche.
+
+## 2026-12-20 — Les 11 anciennes vidéos de recettes ont leur fiche
+- Les 11 vidéos restantes (octobre, début novembre) ont leur fiche dans Recettes (159 au total), faites comme les 29 précédentes. Plus aucune vidéo de recette connue sans page.
+- Deux fiches ont une version sans viande : pâtes oignon-ail (pois chiches à la place des crevettes) et burger au miel pimenté (pleurotes à la place du poulet).
+- Les ingrédients devinés à l'image sont signalés dans « Notes » : surtout le curry au tofu, les deux granolas et les épices du burger.
