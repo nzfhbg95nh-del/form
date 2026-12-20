@@ -1822,3 +1822,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Cause reproduite : les doublons sont sélectionnés d'office, donc cliquer sur toutes les images les désélectionnait, et le bouton se bloquait sur « Rien à supprimer ».
 - Corrigé : cliquer sur la seule image gardée d'un groupe la sélectionne et garde la meilleure des autres ; bouton « Tout sélectionner » ; une phrase explique que tout est déjà sélectionné. Form garde toujours une image par groupe.
 - Si des fichiers refusent de partir : le message s'affiche à côté du bouton, et seules ces images restent dans la liste.
+
+## 2026-12-20 — 29 nouvelles recettes tirées des vidéos enregistrées
+- Les 29 vidéos de recettes ajoutées à la bibliothèque et restées sans page ont maintenant leur fiche dans Recettes (148 au total) : voix transcrite et traduite, textes à l'écran et gestes lus image par image, recette complète en français, photo du plat, catégorie, cuisine, temps et portions. Chaque fiche dit dans « Notes » ce qui vient de la vidéo et ce qui a été complété.
+- La salade au bacon a une version sans viande (tofu fumé) ; toutes les autres sont végétariennes.
+- Écrites dans la base de Victor (copie de sûreté faite avant) et dans le dossier « recette » de la bibliothèque.
+- Conversion en grammes : « 45 g de yaourt » au lieu de « d'yaourt ». Rappel pour écrire une recette : un poids entre parenthèses est le poids d'UNE pièce.
+- Reste : 11 vidéos de recettes plus anciennes (octobre, début novembre) n'ont pas encore de fiche.

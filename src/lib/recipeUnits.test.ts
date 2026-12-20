@@ -150,4 +150,9 @@ describe('aperçu d\'une recette', () => {
     ])
     expect(p.missing).toEqual(['zaatar'])
   })
+
+  it('met « de » devant yaourt, sans apostrophe', () => {
+    expect(conv('3 c. à soupe de yaourt grec').text).toBe('45 g de yaourt grec')
+    expect(conv('1 c. à soupe d\'huile').text).toBe('15 ml d\'huile')
+  })
 })

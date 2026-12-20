@@ -275,11 +275,11 @@ function render(lead: string, lo: number, hi: number | undefined, base: 'g' | 'm
 /** Ce qui précède une remarque entre parenthèses ou après une virgule : c'est lui qui nomme l'ingrédient. */
 const noteless = (s: string) => s.split(/[(,]/)[0].trim()
 
-/** « de farine », « d'huile », « de haricots » : avec l'apostrophe devant une voyelle ou un h muet. */
+/** « de farine », « d'huile », « de haricots », « de yaourt » : avec l'apostrophe devant une voyelle ou un h muet. */
 function withDe(ingredient: string): string {
   const t = ingredient.trim().replace(/^de\s+|^d['’]/i, '')
   const n = normalize(t)
-  return /^[aeiouy]/.test(n) || (/^h/.test(n) && !/^h(aricot|ache|arissa)/.test(n)) ? `d'${t}` : `de ${t}`
+  return (/^[aeiouy]/.test(n) && !/^(yaourt|yogourt|yuzu)/.test(n)) || (/^h/.test(n) && !/^h(aricot|ache|arissa)/.test(n)) ? `d'${t}` : `de ${t}`
 }
 
 // ───────────────────────── Conversion d'une ligne ─────────────────────────
