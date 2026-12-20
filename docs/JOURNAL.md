@@ -1809,3 +1809,9 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Réglages > Téléchargement : un bouton « Télécharger » par site (Instagram, Pinterest) à la place des interrupteurs et du bouton commun. Télécharger Pinterest ne touche plus jamais à Instagram.
 - Rien ne se télécharge à l'ouverture de Form, sauf si Victor choisit lui-même un rythme pour Pinterest (« Jamais » par défaut ; l'ancienne case ne compte plus).
 - Vérifié dans ses réglages (Form Travail) : le rythme était déjà sur « Jamais ». Ce qui tourne à chaque ouverture est la mise à jour de la bibliothèque, qui lit seulement le dossier du PC.
+
+## 2026-12-20 — Instagram : « Terminé : 0 nouveau, 0 déjà présent »
+- Constat chez Victor (bêta 83) : le téléchargement se finit sans rien recevoir ni rien expliquer. Dernière réception réussie : le 6 décembre. Cookies, pseudo et liste des fichiers déjà pris sont en ordre.
+- Réponses d'Instagram simulées sur le PC (aucune demande au vrai site) : un refus « 400 » ou une liste vide donnent exactement cet écran. Le « 400 » (compte à vérifier ou limité) n'était pas reconnu comme un blocage, donc pas de pause de 7 jours.
+- Corrigé : un 400 sur les enregistrés = blocage (pause de 7 jours) ; liste vide ou autre erreur = message clair au lieu de « Terminé ». La réponse d'Instagram est gardée dans `instagram-protection.json` (`last_problem`).
+- Reste à savoir laquelle des deux réponses Victor a reçue (journal sous les boutons, ou prochain essai). Un compte limité ne peut pas être débloqué par Form.

@@ -158,16 +158,19 @@ export function SaverSection() {
     const add = (p: Promise<() => void>) => void p.then((off) => (gone ? off() : offs.push(off)))
     add(listen<Line>('saver-line', (e) => setLines((l) => [...l, e.payload].slice(-MAX_LINES))))
     add(listen<{ new: number; skipped: number }>('saver-count', (e) => setCounts(e.payload)))
-    add(listen<{ error: string | null; stopped: boolean; new: number; skipped: number; notice: string | null }>('saver-done', (e) => {
+    add(listen<{ error: string | null; stopped: boolean; new: number; skipped: number; notice: string | null; failed: boolean }>('saver-done', (e) => {
       const d = e.payload
       setRunning(false)
       setCounts({ new: d.new, skipped: d.skipped })
       if (d.error) setError(d.error)
-      setMessage(
-        (d.stopped
-          ? `Arrêté. ${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''} fichier${d.new > 1 ? 's' : ''} reçu${d.new > 1 ? 's' : ''}.`
-          : `Terminé : ${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''}, ${nf.format(d.skipped)} déjà présent${d.skipped > 1 ? 's' : ''}.`) + (d.notice ? ` ${d.notice}` : ''),
-      )
+      const received = `${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''} fichier${d.new > 1 ? 's' : ''} reçu${d.new > 1 ? 's' : ''}.`
+      // Instagram n'a pas répondu normalement : on dit pourquoi, au lieu d'annoncer « Terminé ».
+      const summary = d.stopped
+        ? `Arrêté. ${received}`
+        : d.failed
+          ? (d.new > 0 ? received : '')
+          : `Terminé : ${nf.format(d.new)} nouveau${d.new > 1 ? 'x' : ''}, ${nf.format(d.skipped)} déjà présent${d.skipped > 1 ? 's' : ''}.`
+      setMessage([summary, d.notice].filter(Boolean).join(' ') || null)
       // De nouveaux fichiers sont arrivés : tout se fait tout seul ensuite (lecture du dossier, miniatures, vidéos, empreintes d'IA, couleurs, classement).
       // L'IA est branchée d'abord, pour qu'elle prenne le relais dès que les miniatures sont prêtes.
       if (d.new > 0 && !d.error) void useAi.getState().init(true).then(() => update())

@@ -121,6 +121,8 @@ struct DoneEvent {
     skipped: usize,
     /// Ce que Victor doit savoir d'Instagram (attente, limite atteinte, blocage), ou rien.
     notice: Option<String>,
+    /// Instagram n'a pas répondu normalement : ne pas annoncer « Terminé ».
+    failed: bool,
 }
 
 /// Où se trouve gallery-dl : fourni avec Form (dossier des ressources), ou, pendant le développement, dans `src-tauri/resources`.
@@ -166,18 +168,22 @@ fn stop_child() {
 }
 
 /// Lit une ligne de message d'Instagram ; au premier signe de blocage ou de connexion perdue, tout s'arrête.
-fn watch_signal(line: &str, seen: &Mutex<Option<Signal>>) {
+fn watch_signal(line: &str, seen: &Mutex<Option<(Signal, String)>>) {
     if let Some(sig) = read_signal(line) {
         if let Ok(mut s) = seen.lock() {
-            if *s != Some(Signal::Blocked) {
-                *s = Some(sig);
+            if s.as_ref().map_or(true, |(old, _)| sig > *old) {
+                *s = Some((sig, line.trim().to_string()));
             }
         }
-        stop_child();
+        if sig.must_stop() {
+            stop_child();
+        }
     }
 }
 
 const BLOCKED_TEXT: &str = "Instagram a limité les demandes : Form s'est arrêté et laisse ton compte tranquille pendant 7 jours.";
+const EMPTY_TEXT: &str = "Instagram a répondu que tu n'as aucun enregistrement. Si tu les vois bien sur Instagram, c'est sans doute que ton compte est encore limité : attends quelques jours avant de réessayer.";
+const FAILED_TEXT: &str = "Instagram n'a pas répondu normalement : le téléchargement n'est pas allé au bout. Le détail est dans le journal, plus bas.";
 const LOGIN_TEXT: &str = "Instagram demande de te reconnecter. Ouvre d'abord Instagram normalement pour voir s'il y a un message sur ton compte.";
 
 fn read_lines<R: std::io::Read>(reader: R, mut each: impl FnMut(String)) {
@@ -192,7 +198,7 @@ fn read_lines<R: std::io::Read>(reader: R, mut each: impl FnMut(String)) {
     }
 }
 
-fn run(app: &AppHandle, out_dir: PathBuf, jobs: Vec<SaverJob>, full: bool) -> Result<(usize, usize, Option<String>), String> {
+fn run(app: &AppHandle, out_dir: PathBuf, jobs: Vec<SaverJob>, full: bool) -> Result<(usize, usize, Option<String>, bool), String> {
     let exe = find_gallery_dl(app).ok_or("Je ne trouve pas gallery-dl, le programme qui télécharge. Il est fourni avec l'installateur de Form : réinstalle Form.")?;
     std::fs::create_dir_all(&out_dir).map_err(|e| format!("Impossible de créer le dossier de sauvegarde : {e}"))?;
     let config_dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
@@ -202,6 +208,7 @@ fn run(app: &AppHandle, out_dir: PathBuf, jobs: Vec<SaverJob>, full: bool) -> Re
 
     let (mut new, mut skipped) = (0usize, 0usize);
     let mut notice: Option<String> = None;
+    let mut failed = false;
     for job in jobs {
         if STOP.load(Ordering::SeqCst) {
             break;
@@ -222,7 +229,7 @@ fn run(app: &AppHandle, out_dir: PathBuf, jobs: Vec<SaverJob>, full: bool) -> Re
         }
         let before = new;
         let mut capped = false;
-        let signal: Arc<Mutex<Option<Signal>>> = Arc::new(Mutex::new(None));
+        let signal: Arc<Mutex<Option<(Signal, String)>>> = Arc::new(Mutex::new(None));
         let mut cmd = Command::new(&exe);
         cmd.args(["--config-ignore", "--config"]).arg(&config_path).arg("--cookies").arg(&job.cookies).arg(&job.url);
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -278,20 +285,25 @@ fn run(app: &AppHandle, out_dir: PathBuf, jobs: Vec<SaverJob>, full: bool) -> Re
         }
         let _ = app.emit("saver-count", CountEvent { new, skipped });
         if insta {
-            let seen = signal.lock().ok().and_then(|s| *s);
+            let found = signal.lock().ok().and_then(|mut s| s.take());
+            let seen = found.as_ref().map(|(s, _)| *s);
             let complete = success && !capped && seen.is_none() && !STOP.load(Ordering::SeqCst);
             let mut g = ig_guard::load(app);
+            g.last_problem = found.map(|(_, line)| line).unwrap_or_default();
             g.finish(new - before, complete, seen == Some(Signal::Blocked), ig_guard::now());
             ig_guard::save(app, &g)?;
+            failed = seen.is_some();
             notice = match seen {
                 Some(Signal::Blocked) => Some(BLOCKED_TEXT.into()),
                 Some(Signal::Login) => Some(LOGIN_TEXT.into()),
+                Some(Signal::Failed) => Some(FAILED_TEXT.into()),
+                Some(Signal::Empty) => Some(EMPTY_TEXT.into()),
                 None if capped => Some(format!("Instagram : {} fichiers reçus, le maximum par jour. La suite au prochain téléchargement.", ig_guard::MAX_NEW)),
                 None => notice,
             };
         }
     }
-    Ok((new, skipped, notice))
+    Ok((new, skipped, notice, failed))
 }
 
 /// Lance les téléchargements (un site après l'autre), en arrière-plan. Événements : « saver-line », « saver-count », « saver-done ».
@@ -309,8 +321,8 @@ pub fn saver_start(app: AppHandle, out_dir: String, jobs: Vec<SaverJob>, full: O
         RUNNING.store(false, Ordering::SeqCst);
         let stopped = STOP.swap(false, Ordering::SeqCst);
         let event = match result {
-            Ok((new, skipped, notice)) => DoneEvent { error: None, stopped, new, skipped, notice },
-            Err(e) => DoneEvent { error: Some(e), stopped, new: 0, skipped: 0, notice: None },
+            Ok((new, skipped, notice, failed)) => DoneEvent { error: None, stopped, new, skipped, notice, failed },
+            Err(e) => DoneEvent { error: Some(e), stopped, new: 0, skipped: 0, notice: None, failed: true },
         };
         let _ = app.emit("saver-done", event);
     });
@@ -449,7 +461,7 @@ fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32, vid
     let stderr = child.stderr.take();
     *CHILD.lock().map_err(|e| e.to_string())? = Some(child);
 
-    let signal: Arc<Mutex<Option<Signal>>> = Arc::new(Mutex::new(None));
+    let signal: Arc<Mutex<Option<(Signal, String)>>> = Arc::new(Mutex::new(None));
     let err_signal = signal.clone();
     let log: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let err_log = log.clone();
@@ -487,7 +499,7 @@ fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32, vid
     }
     let _ = std::fs::remove_file(&conf);
     let stopped = STOP.swap(false, Ordering::SeqCst);
-    let seen = signal.lock().ok().and_then(|s| *s);
+    let seen = signal.lock().ok().and_then(|s| s.as_ref().map(|(sig, _)| *sig));
     if seen == Some(Signal::Blocked) {
         let mut g = ig_guard::load(app);
         g.paused_until = ig_guard::now() + ig_guard::PAUSE;
@@ -506,7 +518,7 @@ fn fetch_link(app: &AppHandle, url: &str, cookies: Option<&str>, limit: u32, vid
         match seen {
             Some(Signal::Blocked) => return Err(BLOCKED_TEXT.into()),
             Some(Signal::Login) => return Err(LOGIN_TEXT.into()),
-            None => {}
+            _ => {}
         }
         let last = log.lock().ok().and_then(|v| v.iter().rev().find(|l| l.contains("error") || l.contains("Error") || l.contains("warning")).cloned().or_else(|| v.last().cloned()));
         return Err(match last {

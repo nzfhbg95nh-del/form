@@ -22,14 +22,28 @@ pub struct Guard {
     pub last_run: i64,
     /// Fichiers reçus depuis le dernier téléchargement allé au bout : la suite de la liste se trouve après eux.
     pub pending: u32,
+    /// Ce qu'Instagram a répondu au dernier téléchargement raté (pour comprendre après coup), ou rien.
+    pub last_problem: String,
 }
 
-#[derive(Debug, PartialEq, Clone, Copy)]
+/// Du moins grave au plus grave : quand plusieurs lignes parlent, la plus grave l'emporte.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 pub enum Signal {
-    /// Instagram limite ou bloque les demandes.
-    Blocked,
+    /// Instagram a répondu par une liste vide.
+    Empty,
+    /// Une autre erreur (réponse illisible, panne, pas de réseau…).
+    Failed,
     /// La connexion n'est plus valable.
     Login,
+    /// Instagram limite ou bloque les demandes.
+    Blocked,
+}
+
+impl Signal {
+    /// Faut-il arrêter gallery-dl tout de suite ?
+    pub fn must_stop(self) -> bool {
+        self >= Signal::Login
+    }
 }
 
 /// Ce qu'une ligne de gallery-dl dit de l'état du compte (seulement les messages du site, pas ceux des fichiers).
@@ -42,8 +56,19 @@ pub fn read_signal(line: &str) -> Option<Signal> {
     if BLOCKED.iter().any(|w| l.contains(w)) {
         return Some(Signal::Blocked);
     }
+    // Un compte à vérifier ou limité reçoit aussi un simple « 400 » sur la liste des enregistrés (gallery-dl n'en montre pas la raison).
+    // Ailleurs, un 400 peut vouloir dire que le post n'existe plus : ce n'est pas un blocage.
+    if l.contains("'400 ") && l.contains("/feed/saved/") {
+        return Some(Signal::Blocked);
+    }
     if l.contains("redirect to login") || l.contains("redirect to home") || l.contains("login_required") {
         return Some(Signal::Login);
+    }
+    if l.starts_with("[instagram][error]") {
+        return Some(Signal::Failed);
+    }
+    if l.contains("no results for") {
+        return Some(Signal::Empty);
     }
     None
 }
@@ -124,11 +149,27 @@ mod tests {
         for l in [
             "[instagram][error] HTTP redirect to challenge page (https://www.instagram.com/challenge/)",
             "[instagram][warning] '429 Too Many Requests' for 'https://www.instagram.com/api/v1/feed/saved/posts/' (1/1)",
+            "[instagram][error] HttpError: '400 Bad Request' for 'https://www.instagram.com/api/v1/feed/saved/posts/?count=50'",
             "[instagram][error] HttpError: '401 Unauthorized' for 'https://www.instagram.com/api/'",
         ] {
             assert_eq!(read_signal(l), Some(Signal::Blocked), "{l}");
         }
         assert_eq!(read_signal("[instagram][error] HTTP redirect to login page (https://x)"), Some(Signal::Login));
+    }
+
+    /// Les phrases exactes de gallery-dl 1.32.18, relevées avec de fausses réponses du site.
+    #[test]
+    fn a_failed_or_empty_answer_is_not_silent() {
+        assert_eq!(read_signal("[instagram][info] No results for https://www.instagram.com/moi/saved/"), Some(Signal::Empty));
+        for l in [
+            "[instagram][error] An unexpected error occurred: KeyError - 'items'. Please run gallery-dl again",
+            "[instagram][error] HttpError: '500 Error' for 'https://www.instagram.com/api/v1/feed/saved/posts/?count=50'",
+            "[instagram][error] HttpError: '400 Bad Request' for 'https://www.instagram.com/api/v1/media/1/info/'",
+        ] {
+            assert_eq!(read_signal(l), Some(Signal::Failed), "{l}");
+        }
+        assert!(Signal::Blocked > Signal::Login && Signal::Login > Signal::Failed && Signal::Failed > Signal::Empty);
+        assert!(Signal::Blocked.must_stop() && Signal::Login.must_stop() && !Signal::Failed.must_stop() && !Signal::Empty.must_stop());
     }
 
     #[test]
