@@ -1,5 +1,5 @@
 // Ménager le compte Instagram de Victor : Instagram n'aime pas les téléchargements automatiques et peut restreindre un compte.
-// Règles : 6 heures entre deux téléchargements, un nombre limité de fichiers à la fois, et au premier signe de blocage on s'arrête net
+// Règles : 1 heure entre deux téléchargements, 4 au plus en 24 h, un nombre limité de fichiers à la fois, et au premier signe de blocage on s'arrête net
 // et on laisse le compte tranquille une semaine. L'état est gardé dans un petit fichier, pour tenir même si les Réglages sont fermés.
 
 use serde::{Deserialize, Serialize};
@@ -10,8 +10,11 @@ use tauri::{AppHandle, Manager};
 const DAY: i64 = 86_400;
 /// Après un signe de blocage : pas de demande à Instagram pendant ce temps.
 pub const PAUSE: i64 = 7 * DAY;
-/// Temps à laisser entre deux téléchargements des enregistrés (choix de Victor : moins de 24 h).
-pub const WAIT: i64 = 6 * 3600;
+/// Temps à laisser entre deux téléchargements des enregistrés. Instagram ne publie aucune limite : c'est un choix prudent, pas un seuil
+/// garanti (le programme libre Instaloader compte ses demandes sur des fenêtres de 10 à 30 minutes).
+pub const WAIT: i64 = 3600;
+/// Téléchargements au plus sur 24 heures : c'est surtout la quantité de demandes qui attire l'attention.
+pub const MAX_RUNS: usize = 4;
 /// Nouveaux fichiers Instagram au plus par téléchargement.
 pub const MAX_NEW: usize = 60;
 
@@ -22,6 +25,8 @@ pub struct Guard {
     pub paused_until: i64,
     /// Début du dernier téléchargement des enregistrés (0 = jamais).
     pub last_run: i64,
+    /// Débuts des téléchargements des dernières 24 heures.
+    pub recent: Vec<i64>,
     /// Fichiers reçus depuis le dernier téléchargement allé au bout : la suite de la liste se trouve après eux.
     pub pending: u32,
     /// Ce qu'Instagram a répondu au dernier téléchargement raté (pour comprendre après coup), ou rien.
@@ -84,6 +89,11 @@ fn days_left(until: i64, now: i64) -> i64 {
     ((until - now) + DAY - 1) / DAY
 }
 
+/// « 35 min » ou « 5 h », arrondi au-dessus.
+fn duration(secs: i64) -> String {
+    if secs <= 3600 { format!("{} min", (secs + 59) / 60) } else { format!("{} h", (secs + 3599) / 3600) }
+}
+
 impl Guard {
     /// Pourquoi on ne demande rien à Instagram en ce moment (pause après un blocage), ou rien.
     pub fn paused(&self, now: i64) -> Option<String> {
@@ -96,11 +106,23 @@ impl Guard {
     /// Pareil pour le téléchargement des enregistrés : en plus, un délai entre deux.
     pub fn refusal(&self, now: i64) -> Option<String> {
         self.paused(now).or_else(|| {
+            let day: Vec<i64> = self.recent.iter().copied().filter(|t| *t <= now && now - *t < DAY).collect();
+            if day.len() >= MAX_RUNS {
+                // Une place se libère quand le plus ancien des 4 derniers a plus de 24 heures.
+                let left = day[day.len() - MAX_RUNS] + DAY - now;
+                return Some(format!("Instagram : {MAX_RUNS} téléchargements en 24 h au plus, pour protéger ton compte. Prochain possible dans {}.", duration(left)));
+            }
             (self.last_run > 0 && self.last_run <= now && now - self.last_run < WAIT).then(|| {
-                let h = (WAIT - (now - self.last_run) + 3599) / 3600;
-                format!("Instagram : 6 h entre deux téléchargements, pour protéger ton compte. Prochain possible dans {h} h.")
+                format!("Instagram : 1 h entre deux téléchargements, pour protéger ton compte. Prochain possible dans {}.", duration(self.last_run + WAIT - now))
             })
         })
+    }
+
+    /// Note le début d'un téléchargement.
+    pub fn start(&mut self, now: i64) {
+        self.last_run = now;
+        self.recent.retain(|t| *t <= now && now - *t < DAY);
+        self.recent.push(now);
     }
 
     /// Note la fin d'un téléchargement. `complete` : allé au bout de lui-même, sans erreur.
@@ -183,12 +205,28 @@ mod tests {
     }
 
     #[test]
-    fn six_hours_between_downloads() {
+    fn one_hour_between_downloads() {
         assert_eq!(Guard::default().refusal(T), None);
         let g = Guard { last_run: T, ..Guard::default() };
-        assert!(g.refusal(T + 3600).unwrap().contains("dans 5 h"));
+        assert!(g.refusal(T + 600).unwrap().contains("dans 50 min"));
         assert_eq!(g.paused(T + 3600), None);
         assert_eq!(g.refusal(T + WAIT), None);
+    }
+
+    #[test]
+    fn four_downloads_in_a_day_at_most() {
+        let mut g = Guard::default();
+        for i in 0..4 {
+            assert_eq!(g.refusal(T + i * WAIT), None);
+            g.start(T + i * WAIT);
+        }
+        assert!(g.refusal(T + 4 * WAIT).unwrap().contains("dans 20 h"));
+        assert_eq!(g.refusal(T + DAY), None);
+        g.start(T + DAY);
+        assert_eq!(g.recent.len(), 4);
+        // Le fichier d'une version précédente, sans la liste, se lit toujours.
+        let old: Guard = serde_json::from_str(r#"{"paused_until":0,"last_run":5,"pending":0}"#).unwrap();
+        assert_eq!((old.last_run, old.recent.len()), (5, 0));
     }
 
     #[test]

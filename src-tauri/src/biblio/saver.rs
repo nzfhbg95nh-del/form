@@ -1,7 +1,7 @@
 // Télécharger mes enregistrements Instagram et mes épingles Pinterest (ce que faisait Form), directement depuis Form.
 // Form lance gallery-dl (programme libre, fourni avec l'installateur) avec exactement les mêmes réglages que Form : mêmes dossiers,
 // mêmes noms de fichiers, même liste des fichiers déjà téléchargés (`_archive.sqlite3`). Pour Instagram, des règles en plus protègent
-// le compte (voir `ig_guard.rs`) : rythme conseillé par gallery-dl, 6 heures entre deux téléchargements, peu de fichiers, arrêt au premier blocage.
+// le compte (voir `ig_guard.rs`) : rythme conseillé par gallery-dl, 1 heure entre deux téléchargements, peu de fichiers, arrêt au premier blocage.
 // Seuls les nouveaux fichiers sont téléchargés. Form n'utilise jamais de mot de passe : seulement les fichiers cookies.txt exportés par Victor.
 
 use super::ig_guard::{self, is_instagram, read_signal, Signal};
@@ -224,7 +224,7 @@ fn run(app: &AppHandle, out_dir: PathBuf, jobs: Vec<SaverJob>, full: bool) -> Re
                 notice = Some(text);
                 continue;
             }
-            g.last_run = ig_guard::now();
+            g.start(ig_guard::now());
             ig_guard::save(app, &g)?;
         }
         let before = new;

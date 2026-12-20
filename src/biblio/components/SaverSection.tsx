@@ -234,7 +234,7 @@ export function SaverSection() {
       {loaded && (
         <>
           <SettingsSection title="Instagram">
-            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus à la fois, puis 6 h d'attente. Form s'arrête si Instagram proteste."}>
+            <SettingRow label="Mes enregistrés" hint={wait ?? "Pour protéger ton compte : 60 fichiers au plus à la fois, 1 h d'attente entre deux, 4 fois par 24 h. Form s'arrête si Instagram proteste."}>
               {downloadButton('instagram', 'Télécharger mes enregistrés Instagram')}
             </SettingRow>
             {result('instagram')}
