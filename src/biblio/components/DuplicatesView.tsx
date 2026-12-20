@@ -181,7 +181,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
             {!allSelected && (
               <button className="btn" disabled={busy} onClick={() => setChoices(defaultChoices(groups))} title="Sélectionne tous les doublons, en gardant la meilleure image de chaque groupe">Tout sélectionner</button>
             )}
-            <button className="btn" disabled={deleteCount === 0 || busy} onClick={() => setConfirm(true)}><Trash2 size={15} /> Mettre à la Corbeille Windows…</button>
+            <button className="btn" disabled={deleteCount === 0 || busy} onClick={() => setConfirm(true)}><Trash2 size={15} /> Mettre à la corbeille…</button>
           </div>
         </>
       )}
