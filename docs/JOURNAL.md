@@ -1834,3 +1834,6 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Les 11 vidéos restantes (octobre, début novembre) ont leur fiche dans Recettes (159 au total), faites comme les 29 précédentes. Plus aucune vidéo de recette connue sans page.
 - Deux fiches ont une version sans viande : pâtes oignon-ail (pois chiches à la place des crevettes) et burger au miel pimenté (pleurotes à la place du poulet).
 - Les ingrédients devinés à l'image sont signalés dans « Notes » : surtout le curry au tofu, les deux granolas et les épices du burger.
+
+## 2026-12-20 — Passer d'une recette à l'autre n'empile plus les fiches
+- En passant d'une recette à une autre, l'ancienne vue « En cuisine » restait affichée au-dessus de la nouvelle (deux éléments de la page portaient la même clé). Corrigé et vérifié sur 22 passages de suite. Pas encore dans la version installée.

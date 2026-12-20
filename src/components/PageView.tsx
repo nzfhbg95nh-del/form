@@ -397,12 +397,12 @@ export function PageView({ pageId }: { pageId?: string }) {
           )
         })()}
         {isRecipe && emptyRecipe && <RecipeEmptyHint page={page} editorRef={editorRef} />}
-        {showCook && <RecipeCookView key={page.id} page={page} editorRef={editorRef} />}
+        {showCook && <RecipeCookView key={`cuisine-${page.id}`} page={page} editorRef={editorRef} />}
         {/* En cuisine, l'éditeur reste là mais caché : il garde le nombre de personnes et les quantités. */}
         <div className={'-mx-[var(--page-pad)]' + (isRecipe ? ' recipe-page' : '') + (showCook ? ' hidden' : '')}>
           <PageEditor key={page.id} editable={!ui.locked} pageId={page.id} initial={page.content} editorRef={editorRef} onChange={(json) => saveLater({ content: json })} />
         </div>
-        {isRecipe && <RecipeVegBanner key={page.id} page={page} />}
+        {isRecipe && <RecipeVegBanner key={`vege-${page.id}`} page={page} />}
         {isRecipe && <RecipeNutritionPanel page={page} />}
         <Backlinks pageId={page.id} />
         <PageOutline content={page.content} />
