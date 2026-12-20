@@ -131,6 +131,13 @@ export async function loadRemovedRels(): Promise<Set<string>> {
   return new Set(rows.map((r) => r.rel))
 }
 
+export interface DeleteResult {
+  deleted: number
+  failed: number
+  /** Ce qui n'a pas pu partir (identifiants des images, ou chemins pour des images de carrousel). */
+  failedKeys: string[]
+}
+
 interface Outcome {
   rel: string
   ok: boolean
@@ -141,10 +148,10 @@ interface Outcome {
  * Supprime définitivement des images : leurs fichiers partent dans la Corbeille Windows, puis Form les oublie (et ne les réimportera plus).
  * Une image dont un fichier n'a pas pu partir reste dans la corbeille de Form.
  */
-export async function deleteForever(ids: readonly string[], root: string): Promise<{ deleted: number; failed: number }> {
+export async function deleteForever(ids: readonly string[], root: string): Promise<DeleteResult> {
   const d = await getDb()
   let deleted = 0
-  let failed = 0
+  const failedKeys: string[] = []
   for (let i = 0; i < ids.length; i += 200) {
     const batch = ids.slice(i, i + 200)
     const files: { rel: string; block: string }[] = []
@@ -160,7 +167,7 @@ export async function deleteForever(ids: readonly string[], root: string): Promi
     const bad = new Set(outcomes.filter((o) => !o.ok).map((o) => o.rel))
     const badBlocks = new Set(files.filter((f) => bad.has(f.rel)).map((f) => f.block))
     const done = batch.filter((id) => !badBlocks.has(id))
-    failed += batch.length - done.length
+    failedKeys.push(...batch.filter((id) => badBlocks.has(id)))
     deleted += done.length
     if (done.length === 0) continue
     const now = new Date().toISOString()
@@ -177,22 +184,22 @@ export async function deleteForever(ids: readonly string[], root: string): Promi
     })
     for (const id of done) await d.execute('INSERT OR IGNORE INTO lib_forgotten (block_id, deleted_at) VALUES ($1, $2)', [id, now])
   }
-  return { deleted, failed }
+  return { deleted, failed: failedKeys.length, failedKeys }
 }
 
 /**
  * Supprime définitivement des images prises dans des carrousels : seuls ces fichiers partent dans la Corbeille Windows, les autres images du carrousel restent.
  * Un carrousel qui n'a plus aucune image disparaît avec elles (et ne sera pas réimporté).
  */
-export async function deleteFilesForever(rels: readonly string[], root: string): Promise<{ deleted: number; failed: number }> {
+export async function deleteFilesForever(rels: readonly string[], root: string): Promise<DeleteResult> {
   const d = await getDb()
   let deleted = 0
-  let failed = 0
+  const failedKeys: string[] = []
   for (let i = 0; i < rels.length; i += 200) {
     const batch = rels.slice(i, i + 200)
     const outcomes = await invoke<Outcome[]>('trash_files', { root, rels: batch })
     const gone = outcomes.filter((o) => o.ok).map((o) => o.rel)
-    failed += outcomes.filter((o) => !o.ok).length
+    failedKeys.push(...outcomes.filter((o) => !o.ok).map((o) => o.rel))
     deleted += gone.length
     if (gone.length === 0) continue
     const blocks = new Set<string>()
@@ -227,7 +234,7 @@ export async function deleteFilesForever(rels: readonly string[], root: string):
     })
     for (const id of empty) await d.execute('INSERT OR IGNORE INTO lib_forgotten (block_id, deleted_at) VALUES ($1, $2)', [id, now])
   }
-  return { deleted, failed }
+  return { deleted, failed: failedKeys.length, failedKeys }
 }
 
 /** Les identifiants des images supprimées définitivement. */

@@ -1817,3 +1817,8 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Reste à savoir laquelle des deux réponses Victor a reçue (journal sous les boutons, ou prochain essai). Un compte limité ne peut pas être débloqué par Form.
 - Délai entre deux téléchargements Instagram ramené de 24 h à 6 h, à la demande de Victor (aucun message de limite sur son compte). Le bouton se réactive tout seul, page ouverte. Le reste de la protection ne change pas (60 fichiers à la fois, rythme lent, pause de 7 jours en cas de blocage).
 - Puis 1 h au lieu de 6 h (demande de Victor), avec 4 téléchargements au plus en 24 h. Instagram ne publie aucun seuil ; les témoignages d'utilisateurs de gallery-dl (ticket 5598) montrent que même de longues pauses n'évitent pas toujours l'avertissement. C'est un choix prudent, pas une garantie.
+
+## 2026-12-20 — Doublons : « tout sélectionné » et rien à supprimer
+- Cause reproduite : les doublons sont sélectionnés d'office, donc cliquer sur toutes les images les désélectionnait, et le bouton se bloquait sur « Rien à supprimer ».
+- Corrigé : cliquer sur la seule image gardée d'un groupe la sélectionne et garde la meilleure des autres ; bouton « Tout sélectionner » ; une phrase explique que tout est déjà sélectionné. Form garde toujours une image par groupe.
+- Si des fichiers refusent de partir : le message s'affiche à côté du bouton, et seules ces images restent dans la liste.

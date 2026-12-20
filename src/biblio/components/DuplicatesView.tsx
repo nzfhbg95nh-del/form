@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Trash2 } from 'lucide-react'
 import { EmptyState } from '@/components/States'
 import {
-  deletionPlan, defaultChoices, DEFAULT_DISTANCE, DISTANCES, inCarousel, scanDuplicates, wastedBytes, type DupeGroup, type DupeMember, type DupeMode, type ScanProgress,
+  deletionPlan, defaultChoices, DEFAULT_DISTANCE, DISTANCES, inCarousel, remainingGroups, scanDuplicates, toggleChoice, wastedBytes, type DupeGroup, type DupeMember, type DupeMode, type ScanProgress,
 } from '@/biblio/lib/dupes.ts'
 import { getSetting, setSetting } from '@/biblio/lib/library.ts'
 import { fileUrl, thumbPath } from '@/biblio/lib/media.ts'
@@ -36,6 +36,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState<ScanProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -54,6 +55,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
     }
     setScanning(true)
     setError(null)
+    setDeleteError(null)
     setGroups(null)
     setProgress(null)
     void setSetting('dupes_mode', mode)
@@ -79,31 +81,25 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
   }, [groups, plan])
   const savings = useMemo(() => (groups ?? []).reduce((n, g) => n + wastedBytes(g), 0), [groups])
 
-  /** Garder / supprimer une image ; un groupe garde toujours au moins une image. */
-  const toggle = (g: DupeGroup, m: DupeMember) =>
-    setChoices((prev) => {
-      const next = new Map(prev)
-      const now = next.get(m.rel)
-      if (now === 'delete') next.set(m.rel, 'keep')
-      else if (g.members.filter((x) => next.get(x.rel) !== 'delete').length > 1) next.set(m.rel, 'delete')
-      return next
-    })
+  // Tout ce qu'on peut supprimer est sélectionné : il ne reste qu'une image gardée par groupe.
+  const allSelected = useMemo(() => (groups ?? []).every((g) => g.members.filter((m) => choices.get(m.rel) !== 'delete').length === 1), [groups, choices])
+
+  const toggle = (g: DupeGroup, m: DupeMember) => setChoices((prev) => toggleChoice(g, m.rel, prev))
 
   const dismiss = (id: number) => setGroups((gs) => gs && gs.filter((g) => g.id !== id))
 
   const doDelete = async () => {
     setBusy(true)
+    setDeleteError(null)
     try {
-      const deletedBlocks = new Set(plan.blocks)
-      const deletedFiles = new Set(plan.files)
-      const blocksResult = plan.blocks.length > 0 ? await purge(plan.blocks) : { deleted: 0, failed: 0 }
-      const filesResult = plan.files.length > 0 ? await purgeFiles(plan.files) : { deleted: 0, failed: 0 }
-      // Les groupes traités disparaissent de la liste ; ce qui n'a pas pu partir reste visible.
-      if (blocksResult.failed + filesResult.failed === 0) {
-        setGroups((gs) => (gs ?? []).map((g) => ({ ...g, members: g.members.filter((m) => !(inCarousel(m) ? deletedFiles.has(m.rel) : deletedBlocks.has(m.block))) })).filter((g) => g.members.length > 1))
-      }
+      const failed: string[] = []
+      if (plan.blocks.length > 0) failed.push(...(await purge(plan.blocks)).failedKeys)
+      if (plan.files.length > 0) failed.push(...(await purgeFiles(plan.files)).failedKeys)
+      // Ce qui est parti disparaît de la liste ; ce qui n'a pas pu partir reste visible.
+      setGroups((gs) => remainingGroups(gs ?? [], plan, failed))
+      if (failed.length > 0) setDeleteError(`${nf.format(failed.length)} image${failed.length > 1 ? 's n’ont' : ' n’a'} pas pu partir (fichier ouvert dans un autre programme ?). Ferme ce programme, puis réessaie.`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setDeleteError(`La suppression s'est arrêtée en route : relance la recherche. Détail : ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setConfirm(false)
       setBusy(false)
@@ -111,7 +107,7 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl p-8 pb-28">
+    <div className="mx-auto max-w-5xl p-8 pb-4">
       <button className="btn" onClick={onBack}><ChevronLeft size={15} /> Réglages</button>
       <h1 className="mt-4 text-3xl font-bold">Doublons</h1>
       <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
@@ -138,6 +134,9 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
         <>
           <p className="mt-6 text-sm">
             {nf.format(groups.length)} groupe{groups.length > 1 ? 's' : ''} de doublons · jusqu'à <b>{formatBytes(savings)}</b> à gagner.
+          </p>
+          <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            Les doublons sont déjà sélectionnés : il te reste à valider en bas. Clique sur une image pour changer son choix ; Form en garde toujours une par groupe.
           </p>
           <div className="mt-3 space-y-4">
             {groups.map((g) => (
@@ -176,8 +175,12 @@ export function DuplicatesView({ onBack }: { onBack: () => void }) {
             ))}
           </div>
 
-          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-4 border-t px-6 py-3" style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}>
-            <span className="text-sm">{deleteCount === 0 ? 'Rien à supprimer' : `${nf.format(deleteCount)} image${deleteCount > 1 ? 's' : ''} à supprimer · ${formatBytes(freed)} gagnés`}</span>
+          <div className="sticky bottom-3 z-10 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-3 shadow-lg" style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}>
+            {deleteError && <p className="w-full text-sm" role="alert" style={{ color: 'var(--red)' }}>{deleteError}</p>}
+            <span className="mr-auto text-sm">{deleteCount === 0 ? 'Aucune image sélectionnée' : `${nf.format(deleteCount)} image${deleteCount > 1 ? 's' : ''} à supprimer · ${formatBytes(freed)} gagnés`}</span>
+            {!allSelected && (
+              <button className="btn" disabled={busy} onClick={() => setChoices(defaultChoices(groups))} title="Sélectionne tous les doublons, en gardant la meilleure image de chaque groupe">Tout sélectionner</button>
+            )}
             <button className="btn" disabled={deleteCount === 0 || busy} onClick={() => setConfirm(true)}><Trash2 size={15} /> Mettre à la Corbeille Windows…</button>
           </div>
         </>

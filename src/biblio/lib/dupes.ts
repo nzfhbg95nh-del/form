@@ -66,6 +66,27 @@ export function defaultChoices(groups: readonly DupeGroup[]): Map<string, 'keep'
   return out
 }
 
+/**
+ * Clic sur une image : garder ou supprimer. Un groupe garde toujours une image : si on clique sur la seule gardée, elle part
+ * et la meilleure des autres est gardée à sa place.
+ */
+export function toggleChoice(g: DupeGroup, rel: string, choices: ReadonlyMap<string, 'keep' | 'delete'>): Map<string, 'keep' | 'delete'> {
+  const next = new Map(choices)
+  if (next.get(rel) === 'delete') return next.set(rel, 'keep')
+  const others = g.members.filter((m) => m.rel !== rel)
+  if (others.length === 0) return next
+  if (others.every((m) => next.get(m.rel) === 'delete')) next.set(pickKeeper(others), 'keep')
+  return next.set(rel, 'delete')
+}
+
+/** Ce qui reste à l'écran après une suppression : tout sauf ce qui est vraiment parti. */
+export function remainingGroups(groups: readonly DupeGroup[], plan: DupePlan, failed: readonly string[]): DupeGroup[] {
+  const kept = new Set(failed)
+  const blocks = new Set(plan.blocks.filter((b) => !kept.has(b)))
+  const files = new Set(plan.files.filter((f) => !kept.has(f)))
+  return groups.map((g) => ({ ...g, members: g.members.filter((m) => !(inCarousel(m) ? files.has(m.rel) : blocks.has(m.block))) })).filter((g) => g.members.length > 1)
+}
+
 /** Ce qui part dans la Corbeille Windows : des blocs entiers (images seules) et des images seules prises dans des carrousels. */
 export interface DupePlan {
   blocks: string[]

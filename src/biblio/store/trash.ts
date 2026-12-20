@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { deleteFilesForever, deleteForever, restoreBlocks, restoreFiles, trashBlocks, trashCount, trashFiles } from '@/biblio/lib/trash.ts'
+import { deleteFilesForever, deleteForever, restoreBlocks, restoreFiles, trashBlocks, trashCount, trashFiles, type DeleteResult } from '@/biblio/lib/trash.ts'
 import { useCollections } from '@/biblio/store/collections.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
@@ -16,9 +16,9 @@ interface TrashState {
   /** Remet des images entières et des images de carrousels à leur place. */
   restore: (ids: string[], rels?: string[]) => Promise<void>
   /** Supprime définitivement : les fichiers partent dans la Corbeille Windows et Form oublie les images. */
-  purge: (ids: string[]) => Promise<{ deleted: number; failed: number }>
+  purge: (ids: string[]) => Promise<DeleteResult>
   /** Comme purge, pour des images prises dans des carrousels : seules elles partent, le reste du carrousel reste. */
-  purgeFiles: (rels: string[]) => Promise<{ deleted: number; failed: number }>
+  purgeFiles: (rels: string[]) => Promise<DeleteResult>
 }
 
 /** Après un changement : la grille, les tableaux et leurs comptes se relisent. */

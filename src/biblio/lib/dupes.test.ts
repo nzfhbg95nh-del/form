@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultChoices, deletionPlan, inCarousel, orderGroups, pickKeeper, wastedBytes, type DupeGroup, type DupeMember } from './dupes.ts'
+import { defaultChoices, deletionPlan, inCarousel, orderGroups, pickKeeper, remainingGroups, toggleChoice, wastedBytes, type DupeGroup, type DupeMember } from './dupes.ts'
 
 const member = (rel: string, extra: Partial<DupeMember> = {}): DupeMember => ({
   rel, block: `b:${rel}`, kind: 'image', size: 1000, mtime: 100, width: 1000, height: 1000, thumb: null, source: 'instagram', owner: 'x', board: null, filesInBlock: 1, ...extra,
@@ -45,6 +45,29 @@ describe('choix de départ et suppression', () => {
   it('ce qui est gardé n’est jamais supprimé', () => {
     const c = new Map<string, 'keep' | 'delete'>([['grande', 'keep'], ['copie', 'keep'], ['carrousel', 'keep']])
     expect(deletionPlan([g], c)).toEqual({ blocks: [], files: [] })
+  })
+})
+describe('clic sur une image', () => {
+  const pair = group(0, [member('grande', { width: 2000, height: 2000 }), member('copie')])
+  it('cliquer sur toutes les images laisse toujours quelque chose à supprimer', () => {
+    let c = defaultChoices([pair])
+    for (const m of pair.members) c = toggleChoice(pair, m.rel, c)
+    expect(deletionPlan([pair], c).blocks).toHaveLength(1)
+  })
+  it('cliquer sur la seule gardée la supprime et garde l’autre', () => {
+    expect(deletionPlan([pair], toggleChoice(pair, 'grande', defaultChoices([pair]))).blocks).toEqual(['b:grande'])
+  })
+  it('on peut garder les deux', () => {
+    expect(deletionPlan([pair], toggleChoice(pair, 'copie', defaultChoices([pair]))).blocks).toEqual([])
+  })
+})
+describe('après une suppression', () => {
+  it('ce qui est parti disparaît, ce qui a échoué reste affiché', () => {
+    const a = group(0, [member('a1'), member('a2')])
+    const b = group(1, [member('b1'), member('b2', { filesInBlock: 3 })])
+    const plan = { blocks: ['b:a2'], files: ['b2'] }
+    expect(remainingGroups([a, b], plan, [])).toEqual([])
+    expect(remainingGroups([a, b], plan, ['b2']).map((g) => g.id)).toEqual([1])
   })
 })
 describe('classement des groupes', () => {
