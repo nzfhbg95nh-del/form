@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { runDailyBackup } from '@/lib/backup'
 import { openRepo } from '@/lib/repo'
 import { agendaSchema, defaultSchema, parseSchema, parseValues, type Schema } from '@/lib/database'
-import { activateTab, closeAround, closeTab, currentId, dropTabs, duplicateTab, goInTab, isViewTab, moveTab, openTab, parseViewTab, pinTab, viewTabId, type CloseSide, type Tabs } from '@/lib/tabs'
+import { activateTab, closeAround, closeTab, currentId, dropTabs, duplicateTab, goInTab, isRefTab, isViewTab, leaveRef, moveTab, openTab, parseViewTab, pinTab, travelRef, viewTabId, type CloseSide, type Tabs } from '@/lib/tabs'
 import { useLibraryNav, type LibraryPageId } from '@/biblio/store/nav'
 import { PAGE_TEMPLATES } from '@/lib/templates'
 import { tasksSchema } from '@/lib/tasks'
@@ -40,8 +40,21 @@ export type View = 'home' | 'page' | 'trash' | 'settings' | 'clients' | 'service
 /** L'écran à afficher pour l'onglet actif : une page, ou un écran (et sa page de bibliothèque) pour un onglet « view: ». */
 /** Une référence ouverte dans son propre onglet (« view:ref:<id du bloc> ») : la bibliothèque, avec la vue détail de cette image. */
 let refOpenedByTab = false
+/** La grille, une fois chargée : elle dit si une image existe encore (« Précédent » saute celles mises à la corbeille). */
+let grid: typeof import('@/biblio/store/grid').useGrid | null = null
 function showRef(blockId: string | null) {
-  void import('@/biblio/store/grid').then(({ useGrid }) => useGrid.getState().open(blockId))
+  void import('@/biblio/store/grid').then(({ useGrid }) => {
+    grid = useGrid
+    useGrid.getState().open(blockId)
+  })
+}
+/** Une page mise à la corbeille ou une image supprimée ne peut plus être montrée ; les écrans (Accueil, Devis…) existent toujours. */
+function canShow(id: string, objects: ObjectRow[]): boolean {
+  if (isRefTab(id)) {
+    const blocks = grid?.getState().blocks ?? []
+    return blocks.length === 0 || blocks.some((b) => b.id === parseViewTab(id)?.libPage)
+  }
+  return isViewTab(id) || objects.some((o) => o.id === id && !o.deleted_at)
 }
 
 function viewOfTab(t: Tabs): { view: View } {
@@ -168,6 +181,10 @@ interface AppState {
   select(id: string, opts?: { newTab?: boolean }): void
   /** Ouvre une référence de la bibliothèque (sa vue détail) dans un nouvel onglet. */
   openRefTab(blockId: string): void
+  /** Passe d'une image à une autre dans l'onglet actif, en gardant la première dans « Précédent ». */
+  travelRef(from: string, to: string): void
+  /** Ferme l'image de l'onglet actif : retour à l'écran d'où l'on était parti. */
+  leaveRef(): void
   activate(index: number): void
   /** Historique de navigation (flèches Précédent / Suivant). */
   goBack(): void
@@ -493,6 +510,17 @@ export const useApp = create<AppState>((set, get) => ({
     set({ tabs, selectedId: null, ...viewOfTab(tabs) })
   },
 
+  travelRef(from, to) {
+    const tabs = travelRef(get().tabs, from, to)
+    set({ tabs, selectedId: null, ...viewOfTab(tabs) })
+  },
+
+  leaveRef() {
+    const { tabs: before, objects } = get()
+    const tabs = leaveRef(before, (id) => canShow(id, objects))
+    set({ tabs, selectedId: currentId(tabs), ...viewOfTab(tabs) })
+  },
+
   goBack() {
     get().goInActiveTab('back')
   },
@@ -502,9 +530,8 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   goInActiveTab(direction) {
-    // Les pages mises à la corbeille ou supprimées sont sautées ; les écrans (Accueil, Devis…) existent toujours.
     const { tabs, objects } = get()
-    const next = goInTab(tabs, direction, (id) => isViewTab(id) || objects.some((o) => o.id === id && !o.deleted_at))
+    const next = goInTab(tabs, direction, (id) => canShow(id, objects))
     if (!next) return
     set({ tabs: next, selectedId: currentId(next), ...viewOfTab(next) })
   },

@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, FolderOpen } from 'lucide-react'
 import { FEATURES } from '@/biblio/flags.ts'
 import { addBlocksToBoard, addedMessage, createBoard, useFormBoards } from '@/biblio/lib/formBoards.ts'
+import { copyImageFile } from '@/biblio/lib/copyImage.ts'
+import { originalPath } from '@/biblio/lib/media.ts'
+import { useLibrary } from '@/biblio/store/library.ts'
 import { useCollections } from '@/biblio/store/collections.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { useToast } from '@/biblio/store/toast.ts'
@@ -19,13 +23,15 @@ const entry = 'flex w-full items-center justify-between rounded-md px-2 py-2 tex
  * le mettre à la corbeille. `moveFrom` : on déplace depuis cette collection (les blocs y sont retirés une fois rangés ailleurs).
  * `onDone` : appelé après une action réussie (par exemple pour vider la sélection).
  */
-export function BlockMenu({ x, y, blockIds, moveFrom, startIn, onClose, onDone }: {
+export function BlockMenu({ x, y, blockIds, moveFrom, startIn, fileRel, onClose, onDone }: {
   x: number
   y: number
   blockIds: string[]
   moveFrom?: string
   /** Ouvrir directement le choix de la collection (ex. après un dépôt sur « Autre collection… »). */
   startIn?: 'collection'
+  /** L'image affichée d'un carrousel (sinon la première) : c'est elle que « Copier l'image » copie. */
+  fileRel?: string
   onClose: () => void
   onDone?: () => void
 }) {
@@ -56,6 +62,20 @@ export function BlockMenu({ x, y, blockIds, moveFrom, startIn, onClose, onDone }
     }
     finish()
   }
+  const single = blockIds.length === 1 ? picked[0] : undefined
+  const root = useLibrary((s) => s.root)
+  const singlePath = single && !single.missing ? originalPath(root, fileRel ?? single.rel) : null
+  const isImage = !!singlePath && !/\.(mp4|mov|webm|mkv|m4v|avi)$/i.test(singlePath)
+  const copyImage = async () => {
+    onClose()
+    if (!singlePath) return
+    try {
+      await copyImageFile(singlePath)
+      useToast.getState().show('Image copiée')
+    } catch {
+      useToast.getState().show("Cette image n'a pas pu être copiée.")
+    }
+  }
   const finish = () => {
     onDone?.()
     onClose()
@@ -68,7 +88,7 @@ export function BlockMenu({ x, y, blockIds, moveFrom, startIn, onClose, onDone }
   }
 
   const left = Math.max(8, Math.min(x, window.innerWidth - 340))
-  const top = Math.max(8, Math.min(y, window.innerHeight - (view === 'collection' ? 560 : 340)))
+  const top = Math.max(8, Math.min(y, window.innerHeight - (view === 'collection' ? 560 : 420)))
   const many = blockIds.length > 1
   const count = many ? ` (${blockIds.length} images)` : ''
 
@@ -117,6 +137,8 @@ export function BlockMenu({ x, y, blockIds, moveFrom, startIn, onClose, onDone }
             <button className={entry} onClick={() => setView('collection')}>Ajouter à une collection…{count} <ChevronRight size={16} /></button>
             {FEATURES.moodboards && <button className={entry} onClick={() => setView('moodboard')}>Ajouter à un moodboard… <ChevronRight size={16} /></button>}
             {blockIds.length === 1 && <button className={entry} onClick={() => { useApp.getState().openRefTab(blockIds[0]); onClose() }}>Ouvrir dans un nouvel onglet <ExternalLink size={15} /></button>}
+            {isImage && <button className={entry} onClick={() => void copyImage()}>Copier l'image <Copy size={15} /></button>}
+            {singlePath && <button className={entry} onClick={() => { onClose(); void revealItemInDir(singlePath) }}>Voir dans l'Explorateur <FolderOpen size={15} /></button>}
             {openIsMine && blockIds.length === 1 && open && (
               <button className={item} onClick={() => void cover(open.id, blockIds[0]).then(finish)}>Utiliser comme couverture de « {open.name} »</button>
             )}

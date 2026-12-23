@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activateTab, canGo, closeAround, closeTab, currentId, dropTabs, duplicateTab, goInTab, moveTab, openTab, parseViewTab, pinTab, viewTabId, type Tabs } from './tabs'
+import { activateTab, canGo, closeAround, closeTab, currentId, dropTabs, duplicateTab, goInTab, leaveRef, moveTab, openTab, parseViewTab, pinTab, travelRef, viewTabId, type Tabs } from './tabs'
 
 describe('onglets', () => {
   it("ouvre dans l'onglet actif ou dans un nouvel onglet", () => {
@@ -143,5 +143,24 @@ describe("onglet d'une image", () => {
     expect(parseViewTab(viewTabId('ref', 'ig:0nastiia:20250718'))).toEqual({ view: 'ref', libPage: 'ig:0nastiia:20250718' })
     expect(parseViewTab(viewTabId('library', 'map'))).toEqual({ view: 'library', libPage: 'map' })
     expect(parseViewTab(viewTabId('quotes'))).toEqual({ view: 'quotes', libPage: undefined })
+  })
+})
+
+describe("voyager d'image en image", () => {
+  it("chaque image reste dans l'historique, et « Précédent » remonte jusqu'à l'écran de départ", () => {
+    let t: Tabs = travelRef({ ids: ['view:library:map'], active: 0 }, 'ig:a:1', 'b')
+    t = travelRef(t, 'b', 'c')
+    expect(t.ids).toEqual(['view:ref:c'])
+    const seen: string[] = []
+    for (let n: Tabs | null = goInTab(t, 'back'); n; n = goInTab(n, 'back')) seen.push(n.ids[0])
+    expect(seen).toEqual(['view:ref:b', 'view:ref:ig:a:1', 'view:library:map'])
+  })
+  it("fermer l'image ramène à l'écran de départ, et « Précédent » retrouve l'image fermée", () => {
+    const t = leaveRef(travelRef({ ids: ['x', 'view:library:map'], active: 1 }, 'a', 'b'))
+    expect(t.ids).toEqual(['x', 'view:library:map'])
+    expect(goInTab(t, 'back')?.ids[1]).toBe('view:ref:b')
+  })
+  it("sans écran de départ (image ouverte dans un nouvel onglet), on va dans « Tout »", () => {
+    expect(leaveRef({ ids: ['view:ref:a'], active: 0 }).ids).toEqual(['view:library:all'])
   })
 })

@@ -23,6 +23,7 @@ import { useMapRequest } from '@/biblio/store/map.ts'
 import { useLibraryNav } from '@/biblio/store/nav.ts'
 import { useToast } from '@/biblio/store/toast.ts'
 import { useApp } from '@/store/app'
+import { canGo } from '@/lib/tabs'
 import { useTrash } from '@/biblio/store/trash.ts'
 import { carouselTrashPlan } from '@/biblio/lib/trashPlan.ts'
 import { useLibrary } from '@/biblio/store/library.ts'
@@ -47,7 +48,8 @@ function LightboxContent() {
   const leftScroll = useRef<HTMLDivElement>(null)
   const rightScroll = useRef<HTMLElement>(null)
   // Le défilement noté à chaque mouvement (au moment de la fermeture, la page est déjà retirée et ne le dit plus).
-  const scrolled = useRef({ left: 0, right: 0 })
+  // Il part de l'endroit retenu : si on repart avant qu'il soit remis, on ne le perd pas.
+  const scrolled = useRef((openId && inRefTab(openId) && tabScroll.get(openId)) || { left: 0, right: 0 })
   // Onglet d'une image : on retient le défilement en partant, et on le remet en revenant (les images similaires
   // arrivent un peu après : on réessaie quelques instants, le temps que la page soit assez haute).
   useEffect(() => {
@@ -70,6 +72,20 @@ function LightboxContent() {
       tabScroll.set(id, { ...scrolled.current })
     }
   }, [openId])
+  // Voyager vers une autre image : chaque image regardée reste dans l'historique de l'onglet, « Précédent » y ramène (là où on avait fait défiler).
+  const travel = (id: string) => {
+    if (!openId || id === openId) return
+    tabScroll.set(openId, { ...scrolled.current })
+    tabScroll.delete(id)
+    useApp.getState().travelRef(openId, id)
+  }
+  const close = () => {
+    if (openId && inRefTab(openId)) useApp.getState().leaveRef()
+    else open(null)
+  }
+  const tabs = useApp((s) => s.tabs)
+  const inTab = !!openId && tabs.ids[tabs.active] === `view:ref:${openId}`
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const root = useLibrary((s) => s.root)
   // On navigue parmi les blocs affichés (recherche et filtres respectés).
   const index = useMemo(() => (openId ? shown.findIndex((b) => b.id === openId) : -1), [shown, openId])
@@ -100,7 +116,9 @@ function LightboxContent() {
     if (!openId) return
     const go = (delta: number) => {
       const next = shown[index + delta]
-      if (next) open(next.id)
+      if (!next) return
+      if (inRefTab(openId)) travel(next.id)
+      else open(next.id)
     }
     const onKey = (e: KeyboardEvent) => {
       // Dans un champ de saisie (note, tag), les flèches servent au texte.
@@ -111,7 +129,8 @@ function LightboxContent() {
         t.blur()
         return
       }
-      if (e.key === 'Escape') open(null)
+      if (e.altKey) return // Alt+← et Alt+→ : Précédent et Suivant de l'onglet
+      if (e.key === 'Escape') close()
       else if (e.key === 'ArrowLeft') setPos((p) => Math.max(0, p - 1))
       else if (e.key === 'ArrowRight') setPos((p) => Math.min(files.length - 1, p + 1))
       else if (e.key === 'ArrowDown') go(1)
@@ -132,7 +151,15 @@ function LightboxContent() {
     // Deux zones qui défilent chacune de leur côté : à gauche l'image puis les images similaires, à droite les infos.
     // (Avant, tout défilait d'un bloc : faire défiler les infos emportait aussi l'image.)
     <div className="absolute inset-0 z-40 flex" style={{ background: 'var(--bg)' }} role="dialog" aria-label="Détail">
-      <button className="btn absolute left-3 top-3 z-20" onClick={() => open(null)} aria-label="Fermer" title="Fermer (Échap)"><X size={16} /></button>
+      <div className="absolute left-3 top-3 z-20 flex gap-1.5">
+        <button className="btn" onClick={close} aria-label="Fermer" title="Fermer (Échap)"><X size={16} /></button>
+        {inTab && canGo(tabs, 'back') && (
+          <button className="btn" onClick={() => useApp.getState().goBack()} title="Revenir à ce que tu regardais avant (Alt+←)"><ChevronLeft size={16} /> Retour</button>
+        )}
+        {inTab && canGo(tabs, 'forward') && (
+          <button className="btn" onClick={() => useApp.getState().goForward()} aria-label="Suivant" title="Repartir en avant (Alt+→)"><ChevronRight size={16} /></button>
+        )}
+      </div>
       <div ref={leftScroll} onScroll={(e) => { scrolled.current.left = e.currentTarget.scrollTop }} className="min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         <div className="relative flex h-full min-h-[520px] flex-col">
         {pos > 0 && (
@@ -143,7 +170,8 @@ function LightboxContent() {
         )}
         <div
           className="flex min-h-0 flex-1 touch-pan-y select-none items-center justify-center p-14"
-          onPointerDown={(e) => { swipeFrom.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId) }}
+          onContextMenu={(e) => { if ((e.target as HTMLElement).tagName !== 'IMG') return; e.preventDefault(); swipeFrom.current = null; setMenu({ x: e.clientX, y: e.clientY }) }}
+          onPointerDown={(e) => { if (e.button !== 0) return; swipeFrom.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId) }}
           onPointerUp={(e) => {
             const from = swipeFrom.current
             swipeFrom.current = null
@@ -190,8 +218,9 @@ function LightboxContent() {
           </div>
         )}
         </div>
-        <SimilarGrid block={block} />
+        <SimilarGrid block={block} onOpen={travel} />
       </div>
+      {menu && <BlockMenu x={menu.x} y={menu.y} blockIds={[block.id]} fileRel={file?.rel} onClose={() => setMenu(null)} />}
 
       <aside ref={rightScroll} onScroll={(e) => { scrolled.current.right = e.currentTarget.scrollTop }} className="w-[22rem] shrink-0 overflow-auto overscroll-contain border-l px-6 py-7 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }}>
         <div className="settings-hint mb-1 text-[13px]">{SOURCE_LABEL[block.source]}</div>
@@ -249,7 +278,11 @@ function LightboxContent() {
             aria-label={files.length > 1 ? 'Mettre tout le carrousel à la corbeille' : 'Mettre à la corbeille'}
             onClick={() => {
               const next = shown[index + 1] ?? shown[index - 1]
-              void useTrash.getState().trash([block.id]).then(() => open(next && next.id !== block.id ? next.id : null))
+              void useTrash.getState().trash([block.id]).then(() => {
+                // Dans son onglet, on revient à ce qu'on regardait avant ; ailleurs, on passe à l'image suivante.
+                if (inRefTab(block.id)) close()
+                else open(next && next.id !== block.id ? next.id : null)
+              })
             }}
           >
             <Trash2 size={16} />
@@ -274,8 +307,8 @@ function LightboxContent() {
 }
 
 /** Les blocs qui ressemblent le plus à celui-ci (un carrousel est comparé par sa première image), en grille comme la page « Tout ». */
-function SimilarGrid({ block }: { block: GridBlock }) {
-  const { blocks, open, thumbsDir, size } = useGrid()
+function SimilarGrid({ block, onOpen }: { block: GridBlock; onOpen: (id: string) => void }) {
+  const { blocks, thumbsDir, size } = useGrid()
   const [ids, setIds] = useState<string[]>([])
   const [width, setWidth] = useState(0)
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null)
@@ -314,7 +347,7 @@ function SimilarGrid({ block }: { block: GridBlock }) {
       <div className="mb-3 text-center text-base font-semibold">Images similaires</div>
       <div ref={wrap} className="relative" style={{ height: width > 50 ? layout.height : 0 }}>
         {width > 50 && similar.map((b, i) => (
-          <Tile key={b.id} block={b} place={layout.items[i]} thumbsDir={thumbsDir} videoSrc={null} selected={false} onClick={(_e, id) => open(id)} onHover={() => undefined} onMenu={(x, y, id) => setMenu({ x, y, id })} />
+          <Tile key={b.id} block={b} place={layout.items[i]} thumbsDir={thumbsDir} videoSrc={null} selected={false} onClick={(_e, id) => onOpen(id)} onHover={() => undefined} onMenu={(x, y, id) => setMenu({ x, y, id })} />
         ))}
       </div>
       {menu && <BlockMenu x={menu.x} y={menu.y} blockIds={[menu.id]} onClose={() => setMenu(null)} />}

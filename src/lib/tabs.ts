@@ -26,6 +26,28 @@ export function parseViewTab(id: string): { view: string; libPage?: string } | n
 }
 export const viewTabId = (view: string, libPage?: string): string => VIEW_TAB + view + (libPage ? ':' + libPage : '')
 
+/** L'onglet d'une image de la bibliothèque : « view:ref:<id du bloc> ». */
+const REF_TAB = VIEW_TAB + 'ref:'
+export const isRefTab = (id: string | undefined): boolean => !!id && id.startsWith(REF_TAB)
+
+/**
+ * Voyager d'une image à une autre dans l'onglet actif : chaque image regardée reste dans l'historique, « Précédent » y ramène.
+ * Si l'image de départ était ouverte par-dessus un écran (la grille, la carte…), elle entre elle aussi dans l'historique.
+ */
+export function travelRef(t: Tabs, from: string, to: string): Tabs {
+  return openTab(openTab(t, viewTabId('ref', from)), viewTabId('ref', to))
+}
+
+/**
+ * Fermer l'image d'un onglet : on retourne au dernier écran (ou à la dernière page) d'où l'on était parti, sinon à la page « Tout ».
+ * C'est une étape de plus dans l'historique : « Précédent » retrouve l'image qu'on vient de fermer.
+ */
+export function leaveRef(t: Tabs, accept: (id: string) => boolean = () => true): Tabs {
+  const back = t.history?.[t.active]?.back ?? []
+  const origin = [...back].reverse().find((id) => !isRefTab(id) && accept(id))
+  return openTab(t, origin ?? viewTabId('library', 'all'))
+}
+
 /** La page de l'onglet actif (rien quand l'onglet montre un écran). */
 export function currentId(t: Tabs): string | null {
   const id = t.ids[t.active]

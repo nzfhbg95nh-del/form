@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, Dices, Equal, Expand, ExternalLink, LayoutGrid, Map as MapIcon, MapPin, MoreHorizontal, Palette, Plus, RefreshCw, Search, Shapes, X } from 'lucide-react'
 import { loadColorIndex, paletteDistance, type ColorIndex } from '@/biblio/lib/colors.ts'
 import { computeMap, loadMap, type MapData } from '@/biblio/lib/mapData.ts'
-import { kmeans2d, labelClusters, mulberry32, nearestByVector, spreadApart } from '@/biblio/lib/mapLayout.ts'
+import { appearLevels, kmeans2d, labelClusters, lodOf, mulberry32, nearestByVector, spreadApart } from '@/biblio/lib/mapLayout.ts'
 import { fileUrl, formatDate, thumbPath } from '@/biblio/lib/media.ts'
 import { boundsOf, clampZoom, fitView, zoomAt, type View } from '@/biblio/lib/viewMath.ts'
 import { pickStep, STEP_LABELS, type StepKind } from '@/biblio/lib/voyage.ts'
@@ -187,7 +187,16 @@ export function MapView() {
   }, [filtering, shownBlocks, pts])
   const matchRef = useRef(matchIdx)
   matchRef.current = matchIdx
-  useEffect(() => { dirty.current = true }, [matchIdx])
+  // À quel zoom chaque image apparaît (avec une recherche, les images trouvées passent devant) : fixé une fois, rien ne clignote en zoomant.
+  const lod = useMemo(() => {
+    if (!pts) return null
+    const all = Array.from(pts.order)
+    const order = matchIdx ? [...all.filter((i) => matchIdx.has(i)), ...all.filter((i) => !matchIdx.has(i))] : all
+    return { order, at: appearLevels(pts.x, pts.y, order) }
+  }, [pts, matchIdx])
+  const lodRef = useRef(lod)
+  lodRef.current = lod
+  useEffect(() => { dirty.current = true }, [matchIdx, lod])
   // Les zones de la carte (avec leur nombre d'images), pour y aller d'un clic.
   const zones = useMemo(() => {
     if (!pts) return []
@@ -346,6 +355,11 @@ export function MapView() {
   /** ← : revient à l'image d'avant dans le chemin (et l'oublie, comme le bouton Précédent d'un navigateur). */
   const goBack = () => {
     const t = trailRef.current
+    // Aucune image choisie (on l'a fermée) : on retrouve la dernière.
+    if (!focusRef.current && t.length > 0) {
+      focusOn(t[t.length - 1], true, false)
+      return
+    }
     if (t.length < 2) return
     const prev = t[t.length - 2]
     setTrail(t.slice(0, -1))
@@ -469,25 +483,21 @@ export function MapView() {
     if (focusIdx !== undefined) forced.add(focusIdx)
     if (hoverIdx !== undefined) forced.add(hoverIdx)
 
-    const key = (i: number) => Math.floor(P.x[i] / cellWorld) * 100003 + Math.floor(P.y[i] / cellWorld)
-    const occupied = new Set<number>()
-    for (const i of forced) occupied.add(key(i))
-    const shown: number[] = []
     const margin = tile
     const match = matchRef.current
-    // Avec une recherche, les images trouvées passent devant : chaque case de la grille montre d'abord une image trouvée.
-    for (const pass of match ? [true, false] : [null]) {
-      for (let o = 0; o < P.order.length; o++) {
-        const i = P.order[o]
-        if (pass !== null && match!.has(i) !== pass) continue
+    // Chaque image a son zoom d'apparition : au-delà elle reste. Elle arrive en fondu ; les premières arrivées restent au-dessus.
+    const shown: { i: number; fade: number }[] = []
+    const L = lodRef.current
+    if (L) {
+      const now = lodOf(cellWorld)
+      for (let o = L.order.length - 1; o >= 0; o--) {
+        const i = L.order[o]
+        const fade = Math.min(1, (now - L.at[i]) / 0.12)
+        if (fade <= 0 || forced.has(i)) continue
         const x = sx(i)
         const y = sy(i)
         if (x < -margin || y < -margin || x > w + margin || y > h + margin) continue
-        if (forced.has(i)) continue
-        const k = key(i)
-        if (occupied.has(k)) continue
-        occupied.add(k)
-        shown.push(i)
+        shown.push({ i, fade })
       }
     }
     const dim = focusId !== null
@@ -511,7 +521,7 @@ export function MapView() {
       c.globalAlpha = 1
       drawn.current.push({ i, x, y, w: d.w, h: d.h })
     }
-    for (const i of shown) paint(i, match && !match.has(i) ? 0.12 : dim ? 0.55 : 1)
+    for (const { i, fade } of shown) paint(i, fade * (match && !match.has(i) ? 0.12 : dim ? 0.55 : 1))
 
     for (const i of forced) {
       if (i === focusIdx) continue
@@ -772,6 +782,12 @@ export function MapView() {
     if (t) setMenu({ x: e.clientX, y: e.clientY, ids: [ptsRef.current!.ids[t.i]] })
   }
 
+  /** Clic droit sur une image de la colonne de droite : le menu de Form, comme sur la carte. */
+  const imageMenu = (e: React.MouseEvent, id: string) => {
+    e.preventDefault()
+    setMenu({ x: e.clientX, y: e.clientY, ids: [id] })
+  }
+
   /** « Retour à l'image » : on remet l'écran d'où l'on venait (ex. l'onglet Tout), puis la vue détail par-dessus ; la fermer y laisse. */
   const backToImage = () => {
     const { backTo: id, origin } = useMapRequest.getState()
@@ -915,6 +931,9 @@ export function MapView() {
 
         {/* La colonne de droite : l'image regardée, ce qu'on peut en faire, où aller ensuite, et le chemin parcouru. */}
         <aside className="flex w-[300px] shrink-0 flex-col overflow-y-auto overscroll-contain border-l px-5 py-5 [scrollbar-width:thin]" style={{ borderColor: 'var(--border)', background: 'var(--bg-side)' }} aria-label="Image choisie">
+          {trail.length > (focus ? 1 : 0) && (
+            <button className="btn btn-sm mb-3 self-start" onClick={goBack} title="Revenir à l'image que tu regardais avant"><ChevronLeft size={14} /> Retour</button>
+          )}
           {focus && focusBlock ? (
             <>
               <div className="flex items-start gap-1">
@@ -929,7 +948,7 @@ export function MapView() {
                 <button className="panel-icon" onClick={() => { setFocus(null); setAround([]) }} aria-label="Fermer" title="Fermer"><X size={16} /></button>
               </div>
               {/* Un cadre de taille fixe : l'image s'y loge sans changer sa hauteur, les boutons dessous ne bougent pas d'une image à l'autre. */}
-              <button className="mt-3 flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg" style={{ background: 'var(--bg-hover)' }} onClick={() => useGrid.getState().open(focus)} title="Ouvrir l'image">
+              <button className="mt-3 flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg" style={{ background: 'var(--bg-hover)' }} onClick={() => useApp.getState().openRefTab(focus)} onContextMenu={(e) => imageMenu(e, focus)} title="Ouvrir dans un nouvel onglet, avec les images similaires">
                 {thumbOf(focus) && <img src={thumbOf(focus)!} alt="" className="max-h-full max-w-full rounded-md object-contain" draggable={false} />}
               </button>
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -937,12 +956,8 @@ export function MapView() {
                 <button className="btn btn-sm" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left - 60, y: r.bottom + 6, ids: [focus] }) }}><Plus size={14} /> Ajouter à…</button>
                 <button
                   className="btn btn-sm"
-                  title="La grille « Tout » défile jusqu'à cette image"
-                  onClick={() => {
-                    useGrid.getState().revealInAll(focus)
-                    useLibraryNav.getState().go('all')
-                    useApp.getState().show('library')
-                  }}
+                  title="Ouvre l'image dans un nouvel onglet, avec les images similaires dessous, pour voyager de l'une à l'autre"
+                  onClick={() => useApp.getState().openRefTab(focus)}
                 >
                   <LayoutGrid size={14} /> Voir dans Tout
                 </button>
@@ -973,6 +988,7 @@ export function MapView() {
                     onMouseLeave={() => { hoverRef.current = null; dirty.current = true }}
                     onClick={() => focusOn(id)}
                     onDoubleClick={() => useGrid.getState().open(id)}
+                    onContextMenu={(e) => imageMenu(e, id)}
                   >
                     {thumbOf(id) && <img src={thumbOf(id)!} alt="" className="h-full w-full object-cover" loading="lazy" />}
                   </button>
@@ -991,7 +1007,6 @@ export function MapView() {
             <>
               <div className="section-title mt-6">
                 <h3 className="mr-auto">Mon chemin <span className="text-sm font-normal text-[var(--fg-soft)]">{trail.length}</span></h3>
-                <button className="btn btn-sm" disabled={trail.length < 2} onClick={goBack} title="Revenir à l'image d'avant"><ChevronLeft size={14} /> Retour</button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {trail.slice(-TRAIL_SHOWN).reverse().map((id, k) => (
@@ -1001,6 +1016,7 @@ export function MapView() {
                     style={{ background: 'var(--bg-hover)' }}
                     title={label(id)}
                     onClick={() => focusOn(id, true, false)}
+                    onContextMenu={(e) => imageMenu(e, id)}
                   >
                     {thumbOf(id) && <img src={thumbOf(id)!} alt="" className="h-full w-full object-cover" loading="lazy" />}
                   </button>

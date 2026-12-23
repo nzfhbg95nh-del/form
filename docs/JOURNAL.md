@@ -1837,3 +1837,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 
 ## 2026-12-20 — Passer d'une recette à l'autre n'empile plus les fiches
 - En passant d'une recette à une autre, l'ancienne vue « En cuisine » restait affichée au-dessus de la nouvelle (deux éléments de la page portaient la même clé). Corrigé et vérifié sur 22 passages de suite. Pas encore dans la version installée.
+
+## 2026-12-24 — Carte : voyager d'image en image, retour en arrière, zoom stable
+- « Voir dans Tout » (et un clic sur l'image en haut à droite de la Carte) ouvre l'image dans un nouvel onglet, avec ses images similaires dessous. Avant, la grille défilait seulement jusqu'à l'image (retiré).
+- Cliquer sur une image similaire garde la précédente dans l'historique de l'onglet : bouton « Retour » à côté de la croix, Alt+← et Alt+→. On retrouve aussi l'endroit où l'on avait défilé. Fermer ramène à l'écran de départ (ou à « Tout »).
+- Carte : le bouton « Retour » du voyage est en haut de la colonne (il était caché tout en bas) et retrouve aussi l'image qu'on a fermée.
+- Clic droit sur une image de la colonne de droite, ou sur l'image en grand : le menu de Form au lieu de celui du navigateur, avec « Copier l'image » et « Voir dans l'Explorateur » en plus.
+- Zoom de la Carte : chaque image a un zoom d'apparition fixe. En zoomant, des images s'ajoutent en fondu et aucune ne disparaît (avant, le choix était refait à chaque cran).
+- Vérifié sur une fausse bibliothèque dans Edge (`e2e/carte.spec.ts`), pas encore dans l'appli Windows.

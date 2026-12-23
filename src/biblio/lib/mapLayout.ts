@@ -535,3 +535,44 @@ export function spreadApart(tiles: ScreenTile[], fixed: number | undefined, gap 
   }
   return new Map(pos.map((p) => [p.i, { x: p.x, y: p.y }]))
 }
+
+/** Côté (en unités de carte) des cases du premier palier ; chaque palier suivant coupe les cases en quatre. */
+export const LOD_BASE = 2048
+const LOD_LEVELS = 11
+
+/** Le palier atteint quand une vignette occupe `cellWorld` unités de carte : il monte de 1 à chaque doublement de la finesse. */
+export const lodOf = (cellWorld: number) => Math.log2(LOD_BASE / cellWorld)
+
+/**
+ * À quel palier chaque image apparaît sur la carte. Il est fixé une fois pour toutes, dans l'ordre de priorité donné : en zoomant, des images
+ * s'ajoutent et aucune de celles déjà visibles ne s'en va ; en dézoomant, c'est l'inverse. (Avant, le choix était refait à chaque cran de zoom :
+ * des images disparaissaient puis revenaient.) Entre deux paliers, les images arrivent une à une plutôt que toutes ensemble.
+ */
+export function appearLevels(x: ArrayLike<number>, y: ArrayLike<number>, order: ArrayLike<number>): Float32Array {
+  const out = new Float32Array(x.length)
+  const shown: number[] = []
+  let rest = Array.from(order)
+  for (let level = 0; level < LOD_LEVELS && rest.length > 0; level++) {
+    const cell = LOD_BASE / 2 ** level
+    const key = (i: number) => `${Math.floor(x[i] / cell)},${Math.floor(y[i] / cell)}`
+    const taken = new Set(shown.map(key))
+    const later: number[] = []
+    const fresh: number[] = []
+    for (const i of rest) {
+      const k = key(i)
+      if (taken.has(k)) later.push(i)
+      else {
+        taken.add(k)
+        fresh.push(i)
+      }
+    }
+    fresh.forEach((i, n) => {
+      out[i] = level - 0.5 + (n + 1) / (fresh.length + 1)
+      shown.push(i)
+    })
+    rest = later
+  }
+  // Des images presque au même endroit : elles arrivent en dernier, tout près.
+  for (const i of rest) out[i] = LOD_LEVELS
+  return out
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockMeans, computeLayout, fuzzyEdges, kmeans2d, knnGraph, labelClusters, mulberry32, nearestByVector, normalize, pcaProject, placeNewcomers, spreadApart } from './mapLayout.ts'
+import { appearLevels, blockMeans, computeLayout, fuzzyEdges, kmeans2d, knnGraph, labelClusters, mulberry32, nearestByVector, normalize, pcaProject, placeNewcomers, spreadApart } from './mapLayout.ts'
 
 /** Des images « fictives » : `clusters` groupes d'empreintes proches les unes des autres, dans `d` dimensions. */
 function blobs(clusters: number, perCluster: number, d: number, spread = 0.15, seed = 3) {
@@ -219,5 +219,32 @@ describe('écarter les vignettes mises en avant', () => {
   it('des vignettes déjà séparées restent en place', () => {
     const out = spreadApart([{ i: 0, x: 0, y: 0, w: 20, h: 20 }, { i: 1, x: 100, y: 0, w: 20, h: 20 }], 0)
     expect(out.get(1)).toEqual({ x: 100, y: 0 })
+  })
+})
+
+describe('apparition des images au zoom', () => {
+  const rand = mulberry32(4)
+  const n = 3000
+  const x = Float32Array.from({ length: n }, () => (rand() - 0.5) * 4000)
+  const y = Float32Array.from({ length: n }, () => (rand() - 0.5) * 4000)
+  const order = Array.from({ length: n }, (_, i) => i)
+  const at = appearLevels(x, y, order)
+  it('chaque image a un seul palier : une fois visible, elle le reste en zoomant', () => {
+    expect(at.every((v) => Number.isFinite(v))).toBe(true)
+    let before = 0
+    for (let level = 0; level <= 11; level += 0.25) {
+      const count = at.filter((v) => v <= level).length
+      expect(count).toBeGreaterThanOrEqual(before)
+      before = count
+    }
+    expect(before).toBe(n)
+  })
+  it('de loin, au plus une image par case', () => {
+    const cell = 2048 / 2 ** 3
+    const keys = order.filter((i) => at[i] < 3.5).map((i) => `${Math.floor(x[i] / cell)},${Math.floor(y[i] / cell)}`)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+  it("l'ordre de priorité est respecté : la première image est visible dès le début", () => {
+    expect(at[0]).toBeLessThan(0.5)
   })
 })
