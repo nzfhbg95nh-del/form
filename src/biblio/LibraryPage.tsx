@@ -12,6 +12,7 @@ import { useLibrary } from '@/biblio/store/library.ts'
 import { useMapRequest } from '@/biblio/store/map.ts'
 import { useLibraryNav } from '@/biblio/store/nav.ts'
 import { useToast } from '@/biblio/store/toast.ts'
+import { isRefTab } from '@/lib/tabs'
 import { useApp } from '@/store/app'
 
 /**
@@ -77,9 +78,15 @@ export function LibraryOverlays() {
   // « Voir sur la carte » (vue détail, tableau) : on ferme la vue détail et on ouvre la Carte.
   useEffect(() => {
     if (mapRequest === 0) return
+    const app = useApp.getState()
+    // Depuis l'onglet d'une image, cet onglet reste : on va sur celui de la Carte (ou on l'ouvre).
+    if (isRefTab(app.tabs.ids[app.tabs.active])) {
+      app.openViewTab('library', 'map')
+      return
+    }
     useGrid.getState().open(null)
     useLibraryNav.getState().go('map')
-    useApp.getState().show('library')
+    app.show('library')
   }, [mapRequest])
   return (
     <>

@@ -2,6 +2,8 @@
 export interface TabHistory {
   back: string[]
   forward: string[]
+  /** L'image d'un nouvel onglet : l'onglet d'où elle a été ouverte (ex. la Carte). La fermer y ramène. */
+  from?: string
 }
 
 export interface Tabs {
@@ -39,13 +41,16 @@ export function travelRef(t: Tabs, from: string, to: string): Tabs {
 }
 
 /**
- * Fermer l'image d'un onglet : on retourne au dernier écran (ou à la dernière page) d'où l'on était parti, sinon à la page « Tout ».
- * C'est une étape de plus dans l'historique : « Précédent » retrouve l'image qu'on vient de fermer.
+ * Fermer l'image d'un onglet. Ouverte par-dessus un écran : on retourne à cet écran, et « Précédent » retrouve l'image fermée.
+ * Ouverte dans un nouvel onglet : l'onglet se ferme et on revient à celui d'où l'on venait. S'il n'existe plus, on va à la page « Tout ».
  */
 export function leaveRef(t: Tabs, accept: (id: string) => boolean = () => true): Tabs {
   const back = t.history?.[t.active]?.back ?? []
   const origin = [...back].reverse().find((id) => !isRefTab(id) && accept(id))
-  return openTab(t, origin ?? viewTabId('library', 'all'))
+  if (origin) return openTab(t, origin)
+  const from = t.history?.[t.active]?.from
+  if (from !== undefined && t.ids.includes(from)) return closeTab(t, t.active)
+  return openTab(t, viewTabId('library', 'all'))
 }
 
 /** La page de l'onglet actif (rien quand l'onglet montre un écran). */
@@ -66,12 +71,13 @@ export function openTab(t: Tabs, id: string, newTab = false): Tabs {
   if (newTab) {
     const existing = t.ids.indexOf(id)
     if (existing >= 0) return { ...t, active: existing }
-    return { ids: [...t.ids, id], active: t.ids.length, ...(t.history ? { history: [...fullHistory(t), { back: [], forward: [] }] } : {}) }
+    const own: TabHistory = { back: [], forward: [], ...(isRefTab(id) ? { from: t.ids[t.active] } : {}) }
+    return { ids: [...t.ids, id], active: t.ids.length, ...(t.history || own.from !== undefined ? { history: [...fullHistory(t), own] } : {}) }
   }
   const old = t.ids[t.active]
   if (old === id) return t
   const history = fullHistory(t)
-  history[t.active] = { back: [...history[t.active].back.slice(-(HISTORY_LIMIT - 1)), old], forward: [] }
+  history[t.active] = { ...history[t.active], back: [...history[t.active].back.slice(-(HISTORY_LIMIT - 1)), old], forward: [] }
   return { ids: t.ids.map((x, i) => (i === t.active ? id : x)), active: t.active, history }
 }
 
@@ -83,7 +89,11 @@ export function closeTab(t: Tabs, index: number): Tabs {
   if (index < 0 || index >= t.ids.length) return t
   const ids = t.ids.filter((_, i) => i !== index)
   let active = t.active
+  // L'onglet d'une image rend la main à celui d'où elle a été ouverte, où qu'il soit dans la barre.
+  const from = isRefTab(t.ids[index]) ? t.history?.[index]?.from : undefined
+  const opener = from === undefined ? -1 : ids.indexOf(from)
   if (index < active) active -= 1
+  else if (index === active && opener >= 0) active = opener
   else if (index === active) active = Math.min(active, ids.length - 1)
   return { ids, active: Math.max(active, 0), ...(t.history ? { history: t.history.filter((_, i) => i !== index) } : {}) }
 }
@@ -120,7 +130,7 @@ export function duplicateTab(t: Tabs, index: number): Tabs {
   const ids = [...t.ids.slice(0, index + 1), t.ids[index], ...t.ids.slice(index + 1)]
   if (!t.history) return { ids, active: index + 1 }
   const own = fullHistory(t)[index]
-  const copy = { back: [...own.back], forward: [...own.forward] }
+  const copy = { ...own, back: [...own.back], forward: [...own.forward] }
   return { ids, active: index + 1, history: [...t.history.slice(0, index + 1), copy, ...t.history.slice(index + 1)] }
 }
 
@@ -176,6 +186,6 @@ export function goInTab(t: Tabs, direction: 'back' | 'forward', accept: (id: str
   if (target === undefined) return null
   to.push(t.ids[t.active])
   const history = fullHistory(t)
-  history[t.active] = direction === 'back' ? { back: from, forward: to } : { back: to, forward: from }
+  history[t.active] = direction === 'back' ? { ...own, back: from, forward: to } : { ...own, back: to, forward: from }
   return { ids: t.ids.map((x, i) => (i === t.active ? (target as string) : x)), active: t.active, history }
 }

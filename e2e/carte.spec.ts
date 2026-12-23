@@ -113,17 +113,17 @@ test('« Voir dans Tout » ouvre un onglet, on voyage, puis on revient sur chaqu
   await detail(page).getByRole('button', { name: 'Suivant' }).click()
   await expect(activeTab(page)).toContainText(names[1])
 
-  // Fermer mène à « Tout » ; Précédent retrouve l'image fermée.
+  // Fermer ferme l'onglet et ramène à la Carte, restée où elle était ; Ctrl+Maj+T retrouve l'image.
   await page.keyboard.press('Escape')
   await expect(detail(page)).toHaveCount(0)
-  await expect(activeTab(page)).toContainText('Tout')
-  await page.keyboard.press('Alt+ArrowLeft')
+  await expect(page.getByRole('tab')).toHaveCount(before)
+  await expect(activeTab(page)).toContainText('Carte')
+  await expect(panel(page).getByRole('button', { name: 'Voir dans Tout' })).toBeVisible()
+  await page.keyboard.press('Control+Shift+T')
   await expect(detail(page)).toBeVisible()
   await expect(activeTab(page)).toContainText(names[1])
-
-  // La carte est restée où elle était, dans son onglet.
-  await page.getByRole('tab', { name: /Carte/ }).getByRole('button').first().click()
-  await expect(detail(page)).toHaveCount(0)
+  await page.keyboard.press('Control+w')
+  await expect(activeTab(page)).toContainText('Carte')
   await expect(panel(page).getByRole('button', { name: 'Voir dans Tout' })).toBeVisible()
 })
 
@@ -168,4 +168,42 @@ test('retour au voyage sur la carte, et vues à plusieurs zooms', async ({ page 
     await page.screenshot({ path: `test-results/carte-zoom-${i}.png` })
     await page.mouse.wheel(0, -120)
   }
+})
+
+test("l'image s'affiche en même temps que son onglet, et ne reste jamais par-dessus un autre onglet", async ({ page }) => {
+  await openMap(page)
+  await pickOne(page)
+  // À chaque image dessinée pendant l'ouverture : la grille « Tout » ne doit pas se voir avant l'image.
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { __seen: seen })
+    const t0 = performance.now()
+    const look = () => {
+      if (!document.querySelector('[role=dialog][aria-label="Détail"]')) seen.push([...document.querySelectorAll('h1')].filter((h) => h.offsetParent).map((h) => h.textContent).join())
+      if (performance.now() - t0 < 1200) requestAnimationFrame(look)
+    }
+    look()
+  })
+  await panel(page).getByRole('button', { name: 'Voir dans Tout' }).click()
+  await expect(detail(page)).toBeVisible()
+  await page.waitForTimeout(1300)
+  const seen = await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen)
+  expect(new Set(seen)).toEqual(new Set(['Carte']))
+
+  // « Voir sur la carte » retourne sur l'onglet de la Carte (pas une deuxième), « Retour à l'image » sur celui de l'image.
+  await detail(page).getByRole('button', { name: /sur la carte/i }).click()
+  await expect(activeTab(page)).toContainText('Carte')
+  await expect(page.getByRole('tab')).toHaveCount(2)
+  await page.getByRole('button', { name: /Retour à l'image/ }).click()
+  await expect(detail(page)).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(2)
+
+  // Une image ouverte par-dessus la Carte disparaît quand on passe à un autre écran.
+  await page.keyboard.press('Escape')
+  await panel(page).getByRole('button', { name: 'Ouvrir', exact: true }).click()
+  await expect(detail(page)).toBeVisible()
+  await page.locator('aside').getByRole('button', { name: 'Tout', exact: true }).click({ button: 'right' })
+  await page.getByText('Ouvrir dans un nouvel onglet').click()
+  await expect(activeTab(page)).toContainText('Tout')
+  await expect(detail(page)).toHaveCount(0)
 })

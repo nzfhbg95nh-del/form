@@ -163,4 +163,20 @@ describe("voyager d'image en image", () => {
   it("sans écran de départ (image ouverte dans un nouvel onglet), on va dans « Tout »", () => {
     expect(leaveRef({ ids: ['view:ref:a'], active: 0 }).ids).toEqual(['view:library:all'])
   })
+  it("ouverte dans un nouvel onglet depuis la Carte, la fermer ferme l'onglet et ramène à la Carte, même après avoir voyagé", () => {
+    const opened = openTab({ ids: ['view:library:map', 'x'], active: 0 }, 'view:ref:a', true)
+    expect(leaveRef(opened)).toMatchObject({ ids: ['view:library:map', 'x'], active: 0 })
+    const travelled = goInTab(travelRef(travelRef(opened, 'a', 'b'), 'b', 'c'), 'back')!
+    expect(travelled.ids[2]).toBe('view:ref:b')
+    expect(leaveRef(travelled)).toMatchObject({ ids: ['view:library:map', 'x'], active: 0 })
+    expect(closeTab(travelled, 2)).toMatchObject({ ids: ['view:library:map', 'x'], active: 0 })
+  })
+  it("si l'onglet de départ n'existe plus, fermer l'image mène à « Tout »", () => {
+    const t = closeTab(openTab({ ids: ['view:library:map', 'x'], active: 0 }, 'view:ref:a', true), 0)
+    expect(leaveRef(t)).toMatchObject({ ids: ['x', 'view:library:all'], active: 1 })
+  })
+  it("fermer l'onglet d'une image qu'on ne regarde pas ne change pas d'onglet", () => {
+    const t = activateTab(openTab({ ids: ['view:library:map', 'x'], active: 0 }, 'view:ref:a', true), 1)
+    expect(closeTab(t, 2)).toMatchObject({ ids: ['view:library:map', 'x'], active: 1 })
+  })
 })

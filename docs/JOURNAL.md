@@ -1845,3 +1845,11 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Clic droit sur une image de la colonne de droite, ou sur l'image en grand : le menu de Form au lieu de celui du navigateur, avec « Copier l'image » et « Voir dans l'Explorateur » en plus.
 - Zoom de la Carte : chaque image a un zoom d'apparition fixe. En zoomant, des images s'ajoutent en fondu et aucune ne disparaît (avant, le choix était refait à chaque cran).
 - Vérifié sur une fausse bibliothèque dans Edge (`e2e/carte.spec.ts`), pas encore dans l'appli Windows.
+
+## 2026-12-24 — Carte : onglet d'une image corrigé (retour de Victor sur la bêta 88)
+- Fermer une image ouverte depuis la Carte (croix, Échap, Ctrl+W ou croix de l'onglet) ferme son onglet et ramène à la Carte, à la même place. Avant, la croix laissait un onglet « Tout » ouvert à chaque fois.
+- La grille « Tout » n'apparaît plus un instant avant l'image.
+- « Voir sur la carte » retourne sur l'onglet de la Carte déjà ouvert, et « Retour à l'image » sur celui de l'image. Avant, ça transformait les onglets et en créait en double.
+- Une image ouverte par-dessus un écran ne reste plus affichée quand on change d'onglet.
+- Ctrl+Maj+T rouvre aussi les onglets d'image et les écrans fermés (l'image fermée, mais pas tout son voyage).
+- Vérifié sur une fausse bibliothèque dans le navigateur (`e2e/carte.spec.ts`), pas encore dans l'appli Windows.

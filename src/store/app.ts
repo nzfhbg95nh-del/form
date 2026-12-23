@@ -39,14 +39,14 @@ export type View = 'home' | 'page' | 'trash' | 'settings' | 'clients' | 'service
 
 /** L'écran à afficher pour l'onglet actif : une page, ou un écran (et sa page de bibliothèque) pour un onglet « view: ». */
 /** Une référence ouverte dans son propre onglet (« view:ref:<id du bloc> ») : la bibliothèque, avec la vue détail de cette image. */
-let refOpenedByTab = false
 /** La grille, une fois chargée : elle dit si une image existe encore (« Précédent » saute celles mises à la corbeille). */
 let grid: typeof import('@/biblio/store/grid').useGrid | null = null
+const gridReady = import('@/biblio/store/grid').then(({ useGrid }) => { grid = useGrid }).catch(() => undefined)
+/** Tout de suite quand la grille est là : l'image s'affiche en même temps que son onglet, sans laisser voir « Tout » un instant. */
 function showRef(blockId: string | null) {
-  void import('@/biblio/store/grid').then(({ useGrid }) => {
-    grid = useGrid
-    useGrid.getState().open(blockId)
-  })
+  if (grid) {
+    if (grid.getState().openId !== blockId) grid.getState().open(blockId)
+  } else void gridReady.then(() => grid?.getState().open(blockId))
 }
 /** Une page mise à la corbeille ou une image supprimée ne peut plus être montrée ; les écrans (Accueil, Devis…) existent toujours. */
 function canShow(id: string, objects: ObjectRow[]): boolean {
@@ -61,15 +61,11 @@ function viewOfTab(t: Tabs): { view: View } {
   const parsed = parseViewTab(t.ids[t.active] ?? '')
   if (parsed?.view === 'ref' && parsed.libPage) {
     useLibraryNav.getState().go('all')
-    refOpenedByTab = true
     showRef(parsed.libPage)
     return { view: 'library' as View }
   }
-  // On quitte l'onglet d'une référence : sa vue détail se ferme (elle reste dans son onglet).
-  if (refOpenedByTab) {
-    refOpenedByTab = false
-    showRef(null)
-  }
+  // Sur un autre écran, la vue détail d'une image ne reste jamais par-dessus (elle est dans son onglet, ou appartenait à l'écran quitté).
+  showRef(null)
   if (!parsed) return { view: 'page' }
   if (parsed.libPage) useLibraryNav.getState().go(parsed.libPage as LibraryPageId)
   return { view: parsed.view as View }
@@ -502,6 +498,7 @@ export const useApp = create<AppState>((set, get) => ({
     const keep = opts?.newTab ?? false
     const tabs = openTab(get().tabs, id, keep)
     // L'onglet se souvient de ce qu'il montrait avant : « Précédent » et « Suivant » sont propres à chaque onglet.
+    showRef(null)
     set({ tabs, selectedId: currentId(tabs), view: 'page', expanded })
   },
 
@@ -516,9 +513,11 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   leaveRef() {
-    const { tabs: before, objects } = get()
+    const { tabs: before, objects, closedTabs } = get()
     const tabs = leaveRef(before, (id) => canShow(id, objects))
-    set({ tabs, selectedId: currentId(tabs), ...viewOfTab(tabs) })
+    // L'onglet s'est fermé : Ctrl+Maj+T le retrouve, comme les autres.
+    const closed = tabs.ids.length < before.ids.length ? { closedTabs: [...closedTabs.slice(-19), before.ids[before.active]], pinnedTabs: get().pinnedTabs.filter((p) => tabs.ids.includes(p)) } : {}
+    set({ tabs, selectedId: currentId(tabs), ...viewOfTab(tabs), ...closed })
   },
 
   goBack() {
@@ -538,12 +537,12 @@ export const useApp = create<AppState>((set, get) => ({
   reopenTab() {
     const closed = get().closedTabs
     const id = closed[closed.length - 1]
-    if (!id || !get().objects.some((o) => o.id === id && !o.deleted_at)) {
+    if (!id || !canShow(id, get().objects)) {
       set({ closedTabs: closed.slice(0, -1) })
       return
     }
     const tabs = openTab(get().tabs, id, true)
-    set({ tabs, selectedId: currentId(tabs), view: 'page', closedTabs: closed.slice(0, -1) })
+    set({ tabs, selectedId: currentId(tabs), ...viewOfTab(tabs), closedTabs: closed.slice(0, -1) })
   },
 
   cycleTab(delta) {
@@ -641,7 +640,7 @@ export const useApp = create<AppState>((set, get) => ({
       return
     }
     const { tabs } = get()
-    refOpenedByTab = false // l'onglet d'une image devient un écran : sa vue détail n'est plus liée à l'onglet
+    showRef(null)
     const id = viewTabId(view, view === 'library' ? useLibraryNav.getState().page : undefined)
     set({ view, tabs: openTab(tabs, id, false), selectedId: null, ...(view === 'clients' ? { openClientId: null } : {}) })
   },
@@ -652,6 +651,7 @@ export const useApp = create<AppState>((set, get) => ({
       return
     }
     // Nouvel onglet pour un écran : l'onglet actuel reste tel quel.
+    showRef(null)
     if (libPage) useLibraryNav.getState().go(libPage)
     const tabs = openTab(get().tabs, viewTabId(view, view === 'library' ? libPage : undefined), true)
     set({ tabs, selectedId: null, view })

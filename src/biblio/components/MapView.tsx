@@ -8,6 +8,7 @@ import { boundsOf, clampZoom, fitView, zoomAt, type View } from '@/biblio/lib/vi
 import { pickStep, STEP_LABELS, type StepKind } from '@/biblio/lib/voyage.ts'
 import { useGrid } from '@/biblio/store/grid.ts'
 import { useLibraryNav } from '@/biblio/store/nav.ts'
+import { viewTabId } from '@/lib/tabs'
 import { useApp } from '@/store/app'
 import { useMapRequest } from '@/biblio/store/map.ts'
 import { useToast } from '@/biblio/store/toast.ts'
@@ -792,6 +793,11 @@ export function MapView() {
   const backToImage = () => {
     const { backTo: id, origin } = useMapRequest.getState()
     useMapRequest.getState().clearBack()
+    // L'image a encore son onglet : on y retourne, sans toucher à celui de la Carte.
+    if (id && useApp.getState().tabs.ids.includes(viewTabId('ref', id))) {
+      useApp.getState().openRefTab(id)
+      return
+    }
     if (origin && !(origin.view === 'library' && origin.libPage === 'map')) {
       const app = useApp.getState()
       if (origin.view === 'page' && origin.selectedId) app.select(origin.selectedId)
