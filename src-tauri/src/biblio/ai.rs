@@ -1,6 +1,7 @@
 // IA locale : modèle d'images CLIP (ViT-B/32, OpenAI, converti en ONNX), exécuté par ONNX Runtime sur la carte
 // graphique (DirectML) ou, à défaut, sur le processeur. Aucune image ne quitte le PC : seul le modèle est téléchargé, une fois.
 
+use crate::biblio::idle::IdleSlot;
 use base64::Engine;
 use image::{imageops::FilterType, DynamicImage};
 use ort::{ep, environment::Environment, session::Session, value::Tensor};
@@ -10,7 +11,7 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
@@ -24,6 +25,8 @@ const SIDE: usize = 224;
 const MEAN: [f32; 3] = [0.481_454_66, 0.457_827_5, 0.408_210_73];
 const STD: [f32; 3] = [0.268_629_54, 0.261_302_58, 0.275_777_11];
 const BATCH: usize = 32;
+/// Jusqu'à ce nombre d'images, l'analyse se fait sur le processeur (quelques secondes) ; au-delà, sur la carte graphique.
+const SMALL_BATCH: usize = 100;
 
 static DOWNLOADING: AtomicBool = AtomicBool::new(false);
 static EMBEDDING: AtomicBool = AtomicBool::new(false);
@@ -268,6 +271,13 @@ pub(crate) fn open_session(model: &Path) -> Result<(Session, &'static str), Stri
     }
 }
 
+/// Pour une seule recherche à la fois : sur le processeur. La carte graphique n'y gagnerait rien de visible, et elle garde
+/// des centaines de Mo même une fois le modèle fermé ; ici, tout est rendu.
+pub(crate) fn open_query_session(model: &Path) -> Result<Session, String> {
+    let mut builder = Session::builder(environment()?).map_err(|e| e.to_string())?;
+    builder.commit_from_file(model).map_err(|e| e.to_string())
+}
+
 #[derive(Deserialize)]
 pub struct EmbedJob {
     pub rel: String,
@@ -303,7 +313,8 @@ fn embed_all(app: &AppHandle, jobs: Vec<EmbedJob>) -> Result<String, String> {
         return Err("Le modèle n'est pas téléchargé.".to_string());
     }
     let thumbs = thumbs_root(app)?;
-    let (mut session, provider) = open_session(&model)?;
+    // Quelques nouvelles images : le processeur suffit, et la mémoire est entièrement rendue après.
+    let (mut session, provider) = if jobs.len() <= SMALL_BATCH { (open_query_session(&model)?, "Processeur") } else { open_session(&model)? };
     let _ = app.emit("ai-provider", provider);
 
     let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
@@ -371,8 +382,8 @@ pub fn ai_start_embeddings(app: AppHandle, jobs: Vec<EmbedJob>) -> Result<bool, 
     Ok(true)
 }
 
-/// Le moteur gardé pour les recherches « par image » : il s'ouvre à la première recherche, puis reste prêt (une recherche à la fois).
-static QUERY_SESSION: Mutex<Option<Session>> = Mutex::new(None);
+/// Le moteur gardé pour les recherches « par image » : il s'ouvre à la première recherche et se libère après une minute sans recherche (une à la fois).
+static QUERY_SESSION: IdleSlot<Session> = IdleSlot::new();
 
 /// L'empreinte d'une seule image (celle qu'on dépose pour chercher des images semblables), au même format que celles de la bibliothèque.
 fn embed_one(app: &AppHandle, bytes: &[u8]) -> Result<String, String> {
@@ -383,8 +394,9 @@ fn embed_one(app: &AppHandle, bytes: &[u8]) -> Result<String, String> {
     let img = image::load_from_memory(bytes).map_err(|_| "Cette image n'est pas lisible.".to_string())?;
     let pixels = preprocess(&img);
     let mut guard = QUERY_SESSION.lock().map_err(|_| "Le moteur d'IA est occupé.".to_string())?;
+    QUERY_SESSION.used();
     if guard.is_none() {
-        *guard = Some(open_session(&model)?.0);
+        *guard = Some(open_query_session(&model)?);
     }
     let session = guard.as_mut().ok_or("Le moteur d'IA n'a pas démarré.")?;
     let input = Tensor::from_array(([1usize, 3, SIDE, SIDE], pixels)).map_err(|e| e.to_string())?;
@@ -473,5 +485,49 @@ mod tests {
         let path = std::env::temp_dir().join("klippr-test-sha.bin");
         std::fs::write(&path, b"abc").unwrap();
         assert_eq!(sha256_file(&path).unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
+
+    /// Mesure à lancer à la main : FORM_MODELS=<dossier des modèles> cargo test --lib mesure_memoire -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn mesure_memoire_des_modeles() {
+        let mo = || {
+            let script = format!("$p = Get-Process -Id {}; '{{0}} Mo réservés, {{1}} Mo en mémoire' -f [int]($p.PrivateMemorySize64/1MB), [int]($p.WorkingSet64/1MB)", std::process::id());
+            let out = std::process::Command::new("powershell").args(["-NoProfile", "-Command", &script]).output().unwrap();
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        // Une vraie image test, et l'empreinte que donne chaque moteur.
+        let run = |session: &mut Session| {
+            let img = DynamicImage::ImageRgb8(RgbImage::from_fn(300, 300, |x, y| Rgb([(x % 256) as u8, (y % 256) as u8, 90])));
+            let t = Instant::now();
+            let input = Tensor::from_array(([1usize, 3, SIDE, SIDE], preprocess(&img))).unwrap();
+            let out = session.run(ort::inputs!["pixel_values" => input]).unwrap();
+            let mut v = out["image_embeds"].try_extract_tensor::<f32>().unwrap().1.to_vec();
+            l2_normalize(&mut v);
+            (v, t.elapsed().as_millis())
+        };
+        let dir = PathBuf::from(std::env::var("FORM_MODELS").unwrap());
+        let vision = dir.join(MODEL_FILE);
+        println!("avant : {}", mo());
+        for file in ["text_model.onnx", MODEL_FILE, MODEL_FILE] {
+            let t = Instant::now();
+            let session = open_query_session(&dir.join(file)).unwrap();
+            println!("processeur, {file} ouvert en {:.1} s : {}", t.elapsed().as_secs_f64(), mo());
+            drop(session);
+            println!("  libéré : {}", mo());
+        }
+        let mut cpu = open_query_session(&vision).unwrap();
+        let (a, ms) = run(&mut cpu);
+        println!("processeur : recherche en {ms} ms, {}", mo());
+        drop(cpu);
+        println!("  libéré : {}", mo());
+        let (mut gpu, moteur) = open_session(&vision).unwrap();
+        let (b, ms) = run(&mut gpu);
+        println!("{moteur} : recherche en {ms} ms, {}", mo());
+        drop(gpu);
+        println!("  libéré : {}", mo());
+        let same: f32 = a.iter().zip(&b).map(|(x, y)| x * y).sum();
+        println!("ressemblance des deux empreintes : {same:.6}");
+        assert!(same > 0.999);
     }
 }

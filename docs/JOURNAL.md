@@ -1853,3 +1853,10 @@ Moodboard (toile maison), assistant Gemini (recette / lignes de facture / tâche
 - Une image ouverte par-dessus un écran ne reste plus affichée quand on change d'onglet.
 - Ctrl+Maj+T rouvre aussi les onglets d'image et les écrans fermés (l'image fermée, mais pas tout son voyage).
 - Vérifié sur une fausse bibliothèque dans le navigateur (`e2e/carte.spec.ts`), pas encore dans l'appli Windows.
+
+## 2026-12-25 — Form prend moins de mémoire
+- Mesuré chez Victor : `form.exe` réservait 594 Mo. Cause la plus probable : les modèles d'IA des recherches (par description, par image) restaient chargés jusqu'à la fermeture.
+- Ils se libèrent maintenant après une minute sans recherche. Les recherches et les petits lots (jusqu'à 100 images) passent sur le processeur : même empreinte, 83 ms par image, et tout est rendu (358 → 17 Mo). Sur la carte graphique, environ 300 Mo restaient pris même après libération. Les gros lots restent sur la carte graphique.
+- Form en arrière-plan depuis une minute : le moteur d'affichage de Windows allège sa mémoire, sans rien arrêter (essai avec une base vide : 102 → 73 Mo). Retour normal dès qu'on revient sur Form.
+- Carte cachée depuis une minute : ses vignettes sont libérées, puis relues au retour (même position, même image).
+- Pas encore mesuré dans l'appli installée avec la vraie bibliothèque.

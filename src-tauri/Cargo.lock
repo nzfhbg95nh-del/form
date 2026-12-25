@@ -1459,6 +1459,8 @@ dependencies = [
  "trash",
  "vectorcraft-engine",
  "vectorcraft-geom",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]

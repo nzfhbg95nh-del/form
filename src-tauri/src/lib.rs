@@ -1,6 +1,7 @@
 mod backup;
 mod biblio;
 mod linkpreview;
+mod memory;
 mod vector;
 
 use tauri_plugin_sql::{Builder as SqlBuilder, Migration, MigrationKind};
@@ -148,6 +149,11 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(vector::VectorState::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(focused) = event {
+                memory::focus_changed(tauri::Manager::app_handle(window), *focused);
+            }
+        })
         .setup(|app| {
             // Une restauration de sauvegarde demandée avant la fermeture s'applique ici, avant l'ouverture de la base.
             backup::apply_pending_restore(app.handle());

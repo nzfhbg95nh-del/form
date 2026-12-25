@@ -125,6 +125,9 @@ function buildPoints(data: MapData, known: ReadonlySet<string>, labelsOfBlock: (
   return { ids, x, y, vec, order, index: new Map(ids.map((id, i) => [id, i])), cluster: assign, centers, names }
 }
 
+/** Le temps passé sur un autre écran avant de rendre la mémoire des images de la carte. */
+const HIDDEN_FREE_MS = 60_000
+
 /** La page « Carte » : toutes les images placées selon leur ressemblance ; on zoome, on clique pour voir ce qui est autour, on garde le chemin parcouru. */
 export function MapView() {
   const blocks = useGrid((s) => s.blocks)
@@ -653,22 +656,32 @@ export function MapView() {
   useEffect(() => {
     const el = wrap.current
     if (!el) return
+    // Les images gardées pour dessiner la carte (jusqu'à une centaine de Mo) sont rendues quand la page disparaît, ou quand elle reste
+    // cachée un moment derrière un autre écran. Au retour, elles sont relues depuis le disque ; la position et le zoom ne bougent pas.
+    const s = small.current
+    const l = large.current
+    const free = () => {
+      for (const [url, v] of s) {
+        if (v === 'loading' || v === 'fail') continue
+        v.close()
+        s.delete(url)
+      }
+      l.clear()
+    }
+    let hidden: ReturnType<typeof setTimeout> | undefined
     const ro = new ResizeObserver(() => {
       sizeRef.current = { w: el.clientWidth, h: el.clientHeight }
       dirty.current = true
       applyPendingFitRef.current()
+      clearTimeout(hidden)
+      if (el.clientWidth === 0) hidden = setTimeout(free, HIDDEN_FREE_MS)
     })
     ro.observe(el)
     sizeRef.current = { w: el.clientWidth, h: el.clientHeight }
-    return () => ro.disconnect()
-  }, [])
-
-  // Libère les images gardées en mémoire quand la page disparaît.
-  useEffect(() => {
-    const s = small.current
     return () => {
-      for (const v of s.values()) if (v !== 'loading' && v !== 'fail') v.close()
-      s.clear()
+      ro.disconnect()
+      clearTimeout(hidden)
+      free()
     }
   }, [])
 

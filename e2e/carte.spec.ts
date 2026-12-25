@@ -207,3 +207,33 @@ test("l'image s'affiche en même temps que son onglet, et ne reste jamais par-de
   await expect(activeTab(page)).toContainText('Tout')
   await expect(detail(page)).toHaveCount(0)
 })
+
+test('la carte cachée rend la mémoire de ses images, et se redessine pareil au retour', async ({ page }) => {
+  await page.addInitScript(() => {
+    const live = new Set<ImageBitmap>()
+    Object.assign(window, { __live: live })
+    const make = window.createImageBitmap.bind(window) as (...a: unknown[]) => Promise<ImageBitmap>
+    Object.assign(window, { createImageBitmap: async (...a: unknown[]) => { const b = await make(...a); live.add(b); return b } })
+    const close = ImageBitmap.prototype.close
+    ImageBitmap.prototype.close = function () { live.delete(this); close.call(this) }
+  })
+  await page.clock.install()
+  await openMap(page)
+  const live = () => page.evaluate(() => (window as unknown as { __live: Set<ImageBitmap> }).__live.size)
+  const canvas = page.locator('canvas').first()
+  await expect.poll(live).toBeGreaterThan(50)
+  await page.waitForTimeout(1500)
+  const before = await canvas.screenshot()
+  const count = await live()
+
+  await page.locator('aside').getByRole('button', { name: 'Accueil', exact: true }).click()
+  await page.clock.fastForward(30_000)
+  expect(await live()).toBe(count) // un aller-retour rapide ne recharge rien
+  await page.clock.fastForward(31_000)
+  await expect.poll(live).toBe(0)
+
+  await page.locator('aside').getByRole('button', { name: 'Carte', exact: true }).click()
+  await expect.poll(live).toBe(count)
+  await page.waitForTimeout(1500)
+  expect((await canvas.screenshot()).equals(before)).toBe(true)
+})

@@ -1,12 +1,12 @@
 // Modèle de texte de CLIP : transforme une description (« un plat cuisiné ») en empreinte comparable à celle des images.
 // Téléchargé une fois, sur demande : le modèle de texte et le fichier de vocabulaire.
 
-use crate::biblio::ai::{download_asset, encode_vector, l2_normalize, model_dir, open_session, Asset, DownloadEnd, DownloadProgress};
+use crate::biblio::ai::{download_asset, encode_vector, l2_normalize, model_dir, open_query_session, Asset, DownloadEnd, DownloadProgress};
+use crate::biblio::idle::IdleSlot;
 use crate::biblio::clip_tokenizer::{ClipTokenizer, CONTEXT};
 use ort::{session::Session, value::Tensor};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
 use tauri::{AppHandle, Emitter};
 
 /// Même version figée du modèle que pour les images (Xenova/clip-vit-base-patch32).
@@ -31,7 +31,8 @@ struct Engine {
     tokenizer: ClipTokenizer,
     uses_mask: bool,
 }
-static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
+/// Gardé une minute après la dernière recherche, puis libéré : ce modèle prend des centaines de Mo (voir `idle`).
+static ENGINE: IdleSlot<Engine> = IdleSlot::new();
 
 #[derive(Serialize)]
 pub struct TextStatus {
@@ -82,7 +83,7 @@ fn load(app: &AppHandle) -> Result<Engine, String> {
     }
     let json = std::fs::read_to_string(dir.join(VOCAB.file)).map_err(|e| e.to_string())?;
     let tokenizer = ClipTokenizer::from_json(&json)?;
-    let (session, _) = open_session(&dir.join(TEXT.file))?;
+    let session = open_query_session(&dir.join(TEXT.file))?;
     let uses_mask = session.inputs().iter().any(|i| i.name() == "attention_mask");
     Ok(Engine { session, tokenizer, uses_mask })
 }
@@ -90,6 +91,7 @@ fn load(app: &AppHandle) -> Result<Engine, String> {
 /// Empreintes (longueur 1, 512 nombres, en base64) de plusieurs descriptions.
 fn encode(app: &AppHandle, texts: &[String]) -> Result<Vec<String>, String> {
     let mut guard = ENGINE.lock().map_err(|_| "Moteur de texte bloqué.".to_string())?;
+    ENGINE.used();
     if guard.is_none() {
         *guard = Some(load(app)?);
     }

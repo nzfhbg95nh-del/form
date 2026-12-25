@@ -32,6 +32,11 @@ base64 = "0.22"
 trash = "5"
 regex = "1"
 
+# Demander au moteur d'affichage de Windows d'alléger sa mémoire (mêmes versions que Tauri).
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
 # Outils de dessin vectoriel (plume, flèche blanche, crayon…) : le moteur de VectorCraft (MIT ou Apache-2.0), utilisé tel quel.
 vectorcraft-engine = { git = "https://github.com/storytold/vectorcraft", rev = "e2a8280134a7c3c9b4e117ee668b9b3e7eb3e315", default-features = false }
 vectorcraft-geom = { git = "https://github.com/storytold/vectorcraft", rev = "e2a8280134a7c3c9b4e117ee668b9b3e7eb3e315" }
